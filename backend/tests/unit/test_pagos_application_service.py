@@ -1,0 +1,110 @@
+"""Pruebas de seguridad de los casos de uso operativos de Pagos."""
+from datetime import datetime
+from decimal import Decimal
+from types import SimpleNamespace
+
+from app.core.application import AfterCommitEvents
+from app.modules.pagos.application.service import PagosApplicationService
+
+
+class RelojFijo:
+    def now(self):
+        return datetime(2026, 11, 4, 15, 0, 0)
+
+
+class PasarelaEspia:
+    def __init__(self):
+        self.datos_creacion = []
+
+    def crear_pago(self, **datos):
+        self.datos_creacion.append(datos)
+        return {"id": "mp-servidor", "exitoso": None, "codigo_error": None}
+
+
+class RepositorioPedidosFalso:
+    def __init__(self, pedido):
+        self.pedido = pedido
+
+    def obtener(self, _pedido_id):
+        return self.pedido
+
+
+class RepositorioUsuariosFalso:
+    def obtener(self, _usuario_id):
+        return None
+
+
+class RepositorioPagosFalso:
+    def __init__(self):
+        self.creados = []
+
+    def crear_intento(self, **datos):
+        pago = SimpleNamespace(id=4, estado="PENDIENTE", **datos)
+        self.creados.append(pago)
+        return pago
+
+    def serializar(self, pago):
+        return {
+            "id": pago.id,
+            "pedido_id": pago.pedido_id,
+            "monto": float(pago.monto),
+            "estado": pago.estado,
+        }
+
+
+class UowFalsa:
+    def __init__(self, pedido):
+        self.pedidos = RepositorioPedidosFalso(pedido)
+        self.usuarios = RepositorioUsuariosFalso()
+        self.pagos = RepositorioPagosFalso()
+        self.webhooks = SimpleNamespace()
+        self.events = AfterCommitEvents()
+        self.commits = 0
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        if exc_type is not None:
+            self.rollback()
+        return False
+
+    def commit(self):
+        self.commits += 1
+
+    def rollback(self):
+        self.events.discard()
+
+
+def test_crear_intento_ignora_monto_y_correo_enviados_por_el_cliente():
+    pedido = SimpleNamespace(
+        id=12,
+        codigo="RA-0012",
+        sede_id=1,
+        total=Decimal("38.50"),
+        usuario_id=None,
+        invitado_email="dueña@raizandina.pe",
+    )
+    uow = UowFalsa(pedido)
+    pasarela = PasarelaEspia()
+    servicio = PagosApplicationService(
+        uow_factory=lambda: uow,
+        gateway_provider=lambda: pasarela,
+        clock=RelojFijo(),
+        max_intentos_conciliacion=5,
+    )
+
+    resultado = servicio.crear_intento_pago(
+        pedido.id,
+        {
+            "metodo": "TARJETA",
+            "monto": "0.01",
+            "email": "atacante@ejemplo.com",
+            "token_pago": {"transaction_amount": "0.01"},
+        },
+    )
+
+    assert pasarela.datos_creacion[0]["monto"] == Decimal("38.50")
+    assert pasarela.datos_creacion[0]["email"] == "dueña@raizandina.pe"
+    assert uow.pagos.creados[0].monto == Decimal("38.50")
+    assert resultado["monto"] == 38.5
