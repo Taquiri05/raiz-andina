@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="260" height="160" viewBox="0 0 260 160">
+  <path
+    d="M0,95 L20,45 L38,72 L65,25 L92,65 L115,38 L140,80 L168,30 L195,70 L222,50 L242,78 L260,95 L260,160 L0,160 Z"
+    fill="#E0A84A"
+    fill-opacity="0.34"
+  />
+  <path
+    d="M0,120 L28,80 L52,100 L82,58 L108,95 L132,72 L158,108 L186,65 L210,100 L235,85 L260,120 L260,160 L0,160 Z"
+    fill="#B9773A"
+    fill-opacity="0.52"
+  />
+</svg>
