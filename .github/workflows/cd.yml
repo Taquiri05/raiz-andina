@@ -1,0 +1,77 @@
+name: CD manual a Azure Container Apps
+
+# ADR-12 (despliegue) queda en modo MANUAL por decisión del equipo: este workflow solo se ejecuta con
+# "Run workflow" (workflow_dispatch). No hay disparadores por push ni por pull request.
+# No contiene secretos: usa OIDC con Azure y lee identificadores desde secretos/variables del ENVIRONMENT de GitHub
+# (Settings → Environments → staging | production, con aprobación obligatoria para production).
+# Las claves de la aplicación (base de datos, JWT, Mercado Pago, SMTP...) viven en Azure Container Apps / Key Vault,
+# nunca en GitHub ni en este archivo. El frontend se despliega con la integración Vercel–GitHub, no desde aquí.
+# Pasos y recursos: docs/despliegue.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Entorno de despliegue autorizado
+        required: true
+        default: staging
+        type: choice
+        options: [staging, production]
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: cd-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  deploy-backend:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    env:
+      # Variables NO secretas del environment: nombres de recursos, no credenciales.
+      ACR_NAME: ${{ vars.ACR_NAME }}
+      RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+      APP_WEB: ${{ vars.ACA_WEB_NAME }}
+      APP_WORKER: ${{ vars.ACA_WORKER_NAME }}
+      JOB_MIGRACION: ${{ vars.ACA_MIGRATE_JOB }}
+      IMAGEN: raiz-andina-backend:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Construir y publicar la imagen en Azure Container Registry
+        run: az acr build --registry "$ACR_NAME" --image "$IMAGEN" backend
+      - name: Migrar la base antes de actualizar los servicios
+        run: |
+          az containerapp job update --name "$JOB_MIGRACION" --resource-group "$RESOURCE_GROUP" \
+            --image "$ACR_NAME.azurecr.io/$IMAGEN"
+          az containerapp job start --name "$JOB_MIGRACION" --resource-group "$RESOURCE_GROUP"
+          echo "Revisa en Azure que la ejecución del job de migración termine en Succeeded antes de continuar con web y worker."
+      - name: Actualizar web y worker
+        run: |
+          az containerapp update --name "$APP_WEB" --resource-group "$RESOURCE_GROUP" \
+            --image "$ACR_NAME.azurecr.io/$IMAGEN"
+          az containerapp update --name "$APP_WORKER" --resource-group "$RESOURCE_GROUP" \
+            --image "$ACR_NAME.azurecr.io/$IMAGEN"
+
+  verificar-salud:
+    needs: deploy-backend
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - name: GET /api/health del entorno desplegado
+        env:
+          API_BASE_URL: ${{ vars.API_BASE_URL }}
+        run: |
+          for intento in 1 2 3 4 5 6; do
+            if curl --fail --silent --show-error "$API_BASE_URL/api/health"; then exit 0; fi
+            sleep 10
+          done
+          echo "El health check no respondió a tiempo." >&2
+          exit 1
