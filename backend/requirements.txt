@@ -1,0 +1,36 @@
+# Dependencias de producción
+Flask==3.1.0
+tzdata==2026.6
+Flask-SQLAlchemy==3.1.1
+Flask-Migrate==4.1.0
+Flask-JWT-Extended==4.7.1
+Flask-Marshmallow==1.2.1
+marshmallow==3.22.0
+marshmallow-sqlalchemy==1.1.0
+PyMySQL==1.1.1
+cryptography==50.0.1
+bcrypt==4.2.1
+flask-cors==5.0.0
+gunicorn==23.0.0
+python-dotenv==1.0.1
+redis==8.1.0
+Flask-Limiter==4.1.1
+cloudinary==1.46.2
+Flask-SocketIO==5.4.1
+# WebSocket support for Flask-SocketIO when Gunicorn uses the threaded worker.
+simple-websocket==1.1.0
+rq==2.1.0
+rq-scheduler==0.14.0
+requests==2.32.3
+# PDF del comprobante de pago (HU-29): Python puro, sin paquetes del sistema.
+fpdf2==2.9.0
+# Exportación de reportes de ventas (HU-50): libro XLSX seguro.
+openpyxl==3.1.5
+
+# Observabilidad opcional: solo actúa si SENTRY_DSN está definido (MIT)
+sentry-sdk==2.75.0
+
+# Dependencias de desarrollo y pruebas
+pytest==8.3.4
+pytest-cov==6.0.0
+fakeredis==2.38.0

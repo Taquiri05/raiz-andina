@@ -1,0 +1,57 @@
+# Entorno virtual Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.coverage
+
+# Variables de entorno
+.env
+.env.local
+.env.*.local
+# Volcados de base de datos (respaldos): nunca se versionan
+*.sql
+
+# Base de datos local
+*.db
+*.sqlite3
+
+# Node modules
+node_modules/
+dist/
+.vite/
+
+# Playwright (frontend/e2e)
+frontend/test-results/
+frontend/playwright-report/
+frontend/playwright/.cache/
+
+# Logs
+*.log
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Caché local de Impeccable
+frontend/.impeccable/hook.cache.json
+
+# Sondeo de intermitencias de paso21 (ver docs/pruebas-e2e-vigiladas.md)
+frontend/sondeo*/
+
+# Correos de desarrollo del comprobante (MAIL_BACKEND=archivo)
+backend/var/
+
+
+# Herramientas locales de asistentes y navegador (no forman parte del producto)
+.playwright-mcp/
+.impeccable/
+.claude/
+.agents/
+skills-lock.json

@@ -1,0 +1,312 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@font-face {
+  font-family: "Bricolage Grotesque Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url("@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2") format("woff2-variations");
+}
+
+@font-face {
+  font-family: "DM Sans Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 1000;
+  src: url("@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2") format("woff2-variations");
+}
+
+@font-face {
+  font-family: "Fraunces";
+  font-style: italic;
+  font-display: swap;
+  font-weight: 500;
+  src: url("@fontsource/fraunces/files/fraunces-latin-500-italic.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Fraunces";
+  font-style: italic;
+  font-display: swap;
+  font-weight: 600;
+  src: url("@fontsource/fraunces/files/fraunces-latin-600-italic.woff2") format("woff2");
+}
+
+/* Las regiones de desplazamiento interno contienen a sus descendientes absolutos
+   (p. ej. .sr-only); sin esto escapan del recorte y ensanchan el documento. */
+[data-scroll-interno] {
+  position: relative;
+}
+
+@layer base {
+  :root {
+    --ra-fondo: #ebdcc3;
+    --ra-superficie: #fbf3e6;
+    --ra-linea: #dcc3a0;
+    --ra-linea-campo: #8b5a36;
+    --ra-superficie-tabla: #f3e3ca;
+    --ra-texto: #2e1c12;
+    --ra-secundario: #50382a;
+    --ra-texto-sobre-fondo: #2e1c12;
+    --ra-secundario-sobre-fondo: #50382a;
+    --ra-encabezado-tabla: #2e1c12;
+    --ra-encabezado-tabla-sobre-fondo: #2e1c12;
+    --ra-acento: #9c4a1e;
+    --ra-acento-hover: #7e3b17;
+    --ra-acento-suave: #f1d6c0;
+    --ra-madera: #b9773a;
+    --ra-oro: #e0a84a;
+    --ra-oscuro: #2e1c12;
+    --ra-error: #a43220;
+    --ra-exito: #236b52;
+    --ra-radio-tarjeta: 12px;
+    --ra-radio-boton: 10px;
+    --ra-radio-campo: 10px;
+    --ra-sombra-tarjeta: 0 1px 2px rgb(46 28 18 / 6%), 0 6px 16px rgb(46 28 18 / 6%);
+  }
+
+  .tema-cocina {
+    --kds-fondo: #2e1c12;
+    --kds-superficie: #3b2619;
+    --kds-tarjeta: #4b3020;
+    --kds-texto: #fbf3e6;
+    --kds-texto-suave: #d9c6a8;
+    --kds-borde: #aa8969;
+    --kds-foco: #e0a84a;
+    --kds-oro: #e0a84a;
+    --kds-exito: #236b52;
+    --kds-error: #a43220;
+  }
+
+  html {
+    font-family: "DM Sans Variable", system-ui, sans-serif;
+    background: var(--ra-fondo);
+  }
+
+  html,
+  body,
+  #root {
+    min-width: 320px;
+    min-height: 100%;
+    min-height: 100dvh;
+    background: var(--ra-fondo);
+  }
+
+  body {
+    @apply bg-brand-cream text-brand-ink font-sans antialiased overflow-x-hidden;
+    color: var(--ra-texto);
+  }
+
+
+  h1,
+  h2,
+  h3 {
+    font-family: "Bricolage Grotesque Variable", system-ui, sans-serif;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  :focus-visible {
+    outline: 3px solid var(--ra-acento);
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  .page-container {
+    @apply w-full max-w-[1320px] mx-auto px-[22px] sm:px-[34px] lg:px-12 py-8;
+  }
+
+  .v1-public {
+    background: var(--ra-fondo);
+  }
+
+  .v1-public > main {
+    background: transparent;
+    color: var(--ra-texto);
+  }
+
+  /* `brand-brick` era el nombre heredado de títulos; conserva esa semántica
+     tipográfica con espresso sin alterar los fondos de acento existentes. */
+  .text-brand-brick { color: var(--ra-texto) !important; }
+
+  .section-title {
+    position: relative;
+    padding-bottom: 0.75rem;
+    color: var(--ra-texto);
+  }
+
+  .section-title::after {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 36px;
+    height: 2px;
+    content: "";
+    background: var(--ra-madera);
+  }
+
+  .text-center .section-title::after {
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  /* Los paneles internos heredaron utilidades de Tailwind previas a V1a.
+     Este alcance mantiene rutas y comportamiento, pero hace que cualquier
+     componente interno use los mismos tokens cálidos mientras se migra su
+     marcado de forma gradual. */
+  .panel-personal [class*="bg-white"],
+  .panel-personal [class*="bg-gray-"],
+  .panel-personal [class*="bg-slate-"] { background-color: var(--ra-superficie) !important; }
+  .panel-personal [class*="text-gray-"],
+  .panel-personal [class*="text-slate-"] { color: var(--ra-secundario) !important; }
+  .panel-personal [class*="border-orange-"],
+  .panel-personal [class*="border-gray-"],
+  .panel-personal [class*="border-slate-"] { border-color: var(--ra-linea) !important; }
+  .panel-personal [class*="text-blue-"] { color: var(--ra-acento) !important; }
+
+  /* Las ayudas y encabezados del panel se leen a 14 px; los códigos técnicos
+     monoespaciados conservan su densidad propia. */
+  .panel-personal [class*="text-xs"]:not(.font-mono) {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+
+  .panel-personal input[type="date"] {
+    min-height: 2.75rem;
+    border-color: var(--ra-linea);
+    background-color: var(--ra-superficie);
+    color: var(--ra-tinta);
+  }
+
+  .panel-personal input[type="date"]:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--ra-foco);
+  }
+
+  /* Lectura cómoda en paneles: cuerpo a 16 px y secundarios a 15 px (mínimo 14 px). */
+  .panel-personal {
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+
+  .panel-personal .text-sm {
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+
+  /* Tarjetas con relieve suave y respuesta al pasar el cursor; los diálogos conservan su sombra propia. */
+  .panel-personal [class~="rounded-xl"][class~="shadow-card"] {
+    border-color: var(--ra-linea);
+    box-shadow: 0 1px 2px rgb(46 28 18 / 8%), 0 8px 22px rgb(46 28 18 / 9%);
+    transition: box-shadow 160ms ease-out, border-color 160ms ease-out;
+  }
+
+  .panel-personal [class~="rounded-xl"][class~="shadow-card"]:hover {
+    border-color: var(--ra-madera);
+    box-shadow: 0 2px 4px rgb(46 28 18 / 10%), 0 12px 28px rgb(46 28 18 / 13%);
+  }
+
+  /* Tablas: cabecera clara, filas altas y separadores visibles. */
+  .panel-personal table:not(.sr-only) th {
+    padding: 0.875rem 1rem;
+    background-color: var(--ra-superficie-tabla);
+    color: var(--ra-encabezado-tabla);
+    font-size: 0.875rem;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .panel-personal table:not(.sr-only) td {
+    padding: 0.875rem 1rem;
+    font-size: 1rem;
+  }
+
+  .panel-personal table:not(.sr-only) tbody tr + tr {
+    border-top: 1px solid var(--ra-linea);
+  }
+
+  .panel-personal table:not(.sr-only) tbody tr:hover {
+    background-color: var(--ra-superficie-tabla);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .panel-personal [class~="rounded-xl"][class~="shadow-card"] {
+      transition: none;
+    }
+  }
+}
+
+@layer utilities {
+
+  .text-xs {
+    font-size: 0.8125rem;
+    line-height: 1.4;
+  }
+
+  .text-sm {
+    font-size: 0.875rem;
+    line-height: 1.55;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+  /* Entrada suave y escalonada para tarjetas de producto (carta, Paso 9). */
+  @keyframes entrada-suave {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  [data-animar-entrada] {
+    animation: entrada-suave 300ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
+  }
+
+  /* Tarjetas del tablero de cocina (Paso 12): más rápida que la entrada de
+     la carta — en el KDS una tarjeta puede aparecer o cambiar de columna
+     varias veces por turno, así que la transición debe sentirse inmediata,
+     no decorativa. */
+  @keyframes entrada-tarjeta-kds {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.97);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  [data-animar-tarjeta-kds] {
+    animation: entrada-tarjeta-kds 220ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+
+  .tema-cocina [data-animar-tarjeta-kds] {
+    animation-duration: 180ms;
+  }
+
+  .v1-public [data-animar-entrada] {
+    animation-duration: 300ms;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-animar-entrada],
+    [data-animar-tarjeta-kds] {
+      animation: none;
+    }
+
+    *,
+    *::before,
+    *::after {
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

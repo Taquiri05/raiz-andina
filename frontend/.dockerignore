@@ -1,0 +1,10 @@
+.env
+.env.*
+node_modules/
+dist/
+.vite/
+playwright-report/
+test-results/
+.git/
+.gitignore
+Dockerfile

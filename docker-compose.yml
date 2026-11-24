@@ -1,0 +1,152 @@
+name: raiz-andina-compose
+
+# Compose es el entorno de DESARROLLO: FLASK_ENV=development por defecto (el seed crea los usuarios de demostración,
+# el correo se guarda en archivos y existe /api/dev). Producción NO usa este archivo: ver docs/despliegue.md.
+x-backend-env: &backend-env
+  FLASK_ENV: ${FLASK_ENV:-development}
+  SECRET_KEY: ${SECRET_KEY:?Define SECRET_KEY in .env (see .env.example)}
+  JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Define JWT_SECRET_KEY in .env (see .env.example)}
+  DATABASE_URL: ${DATABASE_URL:?Define DATABASE_URL in .env (see .env.example)}
+  DATABASE_URL_DEV: ${DATABASE_URL:?Define DATABASE_URL in .env (see .env.example)}
+  MAIL_BACKEND: ${MAIL_BACKEND:-archivo}
+  SENTRY_DSN: ${SENTRY_DSN:-}
+  REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+  SOCKETIO_REDIS_CHANNEL: ${SOCKETIO_REDIS_CHANNEL:-raiz_andina_socketio}
+  TRUSTED_PROXY_CIDRS: ${TRUSTED_PROXY_CIDRS:-}
+  CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+  FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+  RATELIMIT_LOGIN: ${RATELIMIT_LOGIN:-5 per minute}
+  RATELIMIT_RECUPERAR: ${RATELIMIT_RECUPERAR:-3 per minute}
+  CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-replace-with-cloudinary-cloud-name}
+  CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-replace-with-cloudinary-api-key}
+  CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-replace-with-cloudinary-api-secret}
+  MP_PUBLIC_KEY: ${MP_PUBLIC_KEY:-replace-with-mercadopago-public-key}
+  MP_ACCESS_TOKEN: ${MP_ACCESS_TOKEN:-replace-with-mercadopago-access-token}
+  MP_WEBHOOK_SECRET: ${MP_WEBHOOK_SECRET:-replace-with-mercadopago-webhook-secret}
+
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-raiz_andina}
+      MYSQL_USER: ${MYSQL_USER:-raiz_andina}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Define MYSQL_PASSWORD in .env (see .env.example)}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Define MYSQL_ROOT_PASSWORD in .env (see .env.example)}
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - mysql_data:/var/lib/mysql
+    expose:
+      - "3306"
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  redis:
+    image: redis:7-alpine
+    expose:
+      - "6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    image: raiz-andina-backend:local
+    pull_policy: never
+    environment: *backend-env
+    command: ["flask", "--app", "run:app", "db", "upgrade"]
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: "no"
+
+  backend:
+    image: raiz-andina-backend:local
+    pull_policy: build
+    build:
+      context: ./backend
+    environment: *backend-env
+    ports:
+      - "${BACKEND_HOST_PORT:-5000}:5000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/api/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  # Segunda instancia opcional para comprobar Socket.IO multi-réplica. Se
+  # levanta junto al `backend` normal con --profile socketio-multireplica;
+  # ambos comparten MySQL y Redis pero publican puertos distintos.
+  backend-replica:
+    profiles: ["socketio-multireplica"]
+    image: raiz-andina-backend:local
+    pull_policy: build
+    build:
+      context: ./backend
+    environment: *backend-env
+    ports:
+      - "${BACKEND_REPLICA_HOST_PORT:-5001}:5000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/api/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  worker:
+    image: raiz-andina-backend:local
+    pull_policy: never
+    environment: *backend-env
+    command: ["sh", "-c", "python scheduler.py && exec python worker.py"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:5000/api}
+        VITE_MP_PUBLIC_KEY: ${MP_PUBLIC_KEY:-replace-with-mercadopago-public-key}
+    ports:
+      - "${FRONTEND_HOST_PORT:-5173}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  seed:
+    image: raiz-andina-backend:local
+    pull_policy: never
+    profiles: ["seed"]
+    environment:
+      <<: *backend-env
+      PERMITIR_SEED_DEMO: "1"
+    command: ["python", "seed.py"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: "no"
+
+volumes:
+  mysql_data:
