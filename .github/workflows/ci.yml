@@ -33,9 +33,19 @@ jobs:
       - name: Check Clean Architecture dependencies
         run: pytest -q tests/architecture
         working-directory: backend
-      - name: Run pytest
-        run: pytest -q
+      - name: Run pytest with coverage
+        run: pytest -q --cov=app --cov-config=.coveragerc --cov-report=term --cov-report=xml:coverage.xml --cov-report=html:htmlcov
         working-directory: backend
+      - name: Upload backend coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-coverage
+          path: |
+            backend/coverage.xml
+            backend/htmlcov/
+          if-no-files-found: warn
+          retention-days: 14
 
   frontend-build:
     name: Frontend build
@@ -85,15 +95,15 @@ jobs:
           --health-timeout=3s
           --health-retries=20
     env:
-      FLASK_ENV: production
-      PLAYWRIGHT_FLASK_ENV: production
-      # Config de producción pero con datos de demostración: el seed solo crea los usuarios demo con este permiso explícito.
+      # Solo E2E: development habilita /api/dev y la pasarela simulada para pagos "dev-".
+      FLASK_ENV: development
+      PLAYWRIGHT_FLASK_ENV: development
       PERMITIR_SEED_DEMO: "1"
       MAIL_BACKEND: archivo
       # CI usa su propia base (raiz_andina_ci, ya migrada y sembrada): sin la base E2E local ni su reinicio automático.
       PW_E2E_DB: "0"
       PLAYWRIGHT_BACKEND_PYTHON: python
-      DATABASE_URL: mysql+pymysql://raiz_andina:ci-app-password@127.0.0.1:3306/raiz_andina_ci
+      DATABASE_URL_DEV: mysql+pymysql://raiz_andina:ci-app-password@127.0.0.1:3306/raiz_andina_ci
       REDIS_URL: redis://127.0.0.1:6379/0
       SECRET_KEY: ci-e2e-secret-not-for-production
       JWT_SECRET_KEY: ci-e2e-jwt-secret-not-for-production
@@ -134,7 +144,12 @@ jobs:
         run: python seed.py
         working-directory: backend
       - name: Run E2E except Mercado Pago card tests
-        run: npx playwright test --grep-invert @mp
+        # El worker RQ genera las exportaciones largas de reportes; se cierra al terminar este paso.
+        run: |
+          (cd ../backend && exec python worker.py) &
+          WORKER_PID=$!
+          trap 'kill "$WORKER_PID" 2>/dev/null || true' EXIT
+          npx playwright test --grep-invert @mp
         working-directory: frontend
       - name: Upload Playwright report on failure
         if: failure()
