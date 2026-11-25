@@ -6,6 +6,9 @@ __pycache__/
 *.pyo
 .pytest_cache/
 .coverage
+# Informes de cobertura generados en backend/ (la evidencia en docs/evidencias/ sí se versiona)
+/backend/coverage.xml
+/backend/htmlcov/
 
 # Variables de entorno
 .env

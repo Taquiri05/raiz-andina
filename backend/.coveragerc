@@ -1,0 +1,14 @@
+[run]
+source = app
+branch = True
+# Rutas relativas en los informes: la evidencia versionada no expone rutas locales.
+relative_files = True
+omit =
+    */tests/*
+    */migrations/*
+    */scripts/*
+    */dev_routes.py
+
+[report]
+show_missing = True
+# Sin fail_under por ahora: todavía no hay un porcentaje mínimo obligatorio.
