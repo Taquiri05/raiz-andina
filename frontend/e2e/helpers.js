@@ -16,6 +16,16 @@ export const BACKEND_URL = "http://localhost:5000/api";
 export const MP_PUBLIC_KEY_TEST = (process.env.MP_PUBLIC_KEY_TEST || "").trim();
 export const MOTIVO_SIN_CLAVE_MP = "falta MP_PUBLIC_KEY_TEST; defínela en frontend/.env.local";
 
+/** Subida de fotos de producto (Cloudinary). Las credenciales las usa el backend (en local, desde backend/.env), que
+ * Playwright no lee: fuera de CI se dan por disponibles y el spec corre como siempre. En CI solo si las tres variables
+ * están en el entorno del proceso. Solo se comprueba que existan; sus valores nunca se imprimen. */
+export const CLOUDINARY_DISPONIBLE =
+  !process.env.CI ||
+  ["CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET"].every((nombre) =>
+    Boolean((process.env[nombre] || "").trim()),
+  );
+export const MOTIVO_SIN_CLOUDINARY = "Se omite: faltan credenciales de Cloudinary; corre en local";
+
 /**
  * Tokeniza una tarjeta de prueba oficial de Mercado Pago Perú directamente
  * contra su API real (POST /v1/card_tokens) — no mockeado. Lo único que no

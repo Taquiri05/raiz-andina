@@ -15,6 +15,8 @@ import {
   loginPorApi,
   avanzarEstadoPedido,
   BACKEND_URL,
+  CLOUDINARY_DISPONIBLE,
+  MOTIVO_SIN_CLOUDINARY,
 } from "./helpers";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -37,6 +39,7 @@ test.describe("Paso 13 — Panel de Administrador de Sede", () => {
   });
 
   test("2. crear un producto nuevo con imagen lo agrega a la lista", async ({ page }) => {
+    test.skip(!CLOUDINARY_DISPONIBLE, MOTIVO_SIN_CLOUDINARY);
     await login(page, CUENTAS_SEMILLA.ADMIN_SEDE_1);
     await page.waitForURL("/admin/sede/pedidos");
     await page.goto("/admin/sede/productos");
