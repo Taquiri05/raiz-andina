@@ -1,8 +1,10 @@
 """Endpoint HTTP para crear intentos de pago."""
 from flask import Blueprint, jsonify, request
+from flasgger import swag_from
 from flask_jwt_extended import get_jwt_identity, jwt_required
 from marshmallow import ValidationError
 
+from app.core.presentation.openapi import ruta_openapi
 from app.modules.pagos.application.service import ErrorCasoUsoPago
 from app.modules.pagos.presentation.schemas import PagoCreateSchema
 from app.modules.pagos.workflow_bootstrap import crear_servicio_pagos
@@ -12,6 +14,7 @@ bp = Blueprint("pagos", __name__, url_prefix="/api/pedidos")
 
 @bp.route("/<int:pedido_id>/pagos", methods=["POST"])
 @jwt_required(optional=True)
+@swag_from(ruta_openapi("pagos/crear_pago.yml"))
 def crear_pago(pedido_id: int):
     """POST /api/pedidos/:id/pagos — conserva el contrato RF-PAG-01."""
     try:

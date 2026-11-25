@@ -1,0 +1,95 @@
+tags:
+  - Pagos
+summary: Crear un intento de pago para un pedido
+description: >-
+  Registra un intento de pago en Mercado Pago. El monto cobrado siempre es el total del pedido calculado por el
+  servidor (el campo monto del cuerpo se exige por compatibilidad pero se ignora). TARJETA y YAPE requieren token_pago
+  (lo genera el Payment Brick de Mercado Pago); PAGOEFECTIVO no. JWT opcional: un pedido de cliente solo puede pagarlo
+  su dueño; un pedido de invitado no tiene dueño. El estado final del pago llega después por el webhook.
+security:
+  - {}
+  - BearerAuth: []
+parameters:
+  - name: pedido_id
+    in: path
+    required: true
+    schema: {type: integer, example: 45}
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        required: [metodo, monto]
+        properties:
+          metodo: {type: string, enum: [TARJETA, YAPE, PAGOEFECTIVO]}
+          monto: {type: number, format: float, minimum: 0.01, description: Se ignora; se cobra pedidos.total.}
+          token_pago:
+            nullable: true
+            description: Dato del Payment Brick de Mercado Pago (token de tarjeta/Yape o payment_method_id). Obligatorio para TARJETA y YAPE.
+      examples:
+        tarjeta:
+          summary: Pago con tarjeta
+          value: {metodo: TARJETA, monto: 62.0, token_pago: tok_ejemplo_del_brick}
+        pagoefectivo:
+          summary: PagoEfectivo (sin token)
+          value: {metodo: PAGOEFECTIVO, monto: 62.0}
+responses:
+  "201":
+    description: Intento de pago registrado. Con PagoEfectivo pendiente puede incluir instrucciones_pago.
+    content:
+      application/json:
+        schema:
+          allOf:
+            - $ref: '#/components/schemas/Pago'
+            - type: object
+              properties:
+                instrucciones_pago:
+                  type: object
+                  description: Solo PagoEfectivo pendiente; se muestra una sola vez.
+                  properties:
+                    url: {type: string}
+                    referencia: {type: string, nullable: true}
+                    vencimiento: {type: string, nullable: true}
+        example: {id: 9, pedido_id: 45, metodo: TARJETA, monto: 62.0, estado: PENDIENTE, codigo_error: null, comprobante_numero: null, confirmado_at: null}
+  "400":
+    description: Datos inválidos (método desconocido, monto o falta token_pago).
+    content:
+      application/json:
+        schema: {$ref: '#/components/schemas/ErrorValidacion'}
+        example: {error: Datos inválidos, detalles: {token_pago: ["token_pago es obligatorio para tarjeta o Yape (dato del Payment Brick de Mercado Pago)."]}}
+  "401":
+    description: Se envió un token inválido o expirado.
+    content:
+      application/json:
+        schema: {$ref: '#/components/schemas/Error'}
+        example: {error: "Token expirado. Inicie sesión nuevamente."}
+  "403":
+    description: El pedido pertenece a otro cliente.
+    content:
+      application/json:
+        schema: {$ref: '#/components/schemas/Error'}
+        example: {error: No tiene permiso para pagar este pedido.}
+  "404":
+    description: El pedido no existe.
+    content:
+      application/json:
+        schema: {$ref: '#/components/schemas/Error'}
+        example: {error: Pedido no encontrado.}
+  "409":
+    description: No hay stock disponible para completar el pedido.
+    content:
+      application/json:
+        schema: {$ref: '#/components/schemas/Error'}
+        example: {error: No hay stock disponible para completar este pedido.}
+  "502":
+    description: No se pudo contactar a la pasarela de pago.
+    content:
+      application/json:
+        schema: {$ref: '#/components/schemas/Error'}
+        example: {error: "No se pudo contactar a la pasarela de pago: tiempo de espera agotado."}
+  "503":
+    description: La pasarela de pago no está configurada en este entorno.
+    content:
+      application/json:
+        schema: {$ref: '#/components/schemas/Error'}

@@ -1,8 +1,10 @@
 """Rutas de sesión y perfil, compatibles con /api/auth."""
 from flask import Blueprint, current_app, jsonify, request
+from flasgger import swag_from
 from flask_jwt_extended import decode_token, get_jwt, get_jwt_identity, jwt_required
 from marshmallow import ValidationError
 
+from app.core.presentation.openapi import ruta_openapi
 from app.modules.autenticacion.bootstrap import crear_servicio_autenticacion, obtener_limiter
 from app.modules.autenticacion.domain.reglas import ErrorAutenticacion
 
@@ -33,6 +35,7 @@ def registro():
 
 @bp.route("/login", methods=["POST"])
 @limiter.limit(lambda: current_app.config["RATELIMIT_LOGIN"])
+@swag_from(ruta_openapi("auth/login.yml"))
 def login():
     try:
         datos = LoginSchema().load(request.get_json() or {})
@@ -70,6 +73,7 @@ def restablecer():
 
 @bp.route("/refresh", methods=["POST"])
 @jwt_required(refresh=True)
+@swag_from(ruta_openapi("auth/refresh.yml"))
 def refresh():
     try:
         return jsonify(crear_servicio_autenticacion().refrescar_token(int(get_jwt_identity()))), 200
@@ -109,6 +113,7 @@ def cambiar_password():
 
 @bp.route("/perfil", methods=["GET"])
 @jwt_required()
+@swag_from(ruta_openapi("auth/perfil.yml"))
 def perfil():
     try:
         return jsonify(crear_servicio_autenticacion().obtener_perfil(int(get_jwt_identity()))), 200

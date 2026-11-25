@@ -1,0 +1,41 @@
+tags:
+  - Carta
+summary: Listar la carta pública por sede
+description: >-
+  Devuelve las categorías activas con sus platillos activos (carta pública, sin autenticación). Con sede_id responde
+  la carta de esa sede (incluye las categorías globales heredadas aún activas, con calificaciones y etiquetas, p. ej.
+  «Más vendido»); sin sede_id lista las categorías de todas las sedes.
+parameters:
+  - name: sede_id
+    in: query
+    required: false
+    description: Identificador de la sede cuya carta se consulta.
+    schema: {type: integer, example: 1}
+responses:
+  "200":
+    description: Lista de categorías con sus platillos (vacía si la sede no tiene carta).
+    content:
+      application/json:
+        schema:
+          type: array
+          items: {$ref: '#/components/schemas/Categoria'}
+        example:
+          - id: 3
+            sede_id: 1
+            nombre: Platos de fondo
+            descripcion: null
+            orden: 2
+            activo: true
+            platillos:
+              - id: 7
+                nombre: Lomo saltado
+                descripcion: Con papas fritas y arroz
+                precio: 28.5
+                imagen_url: null
+                activo: true
+                agotado_manual: false
+                agotado_auto: false
+                disponible: true
+                etiquetas: []
+                calificacion_promedio: 4.5
+                calificacion_total: 18

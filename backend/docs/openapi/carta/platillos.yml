@@ -1,0 +1,51 @@
+tags:
+  - Carta
+summary: Listar platillos
+description: >-
+  Lista plana de platillos (público, sin autenticación), ordenados por nombre. Por defecto solo los activos. No existe
+  un endpoint de detalle por id: cada elemento ya trae todos los datos del platillo.
+parameters:
+  - name: sede_id
+    in: query
+    required: false
+    description: Filtra por sede.
+    schema: {type: integer, example: 1}
+  - name: categoria_id
+    in: query
+    required: false
+    description: Filtra por categoría.
+    schema: {type: integer, example: 3}
+  - name: activo
+    in: query
+    required: false
+    description: "true/1/yes (por defecto) lista los activos; cualquier otro valor lista los inactivos."
+    schema: {type: string, example: "true"}
+responses:
+  "200":
+    description: Lista de platillos.
+    content:
+      application/json:
+        schema:
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/Platillo'
+              - type: object
+                properties:
+                  sede_id: {type: integer, example: 1}
+                  categoria_id: {type: integer, example: 3}
+                  categoria: {type: string, nullable: true, example: Platos de fondo}
+        example:
+          - id: 7
+            sede_id: 1
+            nombre: Lomo saltado
+            descripcion: Con papas fritas y arroz
+            precio: 28.5
+            imagen_url: null
+            activo: true
+            agotado_manual: false
+            agotado_auto: false
+            disponible: true
+            categoria_id: 3
+            categoria: Platos de fondo
+            etiquetas: []

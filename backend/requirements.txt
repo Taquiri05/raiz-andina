@@ -27,6 +27,9 @@ fpdf2==2.9.0
 # Exportación de reportes de ventas (HU-50): libro XLSX seguro.
 openpyxl==3.1.5
 
+# Documentación OpenAPI/Swagger UI en /apidocs (IS-488, MIT)
+flasgger==0.9.7.1
+
 # Observabilidad opcional: solo actúa si SENTRY_DSN está definido (MIT)
 sentry-sdk==2.75.0
 

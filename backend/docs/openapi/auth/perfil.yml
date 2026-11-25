@@ -1,0 +1,31 @@
+tags:
+  - Autenticación
+summary: Obtener el perfil del usuario autenticado
+description: Devuelve los datos básicos de la cuenta dueña del access_token.
+security:
+  - BearerAuth: []
+responses:
+  "200":
+    description: Perfil del usuario.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            id: {type: integer}
+            nombre: {type: string}
+            email: {type: string, format: email}
+            rol: {type: string, enum: [CLIENTE, COCINA, ADMIN_SEDE, SUPER_ADMIN, MOZO]}
+        example: {id: 12, nombre: Ana Quispe, email: ana@correo.pe, rol: CLIENTE}
+  "401":
+    description: Token ausente, inválido, expirado o revocado.
+    content:
+      application/json:
+        schema: {$ref: '#/components/schemas/Error'}
+        example: {error: "Se requiere autenticación: Missing Authorization Header"}
+  "404":
+    description: El usuario del token ya no existe.
+    content:
+      application/json:
+        schema: {$ref: '#/components/schemas/Error'}
+        example: {error: Usuario no encontrado.}

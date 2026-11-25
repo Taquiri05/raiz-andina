@@ -1,8 +1,10 @@
 """Presentación HTTP del módulo Menú; conserva las rutas públicas vigentes."""
 from flask import Blueprint, jsonify, request
+from flasgger import swag_from
 from flask_jwt_extended import get_jwt_identity
 from marshmallow import ValidationError
 
+from app.core.presentation.openapi import ruta_openapi
 from app.modules.menu.bootstrap import crear_gestion_destacados, crear_gestion_opiniones, crear_servicio_menu
 from app.modules.menu.domain.destacados import ErrorDestacados
 from app.schemas.carta_schema import (
@@ -35,6 +37,7 @@ def _datos(schema, *, partial=False):
 
 
 @bp.route("/api/categorias", methods=["GET"])
+@swag_from(ruta_openapi("carta/categorias.yml"))
 def listar_categorias():
     return jsonify(crear_servicio_menu().listar_categorias_publicas(request.args.get("sede_id", type=int))), 200
 
@@ -132,6 +135,7 @@ def eliminar_categoria(categoria_id):
 
 
 @bp.route("/api/platillos", methods=["GET"])
+@swag_from(ruta_openapi("carta/platillos.yml"))
 def listar_platillos():
     categoria_id = request.args.get("categoria_id", type=int)
     sede_id = request.args.get("sede_id", type=int)

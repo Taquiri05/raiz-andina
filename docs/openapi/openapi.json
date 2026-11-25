@@ -1,0 +1,1976 @@
+{
+  "components": {
+    "schemas": {
+      "Categoria": {
+        "properties": {
+          "activo": {
+            "example": true,
+            "type": "boolean"
+          },
+          "descripcion": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "example": 3,
+            "type": "integer"
+          },
+          "nombre": {
+            "example": "Platos de fondo",
+            "type": "string"
+          },
+          "orden": {
+            "example": 2,
+            "type": "integer"
+          },
+          "platillos": {
+            "items": {
+              "$ref": "#/components/schemas/Platillo"
+            },
+            "type": "array"
+          },
+          "sede_id": {
+            "example": 1,
+            "nullable": true,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "Error": {
+        "properties": {
+          "campo": {
+            "description": "Campo que originó el error, si aplica.",
+            "type": "string"
+          },
+          "codigo": {
+            "description": "Código estable del error (solo en errores nuevos).",
+            "example": "SEDE_INACTIVA",
+            "type": "string"
+          },
+          "error": {
+            "example": "Pedido no encontrado.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ErrorProductos": {
+        "properties": {
+          "detalles": {
+            "items": {
+              "properties": {
+                "motivo": {
+                  "example": "'Lomo saltado' no está disponible.",
+                  "type": "string"
+                },
+                "producto_id": {
+                  "example": 7,
+                  "type": "integer"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "error": {
+            "example": "Uno o más productos no están disponibles para confirmar el pedido.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ErrorValidacion": {
+        "properties": {
+          "detalles": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "description": "Mensajes por campo.",
+            "example": {
+              "modalidad": [
+                "Must be one of: DELIVERY, RECOJO."
+              ]
+            },
+            "type": "object"
+          },
+          "error": {
+            "example": "Datos inválidos",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ItemPedido": {
+        "properties": {
+          "cantidad": {
+            "example": 2,
+            "type": "integer"
+          },
+          "id": {
+            "example": 31,
+            "type": "integer"
+          },
+          "nombre_producto": {
+            "example": "Lomo saltado",
+            "type": "string"
+          },
+          "nota": {
+            "example": "Sin ají",
+            "nullable": true,
+            "type": "string"
+          },
+          "precio_unitario": {
+            "example": 28.5,
+            "format": "float",
+            "type": "number"
+          },
+          "producto_id": {
+            "example": 7,
+            "type": "integer"
+          },
+          "subtotal": {
+            "example": 57.0,
+            "format": "float",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "Pago": {
+        "properties": {
+          "codigo_error": {
+            "nullable": true,
+            "type": "string"
+          },
+          "comprobante_numero": {
+            "nullable": true,
+            "type": "string"
+          },
+          "confirmado_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "estado": {
+            "enum": [
+              "PENDIENTE",
+              "CONFIRMADO",
+              "FALLIDO",
+              "REEMBOLSADO"
+            ],
+            "example": "PENDIENTE",
+            "type": "string"
+          },
+          "id": {
+            "example": 9,
+            "type": "integer"
+          },
+          "metodo": {
+            "enum": [
+              "TARJETA",
+              "YAPE",
+              "PAGOEFECTIVO"
+            ],
+            "example": "TARJETA",
+            "type": "string"
+          },
+          "monto": {
+            "example": 62.0,
+            "format": "float",
+            "type": "number"
+          },
+          "pedido_id": {
+            "example": 45,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "Pedido": {
+        "properties": {
+          "cancelado_motivo": {
+            "nullable": true,
+            "type": "string"
+          },
+          "codigo": {
+            "example": "RAIZ-7K3M9Q",
+            "type": "string"
+          },
+          "costo_delivery": {
+            "example": 5.0,
+            "format": "float",
+            "type": "number"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "descuento": {
+            "example": 0.0,
+            "format": "float",
+            "type": "number"
+          },
+          "direccion_entrega": {
+            "example": "Jr. Lima 450, Ayacucho",
+            "nullable": true,
+            "type": "string"
+          },
+          "entregado_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "estado": {
+            "enum": [
+              "RECIBIDO",
+              "EN_PREPARACION",
+              "LISTO",
+              "ENTREGADO",
+              "CANCELADO"
+            ],
+            "example": "RECIBIDO",
+            "type": "string"
+          },
+          "estado_cambiado_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "estado_pago": {
+            "description": "Estado del pago del pedido (p. ej. PENDIENTE, CONFIRMADO).",
+            "example": "PENDIENTE",
+            "type": "string"
+          },
+          "id": {
+            "example": 45,
+            "type": "integer"
+          },
+          "invitado_email": {
+            "nullable": true,
+            "type": "string"
+          },
+          "invitado_nombre": {
+            "nullable": true,
+            "type": "string"
+          },
+          "invitado_telefono": {
+            "nullable": true,
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ItemPedido"
+            },
+            "type": "array"
+          },
+          "modalidad": {
+            "example": "DELIVERY",
+            "type": "string"
+          },
+          "notas": {
+            "nullable": true,
+            "type": "string"
+          },
+          "referencia": {
+            "example": "Frente al parque",
+            "nullable": true,
+            "type": "string"
+          },
+          "sede_id": {
+            "example": 1,
+            "type": "integer"
+          },
+          "subtotal": {
+            "example": 57.0,
+            "format": "float",
+            "type": "number"
+          },
+          "tiempo_estimado_min": {
+            "example": 35,
+            "type": "integer"
+          },
+          "total": {
+            "example": 62.0,
+            "format": "float",
+            "type": "number"
+          },
+          "usuario_id": {
+            "example": 12,
+            "nullable": true,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "Platillo": {
+        "properties": {
+          "activo": {
+            "example": true,
+            "type": "boolean"
+          },
+          "agotado_auto": {
+            "example": false,
+            "type": "boolean"
+          },
+          "agotado_manual": {
+            "example": false,
+            "type": "boolean"
+          },
+          "calificacion_promedio": {
+            "example": 4.5,
+            "format": "float",
+            "type": "number"
+          },
+          "calificacion_total": {
+            "example": 18,
+            "type": "integer"
+          },
+          "descripcion": {
+            "nullable": true,
+            "type": "string"
+          },
+          "disponible": {
+            "example": true,
+            "type": "boolean"
+          },
+          "etiquetas": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "example": 7,
+            "type": "integer"
+          },
+          "imagen_url": {
+            "nullable": true,
+            "type": "string"
+          },
+          "nombre": {
+            "example": "Lomo saltado",
+            "type": "string"
+          },
+          "precio": {
+            "example": 28.5,
+            "format": "float",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "Usuario": {
+        "properties": {
+          "activo": {
+            "example": true,
+            "type": "boolean"
+          },
+          "email": {
+            "example": "ana@correo.pe",
+            "format": "email",
+            "type": "string"
+          },
+          "id": {
+            "example": 12,
+            "type": "integer"
+          },
+          "nombre": {
+            "example": "Ana Quispe",
+            "type": "string"
+          },
+          "rol": {
+            "enum": [
+              "CLIENTE",
+              "COCINA",
+              "ADMIN_SEDE",
+              "SUPER_ADMIN",
+              "MOZO"
+            ],
+            "example": "CLIENTE",
+            "type": "string"
+          },
+          "sede_id": {
+            "example": null,
+            "nullable": true,
+            "type": "integer"
+          },
+          "telefono": {
+            "example": "987654321",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "BearerAuth": {
+        "bearerFormat": "JWT",
+        "description": "Token JWT devuelto por POST /api/auth/login (access_token). En /api/auth/refresh se usa el refresh_token.",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "API REST del sistema multisede de pedidos y reservas de restaurante Raíz Andina (proyecto académico UNSCH). Etapa 1 de la documentación: autenticación, carta pública, pedidos y pagos. Las rutas protegidas usan un token JWT en la cabecera Authorization (botón «Authorize»: pegue solo el token, sin la palabra Bearer).",
+    "title": "Raiz Andina API",
+    "version": "1.0.0"
+  },
+  "openapi": "3.0.2",
+  "paths": {
+    "/api/auth/login": {
+      "post": {
+        "description": "Autentica con correo y contraseña y devuelve el par de tokens JWT (acceso de 15 min y refresco de 7 días) junto con los datos públicos del usuario. Está limitado por IP (por defecto 5 intentos por minuto).",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "email": "ana@correo.pe",
+                "password": "ClaveSegura123"
+              },
+              "schema": {
+                "properties": {
+                  "email": {
+                    "format": "email",
+                    "type": "string"
+                  },
+                  "password": {
+                    "format": "password",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "email",
+                  "password"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "access_token": "eyJhbGciOiJIUzI1NiIs...",
+                  "refresh_token": "eyJhbGciOiJIUzI1NiIs...",
+                  "usuario": {
+                    "activo": true,
+                    "email": "ana@correo.pe",
+                    "id": 12,
+                    "nombre": "Ana Quispe",
+                    "rol": "CLIENTE",
+                    "sede_id": null,
+                    "telefono": "987654321"
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "access_token": {
+                      "type": "string"
+                    },
+                    "refresh_token": {
+                      "type": "string"
+                    },
+                    "usuario": {
+                      "$ref": "#/components/schemas/Usuario"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Sesión iniciada."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "detalles": {
+                    "email": [
+                      "Not a valid email address."
+                    ]
+                  },
+                  "error": "Datos inválidos"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorValidacion"
+                }
+              }
+            },
+            "description": "Datos inválidos (correo mal formado o campos faltantes)."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Credenciales inválidas."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Credenciales inválidas."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Cuenta desactivada. Contacte al administrador."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Cuenta desactivada."
+          },
+          "429": {
+            "description": "Se superó el límite de intentos de inicio de sesión por minuto."
+          }
+        },
+        "summary": "Iniciar sesión",
+        "tags": [
+          "Autenticación"
+        ]
+      }
+    },
+    "/api/auth/perfil": {
+      "get": {
+        "description": "Devuelve los datos básicos de la cuenta dueña del access_token.",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "email": "ana@correo.pe",
+                  "id": 12,
+                  "nombre": "Ana Quispe",
+                  "rol": "CLIENTE"
+                },
+                "schema": {
+                  "properties": {
+                    "email": {
+                      "format": "email",
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "integer"
+                    },
+                    "nombre": {
+                      "type": "string"
+                    },
+                    "rol": {
+                      "enum": [
+                        "CLIENTE",
+                        "COCINA",
+                        "ADMIN_SEDE",
+                        "SUPER_ADMIN",
+                        "MOZO"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Perfil del usuario."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Se requiere autenticación: Missing Authorization Header"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado o revocado."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Usuario no encontrado."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "El usuario del token ya no existe."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Obtener el perfil del usuario autenticado",
+        "tags": [
+          "Autenticación"
+        ]
+      }
+    },
+    "/api/auth/refresh": {
+      "post": {
+        "description": "Emite un nuevo access_token a partir de un refresh_token vigente. En «Authorize» use el refresh_token (no el access_token); no lleva cuerpo.",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "access_token": "eyJhbGciOiJIUzI1NiIs..."
+                },
+                "schema": {
+                  "properties": {
+                    "access_token": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Nuevo token de acceso."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Token expirado. Inicie sesión nuevamente."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Token ausente, inválido, expirado o revocado (también si se envía un access_token en lugar del refresh_token)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Cuenta desactivada. Contacte al administrador."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Cuenta desactivada."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Usuario no encontrado."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "El usuario del token ya no existe."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Renovar el token de acceso",
+        "tags": [
+          "Autenticación"
+        ]
+      }
+    },
+    "/api/categorias": {
+      "get": {
+        "description": "Devuelve las categorías activas con sus platillos activos (carta pública, sin autenticación). Con sede_id responde la carta de esa sede (incluye las categorías globales heredadas aún activas, con calificaciones y etiquetas, p. ej. «Más vendido»); sin sede_id lista las categorías de todas las sedes.",
+        "parameters": [
+          {
+            "description": "Identificador de la sede cuya carta se consulta.",
+            "in": "query",
+            "name": "sede_id",
+            "required": false,
+            "schema": {
+              "example": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": [
+                  {
+                    "activo": true,
+                    "descripcion": null,
+                    "id": 3,
+                    "nombre": "Platos de fondo",
+                    "orden": 2,
+                    "platillos": [
+                      {
+                        "activo": true,
+                        "agotado_auto": false,
+                        "agotado_manual": false,
+                        "calificacion_promedio": 4.5,
+                        "calificacion_total": 18,
+                        "descripcion": "Con papas fritas y arroz",
+                        "disponible": true,
+                        "etiquetas": [],
+                        "id": 7,
+                        "imagen_url": null,
+                        "nombre": "Lomo saltado",
+                        "precio": 28.5
+                      }
+                    ],
+                    "sede_id": 1
+                  }
+                ],
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Categoria"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Lista de categorías con sus platillos (vacía si la sede no tiene carta)."
+          }
+        },
+        "summary": "Listar la carta pública por sede",
+        "tags": [
+          "Carta"
+        ]
+      }
+    },
+    "/api/pedidos": {
+      "post": {
+        "description": "Crea el pedido en estado RECIBIDO con pago PENDIENTE. El JWT es opcional: con sesión de cliente el pedido queda a su nombre (y puede usar cupon_codigo); sin sesión se exigen los datos de invitado (invitado_nombre, invitado_telefono, invitado_email) y la respuesta incluye token_seguimiento, que se entrega una sola vez y debe guardarse para consultar o cancelar el pedido (cabecera X-Seguimiento-Token). Los precios y el total los calcula el servidor.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "cliente_delivery": {
+                  "summary": "Cliente con sesión, delivery",
+                  "value": {
+                    "direccion_entrega": "Jr. Lima 450, Ayacucho",
+                    "items": [
+                      {
+                        "cantidad": 2,
+                        "nota": "Sin ají",
+                        "producto_id": 7
+                      }
+                    ],
+                    "modalidad": "DELIVERY",
+                    "referencia": "Frente al parque",
+                    "sede_id": 1
+                  }
+                },
+                "invitado_recojo": {
+                  "summary": "Invitado, recojo en local",
+                  "value": {
+                    "invitado_email": "luis@correo.pe",
+                    "invitado_nombre": "Luis Huamán",
+                    "invitado_telefono": "987654321",
+                    "items": [
+                      {
+                        "cantidad": 1,
+                        "producto_id": 7
+                      }
+                    ],
+                    "modalidad": "RECOJO",
+                    "sede_id": 1
+                  }
+                }
+              },
+              "schema": {
+                "properties": {
+                  "cupon_codigo": {
+                    "description": "Solo con sesión de cliente.",
+                    "maxLength": 20,
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "direccion_entrega": {
+                    "description": "Obligatoria si modalidad es DELIVERY.",
+                    "maxLength": 250,
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "invitado_email": {
+                    "description": "Obligatorio sin sesión.",
+                    "format": "email",
+                    "type": "string"
+                  },
+                  "invitado_nombre": {
+                    "description": "Obligatorio sin sesión.",
+                    "maxLength": 100,
+                    "minLength": 2,
+                    "type": "string"
+                  },
+                  "invitado_telefono": {
+                    "description": "Celular peruano de 9 dígitos que empieza con 9. Obligatorio sin sesión.",
+                    "type": "string"
+                  },
+                  "items": {
+                    "items": {
+                      "properties": {
+                        "cantidad": {
+                          "maximum": 99,
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "nota": {
+                          "maxLength": 150,
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "producto_id": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "producto_id",
+                        "cantidad"
+                      ],
+                      "type": "object"
+                    },
+                    "minItems": 1,
+                    "type": "array"
+                  },
+                  "modalidad": {
+                    "enum": [
+                      "DELIVERY",
+                      "RECOJO"
+                    ],
+                    "type": "string"
+                  },
+                  "notas": {
+                    "maxLength": 300,
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "referencia": {
+                    "maxLength": 200,
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "sede_id": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "sede_id",
+                  "modalidad",
+                  "items"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "cancelado_motivo": null,
+                  "codigo": "RAIZ-7K3M9Q",
+                  "costo_delivery": 0.0,
+                  "created_at": "2026-01-15T12:30:00",
+                  "descuento": 0.0,
+                  "direccion_entrega": null,
+                  "entregado_at": null,
+                  "estado": "RECIBIDO",
+                  "estado_cambiado_at": "2026-01-15T12:30:00",
+                  "estado_pago": "PENDIENTE",
+                  "id": 45,
+                  "invitado_email": "luis@correo.pe",
+                  "invitado_nombre": "Luis Huamán",
+                  "invitado_telefono": "987654321",
+                  "items": [
+                    {
+                      "cantidad": 1,
+                      "id": 31,
+                      "nombre_producto": "Lomo saltado",
+                      "nota": null,
+                      "precio_unitario": 28.5,
+                      "producto_id": 7,
+                      "subtotal": 28.5
+                    }
+                  ],
+                  "modalidad": "RECOJO",
+                  "notas": null,
+                  "referencia": null,
+                  "sede_id": 1,
+                  "subtotal": 28.5,
+                  "tiempo_estimado_min": 25,
+                  "token_seguimiento": "Zk3m...",
+                  "total": 28.5,
+                  "usuario_id": null
+                },
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Pedido"
+                    },
+                    {
+                      "properties": {
+                        "token_seguimiento": {
+                          "description": "Solo para invitados; se entrega una sola vez.",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Pedido creado. Para invitados incluye token_seguimiento."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "detalles": {
+                    "direccion_entrega": [
+                      "direccion_entrega es obligatoria para pedidos DELIVERY."
+                    ]
+                  },
+                  "error": "Datos inválidos"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorValidacion"
+                }
+              }
+            },
+            "description": "Datos inválidos (modalidad, ítems, dirección de delivery o datos de invitado)."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Token expirado. Inicie sesión nuevamente."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Se envió un token inválido o expirado."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "campo": "cupon_codigo",
+                  "error": "Inicia sesión para usar un cupón."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Se usó cupon_codigo sin iniciar sesión."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "codigo": "SEDE_INACTIVA",
+                  "error": "Esta sede no está recibiendo pedidos por el momento."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "La sede está desactivada y no recibe pedidos."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "detalles": [
+                    {
+                      "motivo": "'Ají de gallina' no está disponible.",
+                      "producto_id": 9
+                    }
+                  ],
+                  "error": "Uno o más productos no están disponibles para confirmar el pedido."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorProductos"
+                }
+              }
+            },
+            "description": "Uno o más productos no existen, no son de la sede o no están disponibles."
+          }
+        },
+        "security": [
+          {},
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Crear un pedido de delivery o recojo",
+        "tags": [
+          "Pedidos"
+        ]
+      }
+    },
+    "/api/pedidos/estado/{codigo}": {
+      "get": {
+        "description": "Seguimiento del pedido (estado, ítems y pago). Incluye ultimo_pago (el estado de pago más reciente, útil para ofrecer reintentar un pago FALLIDO), devolucion (solo si el pedido CANCELADO tuvo pago en línea: EN_CURSO, DEVUELTA, MANUAL o MANUAL_PENDIENTE) y cupon_codigo. Autorización: el cliente solo ve sus pedidos; ADMIN_SEDE y COCINA los de su sede; SUPER_ADMIN todos; un invitado debe enviar la cabecera X-Seguimiento-Token. Si el pago está pendiente se concilia con la pasarela (máx. una vez cada 5 s).",
+        "parameters": [
+          {
+            "description": "Código público del pedido.",
+            "in": "path",
+            "name": "codigo",
+            "required": true,
+            "schema": {
+              "example": "RAIZ-7K3M9Q",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Token de seguimiento entregado al invitado al crear el pedido (no hace falta con sesión).",
+            "in": "header",
+            "name": "X-Seguimiento-Token",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "codigo": "RAIZ-7K3M9Q",
+                  "costo_delivery": 5.0,
+                  "created_at": "2026-01-15T12:30:00",
+                  "cupon_codigo": null,
+                  "descuento": 0.0,
+                  "devolucion": null,
+                  "direccion_entrega": "Jr. Lima 450, Ayacucho",
+                  "estado": "RECIBIDO",
+                  "estado_pago": "PENDIENTE",
+                  "id": 45,
+                  "items": [
+                    {
+                      "cantidad": 2,
+                      "id": 31,
+                      "nombre_producto": "Lomo saltado",
+                      "nota": null,
+                      "precio_unitario": 28.5,
+                      "producto_id": 7,
+                      "subtotal": 57.0
+                    }
+                  ],
+                  "modalidad": "DELIVERY",
+                  "sede_id": 1,
+                  "subtotal": 57.0,
+                  "tiempo_estimado_min": 35,
+                  "total": 62.0,
+                  "ultimo_pago": {
+                    "codigo_error": null,
+                    "comprobante_numero": null,
+                    "confirmado_at": null,
+                    "estado": "PENDIENTE",
+                    "id": 9,
+                    "metodo": "TARJETA",
+                    "monto": 62.0,
+                    "pedido_id": 45
+                  },
+                  "usuario_id": 12
+                },
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Pedido"
+                    },
+                    {
+                      "properties": {
+                        "cupon_codigo": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "devolucion": {
+                          "enum": [
+                            "EN_CURSO",
+                            "DEVUELTA",
+                            "MANUAL",
+                            "MANUAL_PENDIENTE"
+                          ],
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "ultimo_pago": {
+                          "allOf": [
+                            {
+                              "$ref": "#/components/schemas/Pago"
+                            }
+                          ],
+                          "nullable": true
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Pedido encontrado."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Token expirado. Inicie sesión nuevamente."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Token inválido o expirado."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Pedido no encontrado."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "El código no existe o el solicitante no está autorizado (se responde igual para no revelar pedidos ajenos)."
+          }
+        },
+        "security": [
+          {},
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Consultar el estado de un pedido por su código",
+        "tags": [
+          "Pedidos"
+        ]
+      }
+    },
+    "/api/pedidos/mis-pedidos": {
+      "get": {
+        "description": "Lista paginada (del más reciente al más antiguo) de los pedidos del cliente autenticado. El usuario sale siempre del token; no se puede consultar el historial de otra persona. Solo rol CLIENTE.",
+        "parameters": [
+          {
+            "description": "Número de página (desde 1). También se acepta el alias page.",
+            "in": "query",
+            "name": "pagina",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Pedidos por página (1 a 50). También se acepta el alias per_page.",
+            "in": "query",
+            "name": "por_pagina",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "paginacion": {
+                    "pagina": 1,
+                    "por_pagina": 10,
+                    "total": 1,
+                    "total_paginas": 1
+                  },
+                  "pedidos": [
+                    {
+                      "codigo": "RAIZ-7K3M9Q",
+                      "created_at": "2026-01-15T12:30:00",
+                      "estado": "ENTREGADO",
+                      "estado_pago": "CONFIRMADO",
+                      "id": 45,
+                      "modalidad": "DELIVERY",
+                      "sede_id": 1,
+                      "total": 62.0
+                    }
+                  ]
+                },
+                "schema": {
+                  "properties": {
+                    "paginacion": {
+                      "properties": {
+                        "pagina": {
+                          "type": "integer"
+                        },
+                        "por_pagina": {
+                          "type": "integer"
+                        },
+                        "total": {
+                          "type": "integer"
+                        },
+                        "total_paginas": {
+                          "type": "integer"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "pedidos": {
+                      "items": {
+                        "properties": {
+                          "codigo": {
+                            "type": "string"
+                          },
+                          "created_at": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "estado": {
+                            "type": "string"
+                          },
+                          "estado_pago": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "integer"
+                          },
+                          "modalidad": {
+                            "type": "string"
+                          },
+                          "sede_id": {
+                            "type": "integer"
+                          },
+                          "total": {
+                            "format": "float",
+                            "type": "number"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Página de pedidos con su paginación."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Los parámetros de paginación son inválidos. pagina debe ser mayor que cero y por_pagina debe estar entre 1 y 50."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Parámetros de paginación inválidos."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Se requiere autenticación: Missing Authorization Header"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Token ausente, inválido o expirado."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Acceso denegado"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "El usuario autenticado no tiene rol CLIENTE."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Historial de pedidos del cliente",
+        "tags": [
+          "Pedidos"
+        ]
+      }
+    },
+    "/api/pedidos/{pedido_id}/estado": {
+      "patch": {
+        "description": "Avanza el pedido por RECIBIDO → EN_PREPARACION → LISTO → ENTREGADO, o lo cancela desde RECIBIDO, EN_PREPARACION o LISTO. Roles: SUPER_ADMIN, ADMIN_SEDE, COCINA y MOZO; ADMIN_SEDE y COCINA solo operan en su sede. COCINA no puede marcar ENTREGADO; MOZO solo entrega pedidos en mesa. Pasar a EN_PREPARACION exige el pago CONFIRMADO. Cancelar un pedido con pago en línea confirmado lo reembolsa.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pedido_id",
+            "required": true,
+            "schema": {
+              "example": 45,
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "estado": "EN_PREPARACION"
+              },
+              "schema": {
+                "properties": {
+                  "estado": {
+                    "enum": [
+                      "RECIBIDO",
+                      "EN_PREPARACION",
+                      "LISTO",
+                      "ENTREGADO",
+                      "CANCELADO"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "estado"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "codigo": "RAIZ-7K3M9Q",
+                  "estado": "EN_PREPARACION",
+                  "estado_cambiado_at": "2026-01-15T12:40:00",
+                  "estado_pago": "CONFIRMADO",
+                  "id": 45,
+                  "items": [
+                    {
+                      "cantidad": 2,
+                      "id": 31,
+                      "nombre_producto": "Lomo saltado",
+                      "nota": null,
+                      "precio_unitario": 28.5,
+                      "producto_id": 7,
+                      "subtotal": 57.0
+                    }
+                  ],
+                  "modalidad": "DELIVERY",
+                  "sede_id": 1,
+                  "total": 62.0
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Pedido"
+                }
+              }
+            },
+            "description": "Estado actualizado; devuelve el pedido completo."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Transición de estado inválida: ENTREGADO → LISTO."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Estado inválido en el cuerpo o transición no permitida."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Se requiere autenticación: Missing Authorization Header"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Token ausente, inválido o expirado."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Acceso denegado"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Rol sin permiso, pedido de otra sede o transición reservada a otro rol."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Pedido no encontrado."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "El pedido no existe."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "No se puede pasar a preparación: el pago de este pedido todavía no está confirmado (RF-PAG-03)."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No se puede pasar a preparación porque el pago aún no está confirmado."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Cambiar el estado de un pedido",
+        "tags": [
+          "Pedidos"
+        ]
+      }
+    },
+    "/api/pedidos/{pedido_id}/pagos": {
+      "post": {
+        "description": "Registra un intento de pago en Mercado Pago. El monto cobrado siempre es el total del pedido calculado por el servidor (el campo monto del cuerpo se exige por compatibilidad pero se ignora). TARJETA y YAPE requieren token_pago (lo genera el Payment Brick de Mercado Pago); PAGOEFECTIVO no. JWT opcional: un pedido de cliente solo puede pagarlo su dueño; un pedido de invitado no tiene dueño. El estado final del pago llega después por el webhook.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pedido_id",
+            "required": true,
+            "schema": {
+              "example": 45,
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "pagoefectivo": {
+                  "summary": "PagoEfectivo (sin token)",
+                  "value": {
+                    "metodo": "PAGOEFECTIVO",
+                    "monto": 62.0
+                  }
+                },
+                "tarjeta": {
+                  "summary": "Pago con tarjeta",
+                  "value": {
+                    "metodo": "TARJETA",
+                    "monto": 62.0,
+                    "token_pago": "tok_ejemplo_del_brick"
+                  }
+                }
+              },
+              "schema": {
+                "properties": {
+                  "metodo": {
+                    "enum": [
+                      "TARJETA",
+                      "YAPE",
+                      "PAGOEFECTIVO"
+                    ],
+                    "type": "string"
+                  },
+                  "monto": {
+                    "description": "Se ignora; se cobra pedidos.total.",
+                    "format": "float",
+                    "minimum": 0.01,
+                    "type": "number"
+                  },
+                  "token_pago": {
+                    "description": "Dato del Payment Brick de Mercado Pago (token de tarjeta/Yape o payment_method_id). Obligatorio para TARJETA y YAPE.",
+                    "nullable": true
+                  }
+                },
+                "required": [
+                  "metodo",
+                  "monto"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "codigo_error": null,
+                  "comprobante_numero": null,
+                  "confirmado_at": null,
+                  "estado": "PENDIENTE",
+                  "id": 9,
+                  "metodo": "TARJETA",
+                  "monto": 62.0,
+                  "pedido_id": 45
+                },
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Pago"
+                    },
+                    {
+                      "properties": {
+                        "instrucciones_pago": {
+                          "description": "Solo PagoEfectivo pendiente; se muestra una sola vez.",
+                          "properties": {
+                            "referencia": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "url": {
+                              "type": "string"
+                            },
+                            "vencimiento": {
+                              "nullable": true,
+                              "type": "string"
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Intento de pago registrado. Con PagoEfectivo pendiente puede incluir instrucciones_pago."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "detalles": {
+                    "token_pago": [
+                      "token_pago es obligatorio para tarjeta o Yape (dato del Payment Brick de Mercado Pago)."
+                    ]
+                  },
+                  "error": "Datos inválidos"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorValidacion"
+                }
+              }
+            },
+            "description": "Datos inválidos (método desconocido, monto o falta token_pago)."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Token expirado. Inicie sesión nuevamente."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Se envió un token inválido o expirado."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "No tiene permiso para pagar este pedido."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "El pedido pertenece a otro cliente."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Pedido no encontrado."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "El pedido no existe."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "No hay stock disponible para completar este pedido."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No hay stock disponible para completar el pedido."
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "No se pudo contactar a la pasarela de pago: tiempo de espera agotado."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No se pudo contactar a la pasarela de pago."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "La pasarela de pago no está configurada en este entorno."
+          }
+        },
+        "security": [
+          {},
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Crear un intento de pago para un pedido",
+        "tags": [
+          "Pagos"
+        ]
+      }
+    },
+    "/api/platillos": {
+      "get": {
+        "description": "Lista plana de platillos (público, sin autenticación), ordenados por nombre. Por defecto solo los activos. No existe un endpoint de detalle por id: cada elemento ya trae todos los datos del platillo.",
+        "parameters": [
+          {
+            "description": "Filtra por sede.",
+            "in": "query",
+            "name": "sede_id",
+            "required": false,
+            "schema": {
+              "example": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Filtra por categoría.",
+            "in": "query",
+            "name": "categoria_id",
+            "required": false,
+            "schema": {
+              "example": 3,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "true/1/yes (por defecto) lista los activos; cualquier otro valor lista los inactivos.",
+            "in": "query",
+            "name": "activo",
+            "required": false,
+            "schema": {
+              "example": "true",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": [
+                  {
+                    "activo": true,
+                    "agotado_auto": false,
+                    "agotado_manual": false,
+                    "categoria": "Platos de fondo",
+                    "categoria_id": 3,
+                    "descripcion": "Con papas fritas y arroz",
+                    "disponible": true,
+                    "etiquetas": [],
+                    "id": 7,
+                    "imagen_url": null,
+                    "nombre": "Lomo saltado",
+                    "precio": 28.5,
+                    "sede_id": 1
+                  }
+                ],
+                "schema": {
+                  "items": {
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/Platillo"
+                      },
+                      {
+                        "properties": {
+                          "categoria": {
+                            "example": "Platos de fondo",
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "categoria_id": {
+                            "example": 3,
+                            "type": "integer"
+                          },
+                          "sede_id": {
+                            "example": 1,
+                            "type": "integer"
+                          }
+                        },
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Lista de platillos."
+          }
+        },
+        "summary": "Listar platillos",
+        "tags": [
+          "Carta"
+        ]
+      }
+    },
+    "/api/webhooks/mercadopago": {
+      "post": {
+        "description": "Endpoint público que invoca Mercado Pago (no es para clientes). Verifica la firma de las cabeceras x-signature y x-request-id y consulta el pago real en la API de Mercado Pago antes de confirmarlo; los eventos repetidos se ignoran (idempotente). No usa JWT.",
+        "parameters": [
+          {
+            "description": "Firma de la notificación; sin ella (o inválida) se rechaza con 401.",
+            "in": "header",
+            "name": "x-signature",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Identificador de la petición usado en la verificación de la firma.",
+            "in": "header",
+            "name": "x-request-id",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "action": "payment.updated",
+                "data": {
+                  "id": "123456789"
+                },
+                "id": 987654321,
+                "type": "payment"
+              },
+              "schema": {
+                "properties": {
+                  "action": {
+                    "example": "payment.updated",
+                    "type": "string"
+                  },
+                  "data": {
+                    "properties": {
+                      "id": {
+                        "description": "Identificador del pago en Mercado Pago.",
+                        "type": "string"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "id": {
+                    "description": "Identificador único del evento."
+                  },
+                  "type": {
+                    "example": "payment",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "duplicado": {
+                    "summary": "Evento repetido",
+                    "value": {
+                      "duplicado": true,
+                      "message": "Evento ya procesado."
+                    }
+                  },
+                  "procesado": {
+                    "summary": "Evento procesado",
+                    "value": {
+                      "estado": "CONFIRMADO",
+                      "message": "Evento procesado.",
+                      "pago_id": 9
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "duplicado": {
+                      "type": "boolean"
+                    },
+                    "estado": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "pago_id": {
+                      "type": "integer"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Evento procesado, duplicado o sin pago asociado."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "El payload del webhook no trae un id de evento."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "El cuerpo no trae el id del evento."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Webhook no verificable — rechazado."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Firma inválida o ausente, o el pago no se pudo verificar en Mercado Pago."
+          }
+        },
+        "summary": "Webhook de notificaciones de Mercado Pago",
+        "tags": [
+          "Pagos"
+        ]
+      }
+    }
+  },
+  "servers": [
+    {
+      "description": "Servidor actual",
+      "url": "/"
+    }
+  ],
+  "tags": [
+    {
+      "description": "Inicio de sesión, renovación del token y perfil.",
+      "name": "Autenticación"
+    },
+    {
+      "description": "Carta pública por sede (categorías y platillos).",
+      "name": "Carta"
+    },
+    {
+      "description": "Creación, seguimiento, historial y estados del pedido.",
+      "name": "Pedidos"
+    },
+    {
+      "description": "Intentos de pago y notificaciones de Mercado Pago.",
+      "name": "Pagos"
+    }
+  ]
+}

@@ -118,6 +118,9 @@ class Config:
     MAIL_SMTP_PASSWORD = os.getenv("MAIL_SMTP_PASSWORD")
     MAIL_SMTP_TLS = os.getenv("MAIL_SMTP_TLS", "1").lower() in ("1", "true", "yes")
 
+    # Documentación OpenAPI/Swagger (/apidocs, /apispec.json): activa por defecto; SWAGGER_ENABLED=0 la desactiva.
+    SWAGGER_ENABLED = os.getenv("SWAGGER_ENABLED", "1").lower() in ("1", "true", "yes")
+
     # Sentry (opcional): solo se activa si SENTRY_DSN tiene valor Y el paquete sentry-sdk está instalado.
     # Sin DSN no se importa ni se inicializa nada. Sin datos personales por defecto.
     SENTRY_DSN = os.getenv("SENTRY_DSN")
@@ -138,6 +141,8 @@ class TestingConfig(Config):
 
     TESTING = True
     ENTORNO = "testing"
+    # Fijo: la documentación siempre está disponible en pytest, aunque el .env local la desactive.
+    SWAGGER_ENABLED = True
     MP_REEMBOLSO_TIMEOUT_S = "1,2"
     REEMBOLSO_REINTENTOS_MAX = 3
     REEMBOLSO_JOB_HOLGURA_S = 0
@@ -168,6 +173,8 @@ class ProductionConfig(Config):
 
     DEBUG = False
     ENTORNO = "production"
+    # En producción la documentación es opt-in: solo se publica con SWAGGER_ENABLED=1 explícito.
+    SWAGGER_ENABLED = os.getenv("SWAGGER_ENABLED", "0").lower() in ("1", "true", "yes")
     # En producción el correo sale por SMTP salvo que se indique otra cosa.
     MAIL_BACKEND = os.getenv("MAIL_BACKEND", "smtp")
     # Sin «localhost» por defecto: con SMTP en producción MAIL_SMTP_HOST es obligatorio (la app no arranca sin él).

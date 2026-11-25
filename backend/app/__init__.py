@@ -142,6 +142,9 @@ def create_app(config_name: str = "development") -> Flask:
     # Manejadores globales de errores JWT
     _registrar_manejadores_errores(app)
 
+    # Documentación OpenAPI (/apidocs y /apispec.json); se apaga con SWAGGER_ENABLED=0.
+    _configurar_swagger(app)
+
     @app.route("/api/health")
     def health():
         """Endpoint de salud para verificar que la API está activa."""
@@ -154,6 +157,42 @@ def create_app(config_name: str = "development") -> Flask:
         return jsonify(cuerpo)
 
     return app
+
+
+def _configurar_swagger(app: Flask) -> None:
+    """Publica Swagger UI (/apidocs/) y la especificación (/apispec.json), sin autenticación.
+
+    Las definiciones viven en backend/docs/openapi/ (plantilla.yml + un YAML por endpoint, enlazado con @swag_from).
+    Flasgger solo se importa aquí y en la capa de presentación; nunca en domain, application ni infrastructure.
+    """
+    if not app.config.get("SWAGGER_ENABLED", True):
+        return
+    import yaml
+    from flasgger import Swagger
+
+    from app.core.presentation.openapi import DIRECTORIO_OPENAPI
+
+    with open(DIRECTORIO_OPENAPI / "plantilla.yml", encoding="utf-8") as archivo:
+        plantilla = yaml.safe_load(archivo)
+    Swagger(
+        app,
+        template=plantilla,
+        config={
+            "openapi": plantilla["openapi"],
+            "headers": [],
+            "specs": [
+                {
+                    "endpoint": "apispec",
+                    "route": "/apispec.json",
+                    "rule_filter": lambda regla: True,
+                    "model_filter": lambda etiqueta: True,
+                }
+            ],
+            "static_url_path": "/flasgger_static",
+            "swagger_ui": True,
+            "specs_route": "/apidocs/",
+        },
+    )
 
 
 def _registrar_callbacks_jwt(app: Flask) -> None:

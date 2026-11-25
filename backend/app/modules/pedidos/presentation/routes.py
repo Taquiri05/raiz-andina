@@ -2,9 +2,11 @@
 from datetime import date
 
 from flask import Blueprint, current_app, jsonify, request
+from flasgger import swag_from
 from flask_jwt_extended import get_jwt, get_jwt_identity, jwt_required
 from marshmallow import EXCLUDE, ValidationError
 
+from app.core.presentation.openapi import ruta_openapi
 from app.schemas.invitado_schema import InvitadoSchema
 from app.schemas.takeaway_schema import (
     PedidoCreateSchema,
@@ -138,6 +140,7 @@ def actualizar_estado(pedido_id):
 
 @bp_pedidos.route("", methods=["POST"])
 @jwt_required(optional=True)
+@swag_from(ruta_openapi("pedidos/crear.yml"))
 def crear_pedido():
     """
     POST /api/pedidos — Crear pedido de delivery/recojo (RF-PED-01 a 03, 06).
@@ -173,6 +176,7 @@ def crear_pedido():
 
 @bp_pedidos.route("/mis-pedidos", methods=["GET"])
 @rol_requerido("CLIENTE")
+@swag_from(ruta_openapi("pedidos/historial.yml"))
 def listar_mis_pedidos():
     """
     GET /api/pedidos/mis-pedidos - Historial paginado del cliente autenticado.
@@ -233,6 +237,7 @@ def _serializar_repeticion(resultado: dict) -> dict:
 
 @bp_pedidos.route("/estado/<codigo>", methods=["GET"])
 @jwt_required(optional=True)
+@swag_from(ruta_openapi("pedidos/consultar.yml"))
 def consultar_pedido_por_codigo(codigo):
     """GET /api/pedidos/estado/:codigo — Seguimiento en tiempo real (RF-PED-05)."""
     try:
@@ -280,6 +285,7 @@ def cancelar_pedido_cliente(pedido_id):
 
 @bp_pedidos.route("/<int:pedido_id>/estado", methods=["PATCH"])
 @rol_requerido("SUPER_ADMIN", "ADMIN_SEDE", "COCINA", "MOZO")
+@swag_from(ruta_openapi("pedidos/cambiar_estado.yml"))
 def cambiar_estado_pedido(pedido_id):
     """PATCH /api/pedidos/:id/estado — Avanza o cancela el pedido (RF-PED-04)."""
     schema = TakeawayEstadoSchema()

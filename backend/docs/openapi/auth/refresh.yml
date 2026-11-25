@@ -1,0 +1,36 @@
+tags:
+  - Autenticación
+summary: Renovar el token de acceso
+description: >-
+  Emite un nuevo access_token a partir de un refresh_token vigente. En «Authorize» use el refresh_token (no el
+  access_token); no lleva cuerpo.
+security:
+  - BearerAuth: []
+responses:
+  "200":
+    description: Nuevo token de acceso.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            access_token: {type: string}
+        example: {access_token: eyJhbGciOiJIUzI1NiIs...}
+  "401":
+    description: Token ausente, inválido, expirado o revocado (también si se envía un access_token en lugar del refresh_token).
+    content:
+      application/json:
+        schema: {$ref: '#/components/schemas/Error'}
+        example: {error: "Token expirado. Inicie sesión nuevamente."}
+  "403":
+    description: Cuenta desactivada.
+    content:
+      application/json:
+        schema: {$ref: '#/components/schemas/Error'}
+        example: {error: Cuenta desactivada. Contacte al administrador.}
+  "404":
+    description: El usuario del token ya no existe.
+    content:
+      application/json:
+        schema: {$ref: '#/components/schemas/Error'}
+        example: {error: Usuario no encontrado.}
