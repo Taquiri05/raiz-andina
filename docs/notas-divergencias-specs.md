@@ -713,3 +713,25 @@ Las líneas citadas corresponden al código en la fecha de registro.
   * Una invalidación de caché omitida puede dejar la carta desactualizada hasta 5 min (TTL).
   * Un solo fallo pasajero o una respuesta de más de 0,5 s abre el circuito 5 s. Con un Redis remoto con TLS puede hacer falta subir los tiempos de espera.
   * `pubsub()`, `monitor()` y `client()` del cliente compartido quedan fuera del circuito (hoy no se usan).
+
+## 36.3 Comportamientos raros hallados al documentar la API (sin corregir, 26/11/2026)
+
+Se encontraron al escribir la documentación OpenAPI (IS-488, etapa 2). Están documentados tal como son en
+`backend/docs/openapi/`. «Comprobado» = reproducido contra la aplicación en modo `testing` (SQLite en memoria);
+«Leído» = deducido del código, sin reproducir.
+
+| # | Comportamiento | Dónde | Cómo consta |
+|---|---|---|---|
+| 1 | `PATCH /api/takeaway/{id}/estado` cancela un pedido **ya pagado** sin reembolsar: queda `CANCELADO` con el pago `CONFIRMADO`. Tampoco devuelve stock. La ruta `/api/pedidos/{id}/estado` sí reembolsa | `pedidos/infrastructure/operaciones.py`, `actualizar_estado_pedido` | Comprobado (stock: leído) |
+| 2 | `GET /api/takeaway/estado/{codigo}` responde 404 con mensajes distintos para un código inexistente y para un pedido sin acceso, lo que permite saber si un código existe. `/api/pedidos/estado/{codigo}` usa el mismo mensaje | `consultar_estado_por_codigo` | Comprobado |
+| 3 | `PUT /api/auth/cambiar-password` acepta la misma contraseña: la validación nunca recibe la actual | `autenticacion/presentation/schemas.py`, `CambiarPasswordSchema` | Comprobado |
+| 4 | Cambiar o restablecer la contraseña no cierra las sesiones abiertas (los tokens de acceso y refresco siguen sirviendo) | `autenticacion/application/service.py` | Comprobado |
+| 5 | `PATCH /api/usuarios/{id}/estado` convierte `activo` con `bool()`: el texto `"false"` **activa** la cuenta | `usuarios_routes.py`, `cambiar_estado` | Comprobado |
+| 6 | Un cuerpo JSON que no es un objeto provoca 500 (probado: estado de usuario con un número, cierre de sesión y crear reserva con una lista) | rutas que llaman `.get` o `in` sobre el cuerpo | Comprobado en esas tres |
+| 7 | `PUT /api/admin/configuracion` guarda cualquier texto sin validar (p. ej. un horario que no es una hora) ni aplicar el límite de 100 caracteres de los parámetros | `normalizar_items_configuracion` | Comprobado el formato; el límite, leído |
+| 8 | `POST /api/takeaway` crea siempre el pedido en la sede 1 | `crear_pedido_takeaway` | Comprobado |
+| 9 | Formatos de error inconsistentes: `{"error"}` con o sin `codigo`, `campo` o `detalles` (lista u objeto); `{"msg"}` para un token revocado; HTML en 415 y 429; datos sueltos en el cuerpo del error en Atención en mesa (`cuenta`, `reserva`, `faltantes`, `pedidos_pendientes`) | toda la API | Comprobado |
+| 10 | Reactivar un insumo de otra sede responde 403; el resto de Inventario responde 404 | `reactivar_insumo` (decisión comentada en el código) | Leído |
+| 11 | Un fallo de Cloudinary al subir una imagen de platillo o portada responde 500 genérico (relacionado con §36.1) | `cloudinary_storage.py` | Leído |
+| 12 | `/api/dev/*` no exige autenticación en ningún entorno distinto de `production` (incluye confirmar pagos y leer correos simulados): una instancia expuesta en `development` quedaría abierta | `app/__init__.py`, `routes/dev_routes.py` | Comprobado en `testing` (diseño previsto) |
+
