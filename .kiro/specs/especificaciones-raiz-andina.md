@@ -49,7 +49,7 @@ Estilo: **monolito modular en capas**, arquitectura cliente-servidor. Una sola a
 - **Imágenes:** Cloudinary.
 - **Pagos:** Mercado Pago.
 - **Contenedores:** Docker + Docker Compose.
-- **CI/CD:** GitHub Actions. CI: en cada push se ejecutan pytest y Playwright, con Dockerfile y Docker Compose en el repositorio. CD: si las pruebas pasan, se construye la imagen Docker del backend y se actualiza Azure Container Apps (web y worker) automáticamente; el frontend se despliega con la integración Vercel–GitHub; Cloudflare queda delante.
+- **CI/CD (26/11/2026):** el [workflow de GitHub Actions](../../.github/workflows/ci.yml) define pytest, la verificación de arquitectura, Jest, build de frontend y Playwright, además de los artefactos `backend-coverage` y `frontend-coverage`. Azure Container Apps, Vercel y Cloudflare se conservan como diseño de despliegue. El workflow de CI no acredita un despliegue automático.
 
 Capas: Presentación (React) → Lógica de Negocio (API REST Flask) → Datos (MySQL); más una capa transversal de Caché y Mensajería (Redis) que absorbe los picos de tráfico.
 
@@ -69,25 +69,26 @@ El MVP cubre el flujo completo de un pedido: Autenticación, Menú Digital, Pedi
 
 ## Pruebas
 
-- Unitarias e integración: **pytest**, con **914** pruebas backend pasadas en el corte del 07/11/2026 (incluidas **3** pruebas de arquitectura (`backend/tests/architecture`, regla de dependencias de Clean Architecture, también paso propio de CI)).
-- E2E: Playwright, con **92** pruebas pasadas en escritorio y móvil 360 px, excluyendo los casos `@mp` como en CI. Los casos `@mp` (sandbox real de Mercado Pago) son opcionales y no bloquean CI.
+- Corte histórico del 07/11/2026: **914** pruebas backend (incluidas **3** de arquitectura) y **92** E2E sin `@mp`.
+- Línea base del 26/11/2026: **2289** pytest en el [cierre de OpenAPI](../../docs/openapi/PROGRESO.md), **13** pruebas de arquitectura y **184** Jest, con **25,36 %** de líneas frontend ([informe](../../docs/evidencias/cobertura-frontend/RESUMEN.md)). La [línea base registrada](../../AGENTS.md) incluye **172** E2E sin `@mp` en local y **171** con una omitida en CI.
+- [Cobertura de líneas del backend](../../docs/evidencias/cobertura-backend/RESUMEN.md): **95,55 % provisional** el 26/11/2026, con 3 errores entre 2289 casos. El **94,96 %** archivado corresponde a la corrida exitosa del 24/11/2026, de 1857 pruebas.
 - Concurrencia real contra MySQL: scripts manuales en `backend/scripts` (ESC-05, 13, 14, 15 y 22); ver `quality-scenarios.md` para el estado de cada uno.
-- Carga: **Locust**, simulando 500–1,000 usuarios concurrentes. **Pendiente** (Fase 4).
+- Carga: **Locust**, corridas locales del 25 y 26/11/2026. E3-B llegó a 1000 usuarios y E4-A a 2000. Los [veredictos](../../docs/evidencias/carga/RESUMEN.md#6-veredictos-por-escenario-en-entorno-local) distinguen configuraciones y medidas pendientes.
 
 ## Estado actual de implementación
 
-Corte del 07/11/2026. El detalle por requisito está en `requirements.md` §5.11, por historia en `user-stories.md`, por escenario en `quality-scenarios.md` y el avance cronológico en `raiz-andina-estado-proyecto.md`.
+Corte actualizado al 26/11/2026. Véanse [requisitos](requirements.md#511-estado-de-implementación-fase-01-corte-07112026), [historias](user-stories.md), [escenarios](quality-scenarios.md) y [tareas técnicas con sus pruebas](tareas-tecnicas.md).
 
 | Módulo | Estado |
 |--------|--------|
 | Autenticación y seguridad | Implementado (correo de recuperación en bandeja de desarrollo; SMTP pendiente) |
-| 1. Menú Digital | Implementado el núcleo; **pendientes** buscador/filtros, etiquetas, recomendado del día, favoritos y calificaciones |
-| 2. Pedidos | Implementado; **pendiente** repetir pedido anterior |
-| 3. Pagos | Implementado el cobro con Mercado Pago, webhook, conciliación y cobro presencial; **pendientes** comprobante digital y reembolsos |
-| 4. Reservas de Mesas | Implementado para invitado y cliente registrado (token de seguimiento, anticipación y horario de la sede, avisos en vivo, *Asistió* y No-show); **pendiente** la lista de espera |
+| 1. Menú Digital | Implementado: buscador y filtros, etiquetas, recomendado, favoritos y calificaciones, además de la carta por sede |
+| 2. Pedidos | Implementado el flujo, incluida la repetición del pedido anterior (HU-23) |
+| 3. Pagos | Implementados cobro en línea y presencial, webhook, conciliación, comprobante digital y reembolso en línea dentro del alcance de HU-30 |
+| 4. Reservas de Mesas | Implementadas para invitado y cliente registrado, con anticipación, horario, avisos, llegada, No-show y lista de espera (HU-38) |
 | 5. Fidelización | Implementado |
 | 6. Inventario | Implementado |
-| 7. Administración Multisede | Implementado: sedes, parámetros, auditoría y métricas del día; **pendientes** gráficos, reportes por rango y exportación PDF/Excel |
+| 7. Administración Multisede | Implementadas sedes, parámetros, auditoría y métricas del día, más [reportes por rango con gráficos y exportación PDF/Excel](../../docs/reportes-ventas.md) |
 | 8. Notificaciones en tiempo real | Implementado (salas por sede, pedido, mozo y usuario) |
 | 9. Panel de Cocina (KDS) | Implementado |
 | 10. Atención en Mesa | Implementado; **pendiente** el pedido por QR (2.ª etapa) |
@@ -100,7 +101,9 @@ Fases de endurecimiento de calidad ya cerradas:
 4. Modificabilidad: bus síncrono de eventos post-commit y pasarela intercambiable mediante `PasarelaPago`.
 5. **Migración a Clean Architecture** (commits Clean 6.1 a 6.69): módulos con capas, `UnitOfWork`, reloj único America/Lima y prueba automática de dependencias sin excepciones heredadas.
 
-Pendientes mayores de producto y operación: los listados en la tabla anterior, más Sentry, OpenAPI, CD a Azure/Vercel, pruebas de carga y la validación de ESC-14 y ESC-15 con concurrencia real en una base aislada.
+OpenAPI documenta **144 operaciones** al 26/11/2026. La UI se sirve en `/apidocs/` al habilitarla y el [contrato JSON](../../docs/openapi/openapi.json) está en el repositorio.
+
+Pendientes de producto y operación: los listados en la tabla anterior, verificación de Sentry y CD en producción, mediciones de carga aún pendientes y validación de ESC-14 y ESC-15 con concurrencia real en una base aislada.
 
 ## Fuera de alcance
 

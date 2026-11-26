@@ -7,7 +7,9 @@ Curso: Arquitectura de Software (IS488, G2) · Autor: Jhonatan Conde Taquiri (27
 
 > **Cambio de alcance (02/11/2026) — Atención en mesa (rol MOZO).** Es 100 % aditivo: valores nuevos en ENUM, columnas **nulas** y una tabla nueva (`cuentas`). Ningún pedido, pago ni reserva existente cambia. Lo agregado va marcado como *(Atención en mesa)*.
 
-> **Actualización de la Fase 01 (corte 07/11/2026).** El esquema se contrastó con los modelos (`backend/app/models`), las 12 migraciones de Alembic (head `d8c3f5a1b7e9`) y `seed.py`. Los bloques **Real** indican lo implementado y prevalecen sobre el texto de diseño que los precede. Las tablas que no existen en el código se conservan como requisito y se marcan **Pendiente**. Los nombres reales de las tablas de reservas son **`mesa`** y **`reserva`** (singular, heredados del MVP); el diagrama de §2 y el resto del documento usan los nombres de diseño `mesas` y `reservas`.
+> **Referencia vigente (26/11/2026).** Los modelos declaran 30 tablas de aplicación, aparte de `alembic_version`. La cadena de Alembic tiene 26 revisiones y una cabeza, `d4a9c1e7b3f2`. Véase el [análisis de comportamiento de la base de datos y la caché](../../docs/arquitectura/base-de-datos-y-cache.md).
+
+> **Corte histórico de Fase 01 (07/11/2026).** El esquema se contrastó entonces con los modelos, 12 migraciones y `seed.py`. Los bloques **Real** documentan lo implementado. Los nombres físicos `mesa` y `reserva` se mantienen en singular.
 
 ---
 
@@ -36,8 +38,8 @@ erDiagram
     SEDES ||--o{ USUARIOS : "emplea (A2, A3, A5)"
     SEDES ||--o{ PRODUCTOS : ofrece
     SEDES ||--o{ PEDIDOS : recibe
-    SEDES ||--o{ MESAS : tiene
-    SEDES ||--o{ RESERVAS : recibe
+    SEDES ||--o{ MESA : tiene
+    SEDES ||--o{ RESERVA : recibe
     SEDES ||--o{ INSUMOS : almacena
     SEDES ||--o{ PARAMETROS : configura
     SEDES ||--o{ RECOMENDACIONES_DIA : publica
@@ -59,15 +61,15 @@ erDiagram
     PEDIDOS ||--o{ PEDIDO_HISTORIAL_ESTADOS : "cambia de estado"
     PEDIDOS ||--o{ PAGOS : "se paga con"
 
-    MESAS ||--o{ RESERVAS : asignada
+    MESA ||--o{ RESERVA : asignada
     SEDES ||--o{ CUENTAS : registra
-    MESAS ||--o{ CUENTAS : "se atiende en"
+    MESA ||--o{ CUENTAS : "se atiende en"
     USUARIOS ||--o{ CUENTAS : "abre (mozo)"
     CUENTAS ||--o{ PEDIDOS : agrupa
     CUENTAS ||--o{ PAGOS : "se cobra con"
-    MESAS ||--o{ PEDIDOS : "ligado a"
+    MESA ||--o{ PEDIDOS : "ligado a"
     USUARIOS ||--o{ PEDIDOS : "toma (mozo)"
-    USUARIOS |o--o{ RESERVAS : "hace (opcional: puede ser un invitado)"
+    USUARIOS |o--o{ RESERVA : "hace (opcional: puede ser un invitado)"
     USUARIOS ||--o{ LISTA_ESPERA : espera
 
     USUARIOS ||--o| CUENTAS_FIDELIZACION : posee
@@ -80,7 +82,7 @@ erDiagram
     USUARIOS ||--o{ TOKENS_RECUPERACION : solicita
 ```
 
-> **Real:** `MESAS` es la tabla `mesa` y `RESERVAS` es la tabla `reserva`. `LISTA_ESPERA` **existe desde la Fase 3** (tabla `lista_espera`); `FAVORITOS`, `CALIFICACIONES`, `PRODUCTO_ETIQUETAS` y `RECOMENDACIONES_DIA` **existen desde el Paso 26** (tablas `favoritos`, `calificaciones`, `producto_etiquetas`, `recomendaciones_dia`). En el diagrama `LISTA_ESPERA` la relación con `USUARIOS` es **opcional** (`usuario_id` nulo = invitado). Tablas reales que el diagrama no muestra: `PEDIDO_ALERTAS_DEMORA`, `INCIDENTES_INVENTARIO`, `WEBHOOK_EVENTOS`. La relación `USUARIOS` – `RESERVAS` es **opcional** (`reserva.usuario_id` nulo = invitado), por decisión de producto de la Fase 01 (ver §3.6).
+> **Real:** `LISTA_ESPERA` **existe desde la Fase 3** (tabla `lista_espera`); `FAVORITOS`, `CALIFICACIONES`, `PRODUCTO_ETIQUETAS` y `RECOMENDACIONES_DIA` **existen desde el Paso 26** (tablas `favoritos`, `calificaciones`, `producto_etiquetas`, `recomendaciones_dia`). En el diagrama `LISTA_ESPERA` la relación con `USUARIOS` es **opcional** (`usuario_id` nulo = invitado). Tablas reales que el diagrama no muestra: `PEDIDO_ALERTAS_DEMORA`, `INCIDENTES_INVENTARIO`, `WEBHOOK_EVENTOS`. La relación `USUARIOS` – `RESERVA` es **opcional** (`reserva.usuario_id` nulo = invitado), por decisión de producto de la Fase 01 (ver §3.6).
 
 ---
 
@@ -295,7 +297,7 @@ UQ `uq_calificacion_usuario_producto` (`usuario_id`, `producto_id`); índice `ix
 | cupon_id | INT UNSIGNED | FK → cupones, nulo, UQ | Un cupón por pedido (RN-10) |
 | tiempo_estimado_min | SMALLINT UNSIGNED | | RF-PED-06 |
 | pagado_at | DATETIME | | Hora de pago confirmado (pedidos en línea). Orden de la cola del KDS (RF-KDS-04) |
-| mesa_id | INT UNSIGNED | FK → mesas, nulo | *(Atención en mesa)* Obligatorio si `EN_MESA`; `NULL` en las demás modalidades |
+| mesa_id | INT UNSIGNED | FK → mesa, nulo | *(Atención en mesa)* Obligatorio si `EN_MESA`; `NULL` en las demás modalidades |
 | mozo_id | INT UNSIGNED | FK → usuarios, nulo | *(Atención en mesa)* Mozo que tomó el pedido |
 | cuenta_id | INT UNSIGNED | FK → cuentas, nulo | *(Atención en mesa)* Cuenta que agrupa el pedido |
 | enviado_cocina_at | DATETIME | | *(Atención en mesa)* Hora en que el Mozo envió el pedido a cocina; reemplaza a `pagado_at` en el orden del KDS |
@@ -395,7 +397,7 @@ Registro de cada notificación recibida de Mercado Pago.
 
 ### 3.6 Reservas de Mesas
 
-#### `mesas`
+#### `mesa`
 | Campo | Tipo | Restricciones | Descripción |
 |-------|------|---------------|-------------|
 | id | INT UNSIGNED | PK | |
@@ -421,7 +423,7 @@ UQ(`sede_id`, `numero`).
 
 > `mesas.estado` es el estado *mostrado*. La verdad para decidir conflictos sigue en `reservas` (cruce de horarios, RN-11) y en `cuentas` (una cuenta `ABIERTA` por mesa), consultadas con bloqueo de fila; así un estado desfasado nunca permite asignar una mesa en conflicto.
 
-#### `reservas`
+#### `reserva`
 La reserva puede hacerla un **cliente registrado** o un **invitado** (decisión de producto de la Fase 01). El registrado es el dueño (`usuario_id`), se le avisa por `usuario_{id}` y la ve en "Mis reservas". El invitado queda con `usuario_id` nulo y accede con un **token de seguimiento** que se le entrega una sola vez (solo se guarda su hash SHA-256).
 
 | Campo | Tipo | Restricciones | Descripción |
@@ -431,7 +433,7 @@ La reserva puede hacerla un **cliente registrado** o un **invitado** (decisión 
 | sede_id | INT UNSIGNED | FK → sedes, NN | |
 | usuario_id | INT UNSIGNED | FK → usuarios, nulo | Dueño registrado; `NULL` = invitado o reserva anterior a Clean 6.73 |
 | seguimiento_token_hash | VARCHAR(64) | nulo | SHA-256 del token del invitado (no se expone) |
-| mesa_id | INT UNSIGNED | FK → mesas, NN | Asignación automática (RF-RES-02) |
+| mesa_id | INT UNSIGNED | FK → mesa, NN | Asignación automática (RF-RES-02) |
 | fecha | DATE | NN | |
 | hora_inicio | TIME | NN | |
 | hora_fin | TIME | NN | hora_inicio + `reserva_duracion_min` |
@@ -600,9 +602,9 @@ Una cuenta agrupa los pedidos de una mesa mientras dura la atención (RN-17).
 |-------|------|---------------|-------------|
 | id | INT UNSIGNED | PK | |
 | sede_id | INT UNSIGNED | FK → sedes, NN | **Debe coincidir con la sede de la mesa** (RN-01). Se valida en el servicio, igual que las demás reglas de misma sede: la mesa, el Mozo y la reserva (si hay) deben ser de esa sede |
-| mesa_id | INT UNSIGNED | FK → mesas, NN | |
+| mesa_id | INT UNSIGNED | FK → mesa, NN | |
 | mozo_id | INT UNSIGNED | FK → usuarios, NN | Mozo que abrió la cuenta; debe ser de la misma sede |
-| reserva_id | INT UNSIGNED | FK → reservas, nulo | Reserva `ASISTIO` desde la que se abrió la cuenta; `NULL` si es un cliente sin reserva |
+| reserva_id | INT UNSIGNED | FK → reserva, nulo | Reserva `ASISTIO` desde la que se abrió la cuenta; `NULL` si es un cliente sin reserva |
 | estado | ENUM('ABIERTA','CERRADA') | NN, default 'ABIERTA' | |
 | total | DECIMAL(10,2) | NN, default 0 | Suma de los `total` de sus pedidos no cancelados; se recalcula en la misma transacción que cada cambio de pedidos |
 | abierta_at | DATETIME | NN | |
@@ -644,9 +646,10 @@ Descrita en §3.8.
 
 ### 3.12 Cadena de migraciones (Real)
 
-Correccion de la cadena resumida: entre f2a8d6c4b917 y e1a7c4d9b362 tambien estan a7d3e9b1c846 (lista de espera), b8e2f4a6c013 (comprobante) y c9d4a6e1f258 (pago tardio). La cadena vigente completa es: bf0eeeb1fed1 -> 22875ac4ae73 -> c4a91d2e7b10 -> d7e2b5a1c903 -> e19a4f7c2d08 -> a42e9c7d1f35 -> b3c8a0f9d642 -> f6c8d2e4a901 -> c9d4e1f7a6b2 -> a3f7c1d9e582 -> b5e8d2a7c4f1 -> d8c3f5a1b7e9 -> e4b7c1a9d305 -> f2a8d6c4b917 -> a7d3e9b1c846 -> b8e2f4a6c013 -> c9d4a6e1f258 -> e1a7c4d9b362 -> f3b8d1e5a470 -> a6d9e4b7c215 (head).
+Cadena de las 26 revisiones hasta la cabeza actual, contrastada con `revision` y `down_revision` en `backend/migrations/versions/`.
 
-`bf0eeeb1fed1` (MVP) → `22875ac4ae73` (Culqi → Mercado Pago) → `c4a91d2e7b10` (tokens de recuperación) → `d7e2b5a1c903` (auditoría) → `e19a4f7c2d08` (hash del token de seguimiento) → `a42e9c7d1f35` (índice de reservas) → `b3c8a0f9d642` (índice de pagos) → `f6c8d2e4a901` (inventario) → `c9d4e1f7a6b2` (mesas y reservas por sede) → `a3f7c1d9e582` (alertas de demora) → `b5e8d2a7c4f1` (atención en mesa) → `d8c3f5a1b7e9` (fidelización) → `e4b7c1a9d305` (índices de rendimiento) → `f2a8d6c4b917` (reservas para invitado y registrado) → `e1a7c4d9b362` / `f3b8d1e5a470` (Paso 26) → `a6d9e4b7c215` (auditoría de exportaciones, **head**).
+`bf0eeeb1fed1` → `22875ac4ae73` → `c4a91d2e7b10` → `d7e2b5a1c903` → `e19a4f7c2d08` → `a42e9c7d1f35` → `b3c8a0f9d642` → `f6c8d2e4a901` → `c9d4e1f7a6b2` → `a3f7c1d9e582` → `b5e8d2a7c4f1` → `d8c3f5a1b7e9` → `e4b7c1a9d305` → `f2a8d6c4b917` → `a7d3e9b1c846` → `b8e2f4a6c013` → `c9d4a6e1f258` → `e1a7c4d9b362` → `f3b8d1e5a470` → `a6d9e4b7c215` → `c7e2a9d4b6f1` → `d4a7b9e1c3f2` → `e5b8c1a4d7f3` → `a1c4e7b9d2f6` → `c7d2e9a4b1f8` → `d4a9c1e7b3f2` (**head**).
+
 
 ---
 
@@ -654,7 +657,7 @@ Correccion de la cadena resumida: entre f2a8d6c4b917 y e1a7c4d9b362 tambien esta
 
 > **Real:** en los modelos y las migraciones están declarados estos índices explícitos: `ix_pedidos_sede_modalidad_enviado`, `ix_pedidos_cuenta`, `ix_pedidos_sede_created`, `ix_pedidos_usuario_created`, `ix_pedidos_estado_pago_created`, `ix_productos_sede_activo_cat` (los cuatro últimos, de la migración `e4b7c1a9d305`, respaldados por `EXPLAIN` sobre 60.000 pedidos y 10.000 productos sintéticos), `ix_pagos_cuenta`, `ix_pagos_estado_created_at`, `ix_reserva_sede_fecha_estado`, `ix_reserva_mesa_fecha_estado_hora`, `ix_reserva_usuario_fecha`, `ix_mesa_sede_activo_tipo_capacidad`, `ix_cuentas_sede_estado`, `ix_cuentas_mozo_estado`, `ix_movimiento_inventario_insumo_created`, `ix_insumos_sede_activo`, `ix_incidente_inventario_sede_estado`, `ix_auditoria_sede_created`, `ix_cupones_usuario_estado`, `ix_movimientos_puntos_usuario_creado` e `ix_alerta_demora_sede_alertado`.
 >
-> **Sin índice a propósito:** `pedidos(sede_id, estado, pagado_at)` para el KDS. La consulta ordena por `COALESCE(pagado_at, enviado_cocina_at)`, una expresión que ese índice no puede usar: con `FORCE INDEX` el plan sigue haciendo `filesort` y estima 12.000 filas. Se revisará con datos reales en la prueba de carga de la Fase 4. `lista_espera` sigue sin existir.
+> **Sin índice a propósito:** `pedidos(sede_id, estado, pagado_at)` para el KDS. La consulta ordena por `COALESCE(pagado_at, enviado_cocina_at)`, una expresión que ese índice no puede usar: con `FORCE INDEX` el plan sigue haciendo `filesort` y estima 12.000 filas. Se revisará con datos reales en la prueba de carga de la Fase 4. `lista_espera` existe (ver §3.6).
 
 Además de las PK, FK y UQ ya indicadas:
 
@@ -669,8 +672,8 @@ Además de las PK, FK y UQ ya indicadas:
 | pedidos | (`cuenta_id`) | Pedidos de una cuenta |
 | pagos | `ix_pagos_estado_created_at` sobre (`estado`, `created_at`) | Conciliación con Mercado Pago (solo `canal = 'ONLINE'`). Migración `b3c8a0f9d642`. |
 | pagos | (`cuenta_id`) | Pagos de una cuenta cerrada |
-| reservas | `ix_reserva_mesa_fecha_estado_hora` sobre (`mesa_id`, `fecha`, `estado`, `hora`) | Verificar cruces de horario y bloquear la disponibilidad. Migración `a42e9c7d1f35`. |
-| reservas | (`sede_id`, `fecha`, `estado`) | Reservas del día (RF-RES-07) |
+| reserva | `ix_reserva_mesa_fecha_estado_hora` sobre (`mesa_id`, `fecha`, `estado`, `hora`) | Verificar cruces de horario y bloquear la disponibilidad. Migración `a42e9c7d1f35`. |
+| reserva | (`sede_id`, `fecha`, `estado`) | Reservas del día (RF-RES-07) |
 | cuentas | (`sede_id`, `estado`) | Cuentas abiertas de la sede (panel del Mozo) |
 | cuentas | (`mozo_id`, `estado`) | Cuentas abiertas de un Mozo |
 | lista_espera | (`sede_id`, `fecha`, `estado`) | Aviso al liberarse mesa |
@@ -752,15 +755,15 @@ Los pedidos en mesa no se pagan al inicio, por lo que tres tareas existentes deb
 | Menú Digital | categorias, productos, producto_etiquetas, recomendaciones_dia, favoritos, calificaciones |
 | Pedidos | pedidos, pedido_detalles, pedido_historial_estados |
 | Pagos | pagos, webhook_eventos |
-| Reservas de Mesas | mesas, reservas, lista_espera |
-| Atención en Mesa | cuentas (usa mesas, pedidos y pagos) |
+| Reservas de Mesas | mesa, reserva, lista_espera |
+| Atención en Mesa | cuentas (usa mesa, pedidos y pagos) |
 | Fidelización | cuentas_fidelizacion, movimientos_puntos, catalogo_cupones, cupones |
 | Inventario | insumos, recetas, movimientos_inventario |
 | Administración Multisede | sedes, parametros, auditoria |
 | Panel de Cocina (KDS) | usa pedidos y pedido_historial_estados (sin tablas propias; muestra `mesa_id` en los pedidos en mesa) |
 | Notificaciones | sin tablas propias (Redis + Socket.IO) |
 
-> **Real:** el modelo implementa **25 tablas** (más `alembic_version`; la 25.ª es `lista_espera`). Las cuatro tablas de diseño `producto_etiquetas`, `recomendaciones_dia`, `favoritos` y `calificaciones` se crearon en el Paso 26 (hoy el modelo tiene 29 tablas); dos tablas reales no estaban en la spec —`pedido_alertas_demora`, `incidentes_inventario`—. El diseño suma en realidad 27 tablas (no 25 como indicaba el conteo anterior). Los nombres reales de las tablas de reservas son `mesa` y `reserva`.
+> **Real (26/11/2026):** 30 tablas de aplicación en `backend/app/models/`, sin contar `alembic_version`. El conteo de diseño de abajo es histórico.
 
 **Total (diseño original): 25 tablas** (24 + `cuentas`). Las del MVP: sedes, parametros, usuarios, categorias, productos, pedidos, pedido_detalles, pedido_historial_estados, pagos, webhook_eventos (10).
 

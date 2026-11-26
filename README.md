@@ -28,3 +28,5 @@ Consulta las especificaciones en [`.kiro/specs`](.kiro/specs) y la guía del
 prototipo en [`docs/prototipo`](docs/prototipo). Los comandos de cada
 aplicación están en `backend/` y `frontend/`; el frontend se compila con
 `npm run build` y sus recorridos E2E se ejecutan con `npm run test:e2e`.
+
+El [resumen de evidencias del Sprint 2](docs/evidencias-sprint2.md) reúne las actividades, los entregables y sus resultados.

@@ -64,13 +64,15 @@ Cada escenario sigue las seis partes del modelo del SEI:
 
 ---
 
-## 3.1 Estado de implementación y evidencia (Fase 01, corte 07/11/2026)
+## 3.1 Estado de implementación y evidencia
 
-Este estado distingue la cobertura verificable en código y pruebas de la validación que aún requiere carga, infraestructura o uso real. **No se marca CUMPLE sin evidencia ejecutada.** Resultado de la última puerta de salida (Clean 6.77): 914 pruebas de backend (incluidas las 3 de arquitectura), build del frontend correcto y 92 E2E sin `@mp`.
+Este estado distingue la cobertura verificable en código y pruebas de la validación que aún requiere carga, infraestructura o uso real. **No se marca CUMPLE sin evidencia ejecutada.** La puerta de salida histórica de Fase 01 (07/11/2026, Clean 6.77) registró 914 pruebas de backend (3 de arquitectura), build correcto y 92 E2E sin `@mp`.
+
+La [línea base vigente](../../AGENTS.md) y sus informes fechados se detallan en [Pruebas](especificaciones-raiz-andina.md#pruebas). Los veredictos de [Locust](../../docs/evidencias/carga/RESUMEN.md#6-veredictos-por-escenario-en-entorno-local) corresponden a las corridas locales del 25 y 26/11/2026.
 
 | Estado | Escenarios |
 |--------|------------|
-| **CUMPLE con pruebas** | ESC-08, ESC-09, ESC-10, ESC-11, ESC-12, ESC-16, ESC-17 |
+| **CUMPLE con pruebas** | ESC-08, ESC-09, ESC-10 (integración; **PARCIAL** en carga local), ESC-11, ESC-12, ESC-16, ESC-17 |
 | **CUMPLE, validado en MySQL de desarrollo con filas propias; falta repetir en una base aislada** | ESC-13, ESC-22 |
 | **CUMPLE en carga local** | ESC-07 |
 | **NO CUMPLE en carga local con la configuración desplegada (A)**; con B (4 workers) ESC-01 y ESC-02 cumplen y ESC-04 queda parcial | ESC-01, ESC-02, ESC-04 |
@@ -198,9 +200,9 @@ Este estado distingue la cobertura verificable en código y pruebas de la valida
 | Estímulo | Redis deja de responder |
 | Artefacto | Caché, cola de pedidos |
 | Entorno | Operación normal |
-| Respuesta | Modo degradado: la carta se lee de MySQL, los pedidos y pagos se siguen guardando en MySQL; la revocación de JWT opera *fail-open* con aviso único y el límite de login usa respaldo local por proceso; al volver Redis, la cola de cada sede se reconstruye desde MySQL |
+| Respuesta | Modo degradado: la carta se lee de MySQL, los pedidos y pagos se siguen guardando en MySQL; la revocación de JWT opera *fail-open* con aviso único y el límite de login usa respaldo local por proceso; el KDS consulta MySQL y puede resincronizarse al recargar |
 | Medida | 0 pedidos perdidos; la carta sigue respondiendo (p95 ≤ 2 s en modo degradado) |
-| Tácticas | Redis no es fuente de verdad, reconstrucción de la cola (arch. §8.3; database §5) |
+| Tácticas | Redis no es fuente de verdad. La cola del KDS se consulta en MySQL (arch. §8.3; database §5). El cortocircuito limita la espera al fallar Redis ([análisis](../../docs/arquitectura/base-de-datos-y-cache.md#54-cuando-redis-cae)). |
 | Trazabilidad | RNF-04 |
 
 > El tiempo real (Socket.IO entre réplicas) y los límites de peticiones dependen de Redis; en modo degradado el KDS se actualiza al recargar.

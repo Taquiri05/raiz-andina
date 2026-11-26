@@ -233,9 +233,9 @@ Tareas del worker (cola en Redis con **RQ**; programación con **rq-scheduler** 
 
 ### 7.1 API REST
 
-- Prefijo: **Real: `/api/…` (sin `/v1`)**. Decisión de diseño: una sola versión de la API, servida por blueprints con `url_prefix="/api/…"`. JSON en todas las respuestas; HTTPS obligatorio en producción.
-- Recursos en plural y en español: `/sedes`, `/productos`, `/pedidos`, `/pagos`, `/reservas`, `/insumos`, `/mesas`, `/cuentas`.
-- Recursos por sede como filtro, no como ruta anidada obligatoria: `GET /api/v1/productos?sede_id=2`. Para A2/A3 el backend **ignora** el `sede_id` enviado y usa el del token.
+- Prefijo: **Real: `/api/…` (sin `/v1`)**. Decisión de diseño: una sola versión de la API, servida por blueprints con `url_prefix="/api/…"`. Las operaciones habituales responden JSON. Las descargas de comprobantes y reportes sirven PDF o XLSX, según la ruta y el formato solicitado. HTTPS es obligatorio en producción.
+- Recursos en plural y en español, por ejemplo `/sedes`, `/platillos`, `/pedidos`, `/reservas`, `/inventario/insumos`, `/mesas`, `/cuentas`.
+- Recursos por sede como filtro, por ejemplo `GET /api/platillos?sede_id=2`. En las operaciones restringidas a una sede, el alcance de ADMIN_SEDE y COCINA se determina con la sede del token.
 - Paginación: `?page=1&per_page=20` (**Real:** la auditoría usa `page`/`per_page` y el historial de pedidos `pagina`/`por_pagina`; no hay paginación uniforme, pendiente de homogeneizar). Formato de error único (**Pendiente de homogeneización:** hoy las rutas responden `{"error": "mensaje"}`, y algunas añaden `codigo` o `campo`; el requisito se mantiene):
 
 ```json
@@ -244,23 +244,24 @@ Tareas del worker (cola en Redis con **RQ**; programación con **rq-scheduler** 
 
 - Códigos: 200/201 éxito · 400 validación · 401 sin token · 403 rol/sede no permitido · 404 · 409 conflicto de estado · 422 regla de negocio · 429 límite de peticiones.
 - **Orden de validación de `POST /api/pedidos` (Real):** esquema (400) → sede desactivada (409, `codigo: "SEDE_INACTIVA"`, el mismo cuerpo que `GET /api/pedidos/{id}/repetir`) → productos (422) → cupón → creación. La regla vive una sola vez en `pedidos/domain/sede.py` y se lee por el puerto `ConsultaSedePedidos`. Se acepta la carrera de una sede desactivada entre la validación y el insert. Los errores de dominio de Pedidos llevan `codigo` solo cuando el cliente debe distinguirlos; el formato común `{error:{code,message,details}}` sigue pendiente.
-- Documentación: OpenAPI generada con Flasgger (RNF-13). **Pendiente:** Flasgger no está instalado.
+- Documentación OpenAPI con Flasgger (RNF-13). Swagger UI en `/apidocs/` cuando se habilita, con [144 operaciones exportadas](../../docs/openapi/openapi.json) al 26/11/2026.
 
 **Endpoints reales por módulo** (`url_prefix` de cada blueprint; no exhaustivo):
 
 | Módulo | Endpoints |
 |--------|-----------|
-| Autenticación | `POST /api/auth/registro`, `/login`, `/logout`, `/refresh`, `/recuperar`, `/restablecer`; `GET /api/auth/perfil`; `PUT /api/auth/cambiar-password`; `GET /api/auth/correos/ultimo` (solo desarrollo); `/api/usuarios` |
+| Autenticación | `POST /api/auth/registro`, `/login`, `/logout`, `/refresh`, `/recuperar`, `/restablecer`; `GET /api/auth/perfil`; `PUT /api/auth/cambiar-password`; `GET /api/dev/correos/ultimo` (ruta de desarrollo); `/api/usuarios` |
 | Sedes y parámetros | `GET/POST /api/sedes`, `PUT /api/sedes/{id}`, `PATCH /api/sedes/{id}/estado`, `GET /api/sedes/admin`; `GET/PUT /api/admin/parametros`, `/api/admin/configuracion` |
 | Menú | `/api/platillos` (GET, POST, PUT, `/{id}/agotado`, `/{id}/estado`, `/{id}/imagen`), `/api/categorias`, `GET /api/carta/cache-metricas` |
 | Pedidos | `POST /api/pedidos` (admite `cupon_codigo` opcional), `GET /api/pedidos/mis-pedidos`, `GET /api/pedidos/{id}/repetir` (solo lectura; CLIENTE; HU-23; devuelve `imagen_url` por línea), `GET /api/pedidos/estado/{codigo}` (cabecera `X-Seguimiento-Token`), `PATCH /api/pedidos/{id}/estado`, `POST /api/pedidos/{id}/cancelar`, `POST /api/pedidos/{id}/enviar-cocina`; `/api/takeaway` (equivalentes heredados) |
-| Pagos | `POST /api/pedidos/{id}/pagos`, `POST /api/webhooks/mercadopago`; solo fuera de producción: `POST /api/dev/pedidos/{id}/confirmar-pago` |
-| Cocina | `/api/cocina` |
+| Pagos | `POST /api/pedidos/{pedido_id}/pagos`, `POST /api/webhooks/mercadopago`, `GET /api/pedidos/{pedido_id}/comprobante`, `GET /api/pedidos/{pedido_id}/comprobante.pdf`, `POST /api/admin/pagos/{pago_id}/reembolso`, `POST /api/admin/pagos/{pago_id}/devolucion-manual`; ruta de desarrollo `POST /api/dev/pedidos/{pedido_id}/confirmar-pago` |
+| Cocina | `GET /api/cocina/pedidos` |
 | Reservas y mesas | `GET /api/reservas/disponibilidad`, `/api/reservas` (POST, GET), `GET /api/reservas/{id}`, `PATCH /api/reservas/{id}/estado`, `POST /api/reservas/{id}/asistio`, `POST /api/reservas/{id}/no-show`, `GET /api/reservas/mis-reservas` (CLIENTE), `GET /api/reservas/codigo/{codigo}` y `POST /api/reservas/codigo/{codigo}/cancelar` (dueño con JWT o invitado con `X-Reserva-Token`), `POST /api/reservas/cancelar`; `/api/mesas` (GET, POST, `PUT /{id}`, `PATCH /{id}/estado`) |
+| Lista de espera | `POST /api/reservas/lista-espera`, `GET /api/reservas/lista-espera/mias`, `GET /api/reservas/lista-espera/{entrada_id}`, `POST /api/reservas/lista-espera/{entrada_id}/cancelar` |
 | Atención en mesa | `GET /api/mesas/salon`, `POST /api/mesas/{id}/liberar`, `GET/POST /api/cuentas`, `GET /api/cuentas/{id}`, `POST /api/cuentas/{id}/pedidos`, `POST /api/cuentas/{id}/cierre` |
 | Fidelización | `GET /api/fidelizacion/mi-cuenta`, `/movimientos`, `/catalogo`, `/cupones`; `POST /api/fidelizacion/canjes`, `/cupones/validar`; SUPER_ADMIN: `/api/admin/fidelizacion/catalogo` y `/niveles` |
 | Inventario | `/api/inventario/insumos` (GET, POST, PUT, `/{id}/ajustes`, `/{id}/reposiciones`), `/api/inventario/movimientos`, `/api/inventario/productos/{id}/receta` |
-| Administración / Reportes | `GET /api/admin/dashboard` (acepta `?sede_id=` solo para SUPER_ADMIN), `/auditoria`, `/reservas/historial`, `/takeaway/historial`, `/pedidos`, `/pedidos/{id}`, `/alertas-demora` |
+| Administración / Reportes | `GET /api/admin/dashboard` (acepta `?sede_id=` solo para SUPER_ADMIN), `/auditoria`, `/reservas/historial`, `/takeaway/historial`, `/pedidos`, `/pedidos/{id}`, `/alertas-demora`; `GET /api/admin/reportes/ventas`, `GET /api/admin/reportes/ventas/exportar`, `POST /api/admin/reportes/ventas/exportar/solicitudes`, `GET /api/admin/reportes/ventas/exportar/solicitudes/{solicitud_id}`, `GET /api/admin/reportes/ventas/exportar/solicitudes/{solicitud_id}/descargar` |
 
 Evidencia: `backend/app/modules/*/presentation/*.py`.
 
@@ -489,7 +490,7 @@ Cada integración vive detrás de un **adaptador**: los servicios de negocio no 
 | ADR-09 | Una SPA con una experiencia por rol (tres en el MVP; cuatro con el Mozo, ver ADR-13) | Un solo proyecto frontend que mantener | Aplicaciones separadas |
 | ADR-10 | Sin integración de IA (OpenRouter) | El docente la planteó como opcional ("si aplica"); se prioriza el núcleo escalable y confiable del sistema dentro del plazo de 4 meses | Sugerir el plato recomendado del día con IA vía OpenRouter |
 | ADR-11 | Cloudflare como capa de borde delante del sistema (dominio `.com` con Cloudflare Registrar, DNS, HTTPS, protección DDoS/WAF y CDN) | Recomendación del docente; agrega seguridad y rendimiento sin cambiar la aplicación: backend y worker siguen en Azure Container Apps, MySQL en Azure, Redis en Upstash, imágenes en Cloudinary y el frontend en Vercel | Exponer Azure Container Apps y Vercel directamente con sus dominios por defecto |
-| ADR-12 | CI/CD con GitHub Actions: en cada push se corren pytest y Playwright; si las pruebas pasan, se construye la imagen Docker del backend y se actualiza Azure Container Apps (web y worker) automáticamente. El frontend se despliega con la integración Vercel–GitHub; Cloudflare queda delante | El docente pidió despliegue automático; evita despliegues manuales, asegura que solo código probado llegue a producción y deja el proceso repetible | Despliegue manual desde la terminal o el panel de Azure |
+| ADR-12 | CI/CD con GitHub Actions: el [workflow](../../.github/workflows/ci.yml) ejecuta pytest, Jest y Playwright y publica los artefactos `backend-coverage` y `frontend-coverage`. El despliegue automático a Azure Container Apps (web y worker) y Vercel pertenece a la decisión de diseño y sigue pendiente de verificación. | El docente pidió despliegue automático para que solo código probado llegue a producción con un proceso repetible. | Despliegue manual desde la terminal o el panel de Azure |
 | ADR-13 | **Atención en mesa con rol MOZO**: módulo `atencion_mesa`, **cuenta** que agrupa los pedidos de una mesa, modalidad `EN_MESA` con **pago diferido** (cobro presencial manual al cerrar la cuenta) e inventario descontado al enviar a cocina | El restaurante atiende también en salón; el cambio se hace **solo aditivo** sobre un MVP ya probado (473 tests): reutiliza mesas, KDS y pedidos, y no toca Mercado Pago | Crear un sistema de salón aparte; obligar a pagar por adelantado en mesa; que el Administrador de Sede absorba el salón |
 | ADR-14 | **Capas con principios de Clean Architecture** dentro del monolito modular: cada módulo se organiza en `domain`, `application`, `infrastructure` y `presentation`; la dependencia apunta hacia adentro; los casos de uso dependen de **puertos** (`Protocol`) y de un `UnitOfWork`; los eventos se publican después del commit; la regla se verifica con una prueba automática en CI. La migración fue gradual (patrón *strangler*) mediante fachadas de compatibilidad | Reglas de negocio testeables sin Flask, base de datos ni Redis; adaptadores intercambiables (pasarela, caché, tiempo real); evita que los módulos se acoplen por modelos ORM. **Equivalencia con el laboratorio:** corresponde al **ADR-002 "Clean Architecture"** del repositorio `RaizAndina-arquitSoft-jhonatanconde` (`docs/01-analisis-de-sistema/07-decisiones-arquitectonicas.md`); la numeración ADR-14 es la de este documento | Mantener `routes.py`/`services.py`/`models.py` por módulo (acoplamiento a Flask y a los modelos) |
 

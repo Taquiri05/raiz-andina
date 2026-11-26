@@ -1,5 +1,27 @@
 # Cobertura del backend (Sprint 2, IS-488)
 
+## Medición del 26/11/2026 · resultado provisional
+
+Se ejecutó una vez el comando indicado abajo con la misma `.coveragerc`, de 16:39:29 a 16:52:53 (hora de Lima). Se midió el árbol de trabajo de `0b6d8d9` con los cambios locales del backend, en una copia aislada y con SQLite en memoria.
+
+Pytest registró **2289 casos** y terminó con **3 errores** (código 1). Los tres casos usan `tmp_path`. La salida conservada identifica los casos, pero no permite confirmar la causa de los errores.
+
+| Métrica | Corrida del 24/11 · exitosa | Corrida del 26/11 · provisional |
+|---|---:|---:|
+| Líneas | 94,96 % (11674/12293) | 95,55 % (11989/12548) |
+| Ramas | 87,81 % (2197/2502) | 89,03 % (2247/2524) |
+| Combinada | 93,75 % | 94,45 % |
+
+La medición provisional de líneas subió **0,59 puntos porcentuales**. Los casos con error fueron:
+
+- [`test_archivo_crea_un_eml_legible_con_el_pdf`](../../../backend/tests/integration/test_comprobante.py#L344).
+- [`test_archivo_conserva_solo_los_mas_recientes`](../../../backend/tests/integration/test_comprobante.py#L357).
+- [`test_config_sin_env_no_trae_valores_por_defecto_y_con_env_los_toma`](../../../backend/tests/unit/test_config_obligatoria.py#L140).
+
+El procedimiento descartó el XML temporal al finalizar con código 1. El [XML archivado](coverage.xml) y el desglose siguiente corresponden a la última corrida exitosa, del 24/11/2026.
+
+## Medición anterior · 24/11/2026
+
 - **Fecha de ejecución:** 2026-11-24, de 23:24 a 23:33 (hora del equipo).
 - **Código medido:** `main` en `0b6d8d9` más los cambios locales sin commit (Swagger/OpenAPI).
 - **Entorno:** `backend/venv`, pytest 8.3.4, pytest-cov 6.0.0, coverage.py 7.16.1; pruebas sobre SQLite.
@@ -9,7 +31,7 @@
 .\venv\Scripts\python.exe -m pytest -q --cov=app --cov-config=.coveragerc --cov-report=term --cov-report=xml:coverage.xml --cov-report=html:htmlcov
 ```
 
-## Resultado
+### Resultado
 
 - **Pruebas:** 1857 pasaron, 0 fallaron (112 advertencias), en 562,83 s.
 - **Cobertura de líneas:** 94,96 % (11674/12293).
@@ -19,7 +41,7 @@
 
 Se excluyen pruebas, migraciones, scripts y `dev_routes.py`.
 
-## Cobertura por módulo
+### Cobertura por módulo
 
 Las marcas 🔻 señalan los 5 grupos con menor cobertura combinada (1 = el menor).
 
@@ -44,7 +66,7 @@ Las marcas 🔻 señalan los 5 grupos con menor cobertura combinada (1 = el meno
 
 La fila «Resto de `app/`» no entra en la clasificación; se incluye para que la tabla cuadre con el total.
 
-## Archivos con menor cobertura
+### Archivos con menor cobertura
 
 Hay **12 archivos empatados en 0 %**, así que no existe un único grupo de 5. Se marcan con 🔻 los 5 primeros según un criterio de desempate: más líneas sin cubrir y, a igualdad, orden alfabético. Ninguno tiene ramas.
 
@@ -65,7 +87,7 @@ Hay **12 archivos empatados en 0 %**, así que no existe un único grupo de 5. S
 
 En conjunto suman 57 líneas sin cubrir.
 
-## Archivos de esta evidencia
+### Archivos de esta evidencia
 
 - `coverage.xml`: informe completo en formato Cobertura.
 - El informe HTML (`htmlcov`) no se guarda aquí porque supera 5 MB (12,7 MB). El comando anterior lo regenera en `backend/htmlcov/`, y CI lo publica como artefacto `backend-coverage`.
