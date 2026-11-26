@@ -34,6 +34,10 @@ frontend/playwright/.cache/
 # Logs
 *.log
 
+# Pruebas de carga: los borradores no se versionan. La evidencia en docs/evidencias/carga/ SÍ se versiona
+# (guarda la consola de Locust como consola.txt, porque *.log está ignorado).
+loadtests/resultados/
+
 # IDE
 .vscode/
 .idea/

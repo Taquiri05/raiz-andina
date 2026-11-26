@@ -1,0 +1,81 @@
+# Entorno de CARGA (configuración A: la del Dockerfile, gunicorn gthread con 1 worker y 8 hilos).
+# Se usa SIEMPRE encima del compose base, desde la raíz del repositorio y con su propio archivo de variables:
+#
+#   docker compose -p raiz-andina-carga --env-file loadtests/.env `
+#     -f docker-compose.yml -f loadtests/docker-compose.carga.yml up -d backend worker
+#
+# MySQL propio (volumen propio) con la base raiz_andina_e2e: no toca el MySQL local ni raiz_andina_dev.
+# Requiere Docker Compose 2.24.4 o posterior (etiqueta !override). Las rutas relativas parten de la raíz del repositorio.
+name: raiz-andina-carga
+
+# Valores fijados aquí a propósito: ni el shell ni el archivo de variables pueden apuntar a otra base o a un servicio real.
+x-carga-env: &carga-env
+  FLASK_ENV: development
+  DB_NAME_OVERRIDE: raiz_andina_e2e
+  DATABASE_URL: mysql+pymysql://raiz_andina_carga:${MYSQL_PASSWORD:?Define MYSQL_PASSWORD en loadtests/.env}@mysql:3306/raiz_andina_e2e
+  DATABASE_URL_DEV: mysql+pymysql://raiz_andina_carga:${MYSQL_PASSWORD:?Define MYSQL_PASSWORD en loadtests/.env}@mysql:3306/raiz_andina_e2e
+  REDIS_URL: redis://redis:6379/0
+  USE_FAKE_REDIS: ""
+  MAIL_BACKEND: archivo
+  SENTRY_DSN: ""
+  TRUSTED_PROXY_CIDRS: ""
+  RATELIMIT_LOGIN: 5 per minute
+  RATELIMIT_RECUPERAR: 3 per minute
+  CLOUDINARY_CLOUD_NAME: carga-ficticio
+  CLOUDINARY_API_KEY: carga-ficticio
+  CLOUDINARY_API_SECRET: carga-ficticio
+  MP_PUBLIC_KEY: carga-ficticio
+  MP_ACCESS_TOKEN: carga-ficticio
+  MP_WEBHOOK_SECRET: carga-ficticio
+
+services:
+  mysql:
+    environment:
+      MYSQL_DATABASE: raiz_andina_e2e
+      MYSQL_USER: raiz_andina_carga
+    volumes:
+      - mysql_data_carga:/var/lib/mysql
+
+  migrate:
+    image: raiz-andina-backend:carga
+    environment: *carga-env
+
+  backend:
+    image: raiz-andina-backend:carga
+    environment: *carga-env
+    # Solo en 127.0.0.1: la app de carga (con usuarios de demostración) no se expone a la red local.
+    ports: !override
+      - "127.0.0.1:${CARGA_BACKEND_PORT:-5000}:5000"
+
+  worker:
+    image: raiz-andina-backend:carga
+    environment: *carga-env
+
+  seed:
+    image: raiz-andina-backend:carga
+    environment: *carga-env
+
+  # Datos propios de la carga (productos y pedidos de cocina). Se ejecuta con `--profile datos run --rm datos-carga`.
+  datos-carga:
+    profiles: ["datos"]
+    image: raiz-andina-backend:carga
+    pull_policy: never
+    environment:
+      <<: *carga-env
+      SECRET_KEY: ${SECRET_KEY:?Define SECRET_KEY en loadtests/.env}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Define JWT_SECRET_KEY en loadtests/.env}
+      CARGA_API_URL: http://backend:5000
+    volumes:
+      - ./loadtests:/carga:ro
+    command: ["python", "-B", "/carga/sembrar_datos_carga.py"]
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: "no"
+
+  # El frontend no participa en la carga.
+  frontend:
+    profiles: ["excluido-de-carga"]
+
+volumes:
+  mysql_data_carga: {}

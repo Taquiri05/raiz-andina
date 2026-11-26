@@ -1,0 +1,10 @@
+# Configuración B: 4 workers de 8 hilos. SOLO para la carga HTTP, como tercer archivo:
+#
+#   docker compose -p raiz-andina-carga --env-file loadtests/.env -f docker-compose.yml `
+#     -f loadtests/docker-compose.carga.yml -f loadtests/docker-compose.carga-b.yml up -d backend worker
+#
+# No es la configuración desplegada: con varios workers de gunicorn Socket.IO no tiene afinidad de sesión.
+services:
+  backend:
+    command:
+      ["gunicorn", "--bind", "0.0.0.0:5000", "--worker-class", "gthread", "--workers", "4", "--threads", "8", "run:app"]

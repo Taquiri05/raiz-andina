@@ -1,0 +1,3 @@
+# Dependencias SOLO para generar carga; no forman parte de la aplicación ni de su imagen Docker.
+# Locust 2.44.4 (licencia MIT). Instala también gevent, requests y psutil, que usan los scripts de esta carpeta.
+locust==2.44.4

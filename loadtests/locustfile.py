@@ -1,145 +1,298 @@
-"""Pruebas de carga (Locust) de Raíz Andina: carta, pedido y tablero de cocina (KDS).
+"""Pruebas de carga (Locust) de Raíz Andina: carta pública, pedidos, seguimiento y tablero de cocina (KDS).
 
-SOLO contra una instancia aislada que use la base `raiz_andina_e2e` (ver loadtests/README.md). Antes de generar
-tráfico consulta `GET /api/health` y exige `database == "raiz_andina_e2e"`; si falta o no coincide, la prueba se
-detiene sin enviar una sola petición más. Nunca apuntar a `raiz_andina_dev`, a `raiz_andina_verif` ni a producción.
+SOLO contra la instancia de carga que usa la base `raiz_andina_e2e` (ver loadtests/README.md y barrera.py).
+Nunca apuntar a `raiz_andina_dev`, a `raiz_andina_verif` ni a producción. No guarda credenciales.
 
-No se ejecuta desde pytest ni guarda credenciales: usuario y clave de cocina, sede y producto llegan por variables
-de entorno. Escenarios (pesos entre paréntesis):
+Usuarios virtuales:
+  * ClientePedido: cantidad FIJA (10 por defecto, incluidos en `-u`) que entre todos crean 50 pedidos/min, sin
+    importar cuántos usuarios haya (ESC-02).
+  * Visitante: el resto. Por cada 50: ~45 miran la carta, ~4 siguen un pedido y ~1 mira la cocina (tope total 20).
 
-  * ClienteCarta (10): carta pública (categorías y platillos de la sede) y consulta de un pedido propio.
-  * ClientePedido (2): crea un pedido de recojo como invitado y consulta su estado con el token de seguimiento.
-  * CocinaKds (1): tablero de cocina de la sede (solo lectura; no avanza ningún pedido).
+Variables de entorno (todas opcionales salvo las de cocina):
+  LOADTEST_SEDE_IDS="1,2,3"        sedes entre las que se reparte la carga
+  LOADTEST_KDS_EMAILS              cuentas de cocina separadas por coma; cada proceso usa UNA (un login por proceso)
+  LOADTEST_KDS_PASSWORD            clave de esas cuentas
+  LOADTEST_SIN_COCINA=1            corre sin el tablero de cocina
+  LOADTEST_PROCESOS=1              número de procesos worker (reparte el tope de cocina)
+  LOADTEST_KDS_TOPE=20             tope total de usuarios de cocina
+  LOADTEST_PEDIDOS_POR_MIN=50      tasa total de creación de pedidos
+  LOADTEST_PEDIDOS_USUARIOS=10     usuarios que se reparten esa tasa
+  LOADTEST_ESPERA_CARTA="2,6"      espera entre visitas a la carta, en segundos (cada visita son 2 peticiones)
+  LOADTEST_CORRIDA                 etiqueta de la corrida (letras, números y guiones) para verificar filas
+  LOADTEST_SALIDA                  carpeta donde guardar los códigos de los pedidos confirmados con 201
 """
 from __future__ import annotations
 
+import itertools
 import logging
 import os
 import random
+import re
+import time
+from collections import deque
+from pathlib import Path
 
-from locust import HttpUser, between, events, task
+import gevent
+from gevent.lock import Semaphore
+from locust import FastHttpUser, constant_throughput, events, task
+from locust.exception import StopUser
+
+from barrera import exigir_base, rechazar
 
 registro = logging.getLogger("loadtests")
-BASE_PERMITIDA = "raiz_andina_e2e"
-SEDE_ID = int(os.getenv("LOADTEST_SEDE_ID", "1"))
-PRODUCTO_ID = os.getenv("LOADTEST_PRODUCTO_ID")  # producto activo de esa sede; sin él no se crean pedidos
-KDS_EMAIL = os.getenv("LOADTEST_KDS_EMAIL")
+
+PRODUCTO_CARGA = "Producto de carga"  # lo crea sembrar_datos_carga.py, uno por sede
+SEDE_IDS = [int(v) for v in os.getenv("LOADTEST_SEDE_IDS", "1,2,3").split(",") if v.strip()]
+KDS_EMAILS = [v.strip() for v in os.getenv("LOADTEST_KDS_EMAILS", "").split(",") if v.strip()]
 KDS_PASSWORD = os.getenv("LOADTEST_KDS_PASSWORD")
+SIN_COCINA = os.getenv("LOADTEST_SIN_COCINA") == "1"
+PROCESOS = max(int(os.getenv("LOADTEST_PROCESOS", "1")), 1)
+KDS_TOPE_POR_PROCESO = int(os.getenv("LOADTEST_KDS_TOPE", "20")) // PROCESOS
+PEDIDOS_POR_MIN = float(os.getenv("LOADTEST_PEDIDOS_POR_MIN", "50"))
+PEDIDOS_USUARIOS = int(os.getenv("LOADTEST_PEDIDOS_USUARIOS", "10"))
+INTERVALO_PEDIDO_S = 60.0 * PEDIDOS_USUARIOS / PEDIDOS_POR_MIN
+ESPERA_CARTA = tuple(float(v) for v in os.getenv("LOADTEST_ESPERA_CARTA", "2,6").split(","))
+ESPERA_SEGUIMIENTO = (2.0, 5.0)
+ESPERA_COCINA = (1.0, 2.0)
+CORRIDA = re.sub(r"[^A-Za-z0-9-]", "", os.getenv("LOADTEST_CORRIDA", ""))[:40]
+NOMBRE_INVITADO = f"Carga {CORRIDA}".strip() if CORRIDA else "Carga Prueba"
+SALIDA = os.getenv("LOADTEST_SALIDA")
 
-_token_kds: str | None = None
+# El access token dura 15 min (config.py): se renueva con margen.
+RENOVAR_TOKEN_S = 12 * 60
+REINTENTO_LOGIN_S = 15
+
+# Reparto de cada bloque de 50 visitantes: 1 de cocina (2 %), 4 de seguimiento (8 %) y 45 de carta (90 %).
+POSICIONES_COCINA = frozenset({2})
+POSICIONES_SEGUIMIENTO = frozenset({4, 16, 29, 41})
+
+_pedidos_creados: deque[tuple[str, str]] = deque(maxlen=500)
+_productos: dict[int, int] = {}
+_candado_productos = Semaphore()
 
 
-def _abortar(entorno, motivo: str) -> None:
-    """Detiene la prueba antes de generar carga y deja el motivo en la consola de Locust."""
-    registro.error("ABORTADO: %s", motivo)
-    entorno.process_exit_code = 2
-    if entorno.runner is not None:
-        entorno.runner.quit()
+class _Estado:
+    """Contadores por proceso; se reinician en cada corrida."""
+
+    def __init__(self) -> None:
+        self.visitantes = itertools.count()
+        self.cocina = 0
+
+
+_estado = _Estado()
+
+
+class _SesionCocina:
+    """Una sola sesión de cocina por proceso, renovada antes de que venza el access token."""
+
+    def __init__(self) -> None:
+        self.candado = Semaphore()
+        self.reiniciar()
+
+    def reiniciar(self) -> None:
+        self.access = self.refresh = None
+        self.emitido = self.ultimo_intento = 0.0
+
+    def token(self, usuario) -> str | None:
+        with self.candado:
+            ahora = time.monotonic()
+            if self.access and ahora - self.emitido < RENOVAR_TOKEN_S:
+                return self.access
+            if ahora - self.ultimo_intento < REINTENTO_LOGIN_S:
+                return self.access
+            self.ultimo_intento = ahora
+            if self.refresh and self._renovar(usuario):
+                return self.access
+            self._iniciar(usuario)
+            return self.access
+
+    def invalidar(self) -> None:
+        with self.candado:
+            self.emitido = 0.0
+
+    def _renovar(self, usuario) -> bool:
+        with usuario.client.post(
+            "/api/auth/refresh",
+            headers={"Authorization": f"Bearer {self.refresh}"},
+            name="auth/refresh-kds",
+            catch_response=True,
+        ) as respuesta:
+            if respuesta.status_code != 200:
+                respuesta.failure(f"estado {respuesta.status_code}")
+                self.refresh = None
+                return False
+            self.access, self.emitido = respuesta.json()["access_token"], time.monotonic()
+            respuesta.success()
+            return True
+
+    def _iniciar(self, usuario) -> None:
+        indice = getattr(usuario.environment.runner, "worker_index", 0) or 0
+        email = KDS_EMAILS[max(indice, 0) % len(KDS_EMAILS)]
+        with usuario.client.post(
+            "/api/auth/login",
+            json={"email": email, "password": KDS_PASSWORD},
+            name="auth/login-kds",
+            catch_response=True,
+        ) as respuesta:
+            if respuesta.status_code != 200:
+                respuesta.failure(f"estado {respuesta.status_code}")
+                return
+            cuerpo = respuesta.json()
+            self.access, self.refresh = cuerpo["access_token"], cuerpo.get("refresh_token")
+            self.emitido = time.monotonic()
+            respuesta.success()
+
+
+_cocina = _SesionCocina()
 
 
 @events.test_start.add_listener
-def verificar_base_aislada(environment, **_kwargs):
-    """Barrera: solo `raiz_andina_e2e`. Se ejecuta una vez por corrida, antes de los usuarios virtuales."""
-    global _token_kds
-    import requests
-
-    host = (environment.host or "").rstrip("/")
-    if not host:
-        return _abortar(environment, "falta --host (por ejemplo http://127.0.0.1:5000).")
-    try:
-        respuesta = requests.get(f"{host}/api/health", timeout=10)
-        base = respuesta.json().get("database") if respuesta.ok else None
-    except (requests.RequestException, ValueError):
-        base = None
-    if base != BASE_PERMITIDA:
-        return _abortar(
+def _preparar_corrida(environment, **_kwargs):
+    _estado.visitantes = itertools.count()
+    _estado.cocina = 0
+    _cocina.reiniciar()
+    _pedidos_creados.clear()
+    _productos.clear()
+    if not SIN_COCINA and not (KDS_EMAILS and KDS_PASSWORD):
+        rechazar(
             environment,
-            f"GET /api/health no informa database={BASE_PERMITIDA!r}. Levanta la API E2E con DB_NAME_OVERRIDE y reintenta.",
+            "faltan LOADTEST_KDS_EMAILS y LOADTEST_KDS_PASSWORD (o define LOADTEST_SIN_COCINA=1 a propósito).",
         )
-    if KDS_EMAIL and KDS_PASSWORD:
-        # Un solo login para todos los usuarios de cocina: el límite de login (5/min por IP) no permite uno por usuario.
-        login = requests.post(f"{host}/api/auth/login", json={"email": KDS_EMAIL, "password": KDS_PASSWORD}, timeout=10)
-        _token_kds = login.json().get("access_token") if login.ok else None
-        if _token_kds is None:
-            registro.warning("El login de cocina falló; el escenario KDS no enviará peticiones.")
 
 
-class ClienteCarta(HttpUser):
-    """Navega la carta pública como lo hace un cliente al elegir qué pedir."""
+class ClientePedido(FastHttpUser):
+    """Invitado que crea pedidos de recojo a un ritmo fijo, repartidos entre las sedes."""
 
-    wait_time = between(1, 3)
-    weight = 10
+    fixed_count = PEDIDOS_USUARIOS
+    wait_time = constant_throughput(1.0 / INTERVALO_PEDIDO_S)
+    network_timeout = 30.0
+    connection_timeout = 30.0
 
     def on_start(self):
-        respuesta = self.client.get(f"/api/categorias?sede_id={SEDE_ID}", name="carta/categorias")
-        self.categorias = [c["id"] for c in respuesta.json()] if respuesta.ok and isinstance(respuesta.json(), list) else []
+        exigir_base(self.environment, self.host)
+        self.turno = random.randrange(len(SEDE_IDS))
+        gevent.sleep(random.uniform(0, INTERVALO_PEDIDO_S))  # evita la ráfaga inicial de todos a la vez
 
-    @task(5)
-    def ver_carta_completa(self):
-        self.client.get(f"/api/platillos?sede_id={SEDE_ID}", name="carta/platillos")
+    def _producto(self, sede_id: int) -> int | None:
+        """Id del producto de carga de la sede; 0 si la carta no lo tiene; None si la consulta falló (se reintenta)."""
+        with _candado_productos:
+            if sede_id not in _productos:
+                with self.client.get(
+                    f"/api/categorias?sede_id={sede_id}", name="preparacion/producto", catch_response=True
+                ) as respuesta:
+                    if respuesta.status_code != 200:
+                        respuesta.failure(f"estado {respuesta.status_code}")
+                        return None
+                    _productos[sede_id] = next(
+                        (
+                            platillo["id"]
+                            for categoria in respuesta.json()
+                            for platillo in categoria.get("platillos", [])
+                            if platillo["nombre"] == PRODUCTO_CARGA and platillo.get("disponible")
+                        ),
+                        0,
+                    )
+                    respuesta.success()
+            return _productos[sede_id]
 
-    @task(3)
-    def ver_una_categoria(self):
-        if self.categorias:
-            self.client.get(
-                f"/api/platillos?sede_id={SEDE_ID}&categoria_id={random.choice(self.categorias)}",
-                name="carta/platillos?categoria",
-            )
-
-    @task(2)
-    def ver_categorias(self):
-        self.client.get(f"/api/categorias?sede_id={SEDE_ID}", name="carta/categorias")
-
-
-class ClientePedido(HttpUser):
-    """Invitado que crea un pedido de recojo y consulta su estado (sin login: no choca con el límite de login)."""
-
-    wait_time = between(2, 5)
-    weight = 2
-
-    def on_start(self):
-        self.codigo = self.token = None
-
-    @task(1)
+    @task
     def crear_pedido(self):
-        if not PRODUCTO_ID:
-            return  # sin LOADTEST_PRODUCTO_ID el escenario no escribe nada
-        numero = random.randint(100000, 999999)
+        sede_id = SEDE_IDS[self.turno % len(SEDE_IDS)]
+        self.turno += 1
+        producto_id = self._producto(sede_id)
+        if producto_id is None:
+            return  # fallo pasajero ya contado en las estadísticas
+        if not producto_id:
+            rechazar(self.environment, f"la sede {sede_id} no tiene «{PRODUCTO_CARGA}»: falta sembrar los datos.")
+            raise StopUser()
+        numero = random.randrange(10**8)
         with self.client.post(
             "/api/pedidos",
             name="pedidos/crear",
             catch_response=True,
             json={
-                "sede_id": SEDE_ID,
+                "sede_id": sede_id,
                 "modalidad": "RECOJO",
-                "items": [{"producto_id": int(PRODUCTO_ID), "cantidad": 1}],
-                "invitado_nombre": "Carga Prueba",
-                "invitado_telefono": f"9{numero:08d}"[:9],
+                "items": [{"producto_id": producto_id, "cantidad": 1}],
+                "invitado_nombre": NOMBRE_INVITADO,
+                "invitado_telefono": f"9{numero:08d}",
                 "invitado_email": f"carga{numero}@ejemplo.test",
             },
         ) as respuesta:
-            if respuesta.status_code == 201:
-                cuerpo = respuesta.json()
-                self.codigo, self.token = cuerpo.get("codigo"), cuerpo.get("token_seguimiento")
-                respuesta.success()
-            else:
+            if respuesta.status_code != 201:
                 respuesta.failure(f"estado {respuesta.status_code}")
-
-    @task(3)
-    def consultar_estado(self):
-        if self.codigo and self.token:
-            self.client.get(
-                f"/api/pedidos/estado/{self.codigo}", headers={"X-Seguimiento-Token": self.token}, name="pedidos/estado"
-            )
+                return
+            cuerpo = respuesta.json()
+            respuesta.success()
+        _pedidos_creados.append((cuerpo["codigo"], cuerpo["token_seguimiento"]))
+        _anotar_codigo(cuerpo["codigo"])
 
 
-class CocinaKds(HttpUser):
-    """Tablero de cocina de la sede: carga de lectura; no cambia el estado de ningún pedido."""
+def _anotar_codigo(codigo: str) -> None:
+    """Un código por línea (sin tokens ni datos personales): sirve para comprobar «0 pedidos perdidos»."""
+    if not SALIDA:
+        return
+    carpeta = Path(SALIDA)
+    carpeta.mkdir(parents=True, exist_ok=True)
+    with open(carpeta / f"codigos_{CORRIDA or 'corrida'}_{os.getpid()}.txt", "a", encoding="utf-8") as archivo:
+        archivo.write(f"{codigo}\n")
 
-    wait_time = between(1, 2)
-    weight = 1
+
+class Visitante(FastHttpUser):
+    """Un usuario conectado: carta (≈90 %), seguimiento de pedido (≈8 %) o tablero de cocina (≈2 %, con tope)."""
+
+    network_timeout = 30.0
+    connection_timeout = 30.0
+
+    def on_start(self):
+        exigir_base(self.environment, self.host)
+        posicion = next(_estado.visitantes) % 50
+        self.papel = "carta"
+        if posicion in POSICIONES_COCINA and not SIN_COCINA and _estado.cocina < KDS_TOPE_POR_PROCESO:
+            _estado.cocina += 1
+            self.papel = "cocina"
+        elif posicion in POSICIONES_SEGUIMIENTO:
+            self.papel = "seguimiento"
+
+    def on_stop(self):
+        if getattr(self, "papel", None) == "cocina":
+            _estado.cocina -= 1
+
+    def wait_time(self):
+        rango = {"carta": ESPERA_CARTA, "seguimiento": ESPERA_SEGUIMIENTO, "cocina": ESPERA_COCINA}
+        return random.uniform(*rango[getattr(self, "papel", "carta")])
 
     @task
-    def consultar_tablero(self):
-        if _token_kds:
-            self.client.get("/api/cocina/pedidos", headers={"Authorization": f"Bearer {_token_kds}"}, name="cocina/pedidos")
+    def actuar(self):
+        getattr(self, f"_{self.papel}")()
+
+    def _carta(self):
+        # Lo que pide la carta pública al abrirse (CartaDigitalPage): categorías con caché y recomendado sin caché.
+        sede_id = random.choice(SEDE_IDS)
+        self.client.get(f"/api/categorias?sede_id={sede_id}", name="carta/categorias")
+        self.client.get(f"/api/recomendado-del-dia?sede_id={sede_id}", name="carta/recomendado")
+
+    def _seguimiento(self):
+        if not _pedidos_creados:
+            return  # todavía no hay pedidos creados en este proceso
+        codigo, token = random.choice(_pedidos_creados)
+        self.client.get(
+            f"/api/pedidos/estado/{codigo}", headers={"X-Seguimiento-Token": token}, name="pedidos/estado"
+        )
+
+    def _cocina(self):
+        token = _cocina.token(self)
+        if not token:
+            return
+        with self.client.get(
+            "/api/cocina/pedidos",
+            headers={"Authorization": f"Bearer {token}"},
+            name="cocina/pedidos",
+            catch_response=True,
+        ) as respuesta:
+            if respuesta.status_code == 200:
+                respuesta.success()
+                return
+            respuesta.failure(f"estado {respuesta.status_code}")
+            if respuesta.status_code == 401:
+                _cocina.invalidar()

@@ -1,71 +1,203 @@
 # Pruebas de carga con Locust
 
-Escenarios de carga de la API de Raíz Andina: **carta**, **pedido** y **tablero de cocina (KDS)**. Viven en
-`loadtests/locustfile.py`. No son parte de `pytest` ni de CI y **nunca** deben apuntar a `raiz_andina_dev`,
-`raiz_andina_verif` ni a producción.
+Carga sobre la API de Raíz Andina: carta pública, creación y seguimiento de pedidos, tablero de cocina y límite de
+login. No son parte de `pytest` ni de CI y **nunca** deben apuntar a `raiz_andina_dev`, `raiz_andina_verif` ni a
+producción. Los resultados valen solo para el **entorno local**.
 
-## Barrera de seguridad
+> **Antes de medir:** conecta la laptop a la corriente, usa el plan de energía de alto rendimiento, evita que se
+> suspenda y cierra las aplicaciones pesadas (navegadores, IDE, máquinas virtuales). Con batería la CPU se limita y la
+> corrida no es comparable.
 
-Antes de generar tráfico, el archivo consulta `GET /api/health` y exige `database == "raiz_andina_e2e"` (el campo solo
-existe cuando la API corre con `DB_NAME_OVERRIDE`, es decir, la instancia E2E del proyecto). Si falta o no coincide, la
-corrida se detiene con código de salida 2 y **cero peticiones** a la API (verificado contra un servidor de prueba que
-informa otra base o ninguna). Los usuarios y la clave de cocina llegan por variables de entorno; no se guardan en el
-repositorio.
+## Archivos
 
-## Escenarios
+| Archivo | Para qué |
+|---|---|
+| `locustfile.py` | Carta, pedidos, seguimiento y cocina |
+| `locustfile_login.py` | L1: fuerza bruta de login (ESC-10) |
+| `forma_e3.py`, `forma_e4.py` | Formas de carga de E3 y E4 |
+| `barrera.py` | Exige `database == "raiz_andina_e2e"` en cada proceso antes de enviar tráfico |
+| `docker-compose.carga.yml`, `docker-compose.carga-b.yml` | Entorno de carga, configuración A y variante B |
+| `.env.example` | Variables del entorno de carga (copiar a `.env`) |
+| `sembrar_datos_carga.py` | Productos y pedidos de cocina |
+| `muestrear_recursos.py` | `docker stats` y CPU del generador |
+| `verificar_corrida.py` | Aciertos de caché y 201 frente a filas |
+| `correr-s0.ps1` | S0 completo (levanta el entorno de carga y guarda el borrador) |
+| `correr-etapa.ps1` | Una corrida completa de E1–E4, R1 o L1 |
+| `requirements.txt` | `locust==2.44.4` (MIT) |
 
-| Clase (peso) | Qué hace | Endpoints |
-| --- | --- | --- |
-| `ClienteCarta` (10) | Navega la carta pública de la sede: categorías, carta completa y una categoría al azar. | `GET /api/categorias`, `GET /api/platillos` |
-| `ClientePedido` (2) | Crea un pedido de recojo como invitado (sin login, por eso no choca con el límite de login) y consulta su estado con el token de seguimiento. Sin `LOADTEST_PRODUCTO_ID` no escribe nada. | `POST /api/pedidos`, `GET /api/pedidos/estado/{codigo}` |
-| `CocinaKds` (1) | Lee el tablero de cocina de la sede. Solo lectura: no avanza ni cancela pedidos. Un único login compartido por todos los usuarios virtuales. | `GET /api/cocina/pedidos` |
+## 1. Entorno de prueba
 
-El tiempo real (Socket.IO) **no** forma parte de estos escenarios: la propagación entre réplicas se comprueba con
-`backend/scripts/verificar_socketio_multireplica.py`.
+Proyecto Compose aparte (`raiz-andina-carga`) con MySQL 8 y volumen propios, Redis 7, API, worker y scheduler; sin
+frontend. La API se publica solo en `127.0.0.1`. Corre con `FLASK_ENV=development` porque `DB_NAME_OVERRIDE` solo se
+acepta ahí: **no es una prueba de producción**. Correo en archivo, Sentry vacío y credenciales ficticias.
 
-## Preparación
+| Config. | Servidor | Uso |
+|---|---|---|
+| **A** | gunicorn gthread, 1 worker × 8 hilos (Dockerfile) | Es la desplegada: de aquí sale el veredicto |
+| **B** | 4 workers × 8 hilos (`docker-compose.carga-b.yml`) | Comparación, solo HTTP |
 
-1. Cierra cualquier otro proceso en los puertos 5000 y 5173, y levanta el entorno E2E con tu script habitual
-   (`levantar-e2e.ps1`). Reinicia antes la base E2E para partir de datos conocidos.
-2. Elige datos de la base E2E: la sede (`LOADTEST_SEDE_ID`, por defecto 1), un producto activo de esa sede
-   (`LOADTEST_PRODUCTO_ID`) y la cuenta de cocina de esa sede (`LOADTEST_KDS_EMAIL`, `LOADTEST_KDS_PASSWORD`).
-3. Para volúmenes altos sube los límites de la API **solo en el proceso E2E** (por ejemplo `RATELIMIT_LOGIN`); los
-   valores por defecto son los de producción. Los pedidos creados quedan en la base E2E; reiníciala al terminar.
-4. Locust no forma parte de las dependencias de la aplicación. Instálalo en un entorno aparte (`pip install locust`);
-   proponer un `requirements` de pruebas de carga requiere aprobación previa.
-
-## Ejecución (PowerShell)
-
-Desde la raíz del repositorio (la ruta tiene espacios: usa `Set-Location` con comillas, no la pases a `Start-Process`):
+Preparación (PowerShell, desde la raíz del repositorio). Crea `loadtests/.env` a partir del ejemplo y reemplaza todos
+los marcadores; **no** reutilices claves de otros entornos.
 
 ```powershell
 Set-Location "<RUTA-DEL-REPOSITORIO>"
-$env:LOADTEST_SEDE_ID = "1"
-$env:LOADTEST_PRODUCTO_ID = "<ID-DE-PRODUCTO-ACTIVO>"
-$env:LOADTEST_KDS_EMAIL = "<CORREO-DE-COCINA-E2E>"
-$env:LOADTEST_KDS_PASSWORD = "<CLAVE-DE-COCINA-E2E>"
-locust -f loadtests/locustfile.py --host http://127.0.0.1:5000
+python -m pip install -r loadtests/requirements.txt
+if (-not (Test-Path loadtests/.env)) { Copy-Item loadtests/.env.example loadtests/.env }
+notepad loadtests/.env
 ```
 
-Abre `http://localhost:8089` para la interfaz de Locust. Sin interfaz (los números son orientativos):
+Define en cada ventana el comando base (puerto 5000 libre y Docker Desktop iniciado). Para la configuración B agrega
+`"-f", "loadtests/docker-compose.carga-b.yml"` al final de la lista.
 
 ```powershell
-locust -f loadtests/locustfile.py --host http://127.0.0.1:5000 --headless -u 100 -r 10 -t 10m --csv loadtests/resultados/carga-100
+$dc = @("compose", "-p", "raiz-andina-carga", "--env-file", "loadtests/.env", "-f", "docker-compose.yml", "-f", "loadtests/docker-compose.carga.yml")
+docker @dc build backend
+docker @dc up -d backend worker
+$salud = $null
+foreach ($i in 1..60) { try { $salud = Invoke-RestMethod http://127.0.0.1:5000/api/health; break } catch { Start-Sleep -Seconds 2 } }
+if ($salud.database -ne "raiz_andina_e2e") { throw "La API no es la de carga: detente aquí." }
 ```
 
-Perfiles sugeridos, siempre desde una base E2E reiniciada: 100 usuarios durante 10 min, 500 durante 15 min y 1000
-durante 20 min (`-r` = usuarios nuevos por segundo; empieza con 10). La carpeta `loadtests/resultados/` no se versiona.
+## 2. Datos de prueba
 
-## Qué registrar
+Solo después de que la comprobación anterior pase:
 
-p50, p95 y p99 por endpoint (los nombres de la tabla de Locust son `carta/*`, `pedidos/*` y `cocina/pedidos`), tasa de
-errores HTTP, solicitudes por segundo sostenidas, CPU y memoria de la API y del worker, conexiones a MySQL y Redis,
-cola de RQ y, si se mide, la latencia de Socket.IO. Anota la fecha, el commit, el número de réplicas y los límites de la
-API usados. Una prueba de carga **no** autoriza a usar desarrollo ni producción: repetir en un entorno de preproducción
-requiere decisión aparte.
+```powershell
+docker @dc --profile seed run --rm seed
+docker @dc --profile datos run --rm datos-carga
+```
 
-## Cómo interpretar
+- El `seed` crea 3 sedes y las cuentas de demostración (sus claves están en `backend/seed.py`).
+- `datos-carga` deja por sede 50 productos sin imágenes (40–60 con `CARGA_PRODUCTOS_POR_SEDE`), el «Producto de carga»
+  y 24 pedidos en cocina (20–30 con `CARGA_PEDIDOS_COCINA`).
+- El KDS muestra pedidos `RECIBIDO`, `EN_PREPARACION` y `LISTO` con pago confirmado (o pedidos en mesa enviados).
+- Los pedidos que crea la prueba quedan sin pagar y el worker los cancela al vencer el plazo: es esperado.
+- Para empezar de cero (borra **solo** el volumen del proyecto de carga): `docker @dc down -v` y repite desde `up`.
 
-- Errores 429 en `pedidos/crear` o `auth/login`: es el limitador funcionando; baja la tasa o sube el límite solo en E2E.
-- Errores 409 `SEDE_INACTIVA` o 422: el producto o la sede elegidos no están activos en la base E2E.
-- Un `p95` que crece con los usuarios sin que suba el CPU suele indicar espera de conexiones a MySQL o Redis.
+## 3. Etapas
+
+| Etapa | Usuarios (`-u` incluye los 10 de pedidos) | Comando propio | Duración |
+|---|---|---|---|
+| S0 humo | 20 | `-u 20 -r 5 -t 2m` | 2 min |
+| E1 | 100 | `-u 100 -r 5 -t 620s` | ~10 min |
+| E2 | 500 | `-u 500 -r 5 -t 700s` | ~12 min |
+| E3 (ESC-04) | 200 → 1 000 | `-f loadtests/locustfile.py,loadtests/forma_e3.py` | ~26 min |
+| E4 estrés | 1 000 → 2 000 | `-f loadtests/locustfile.py,loadtests/forma_e4.py` | ≤ 29 min |
+| R1 (ESC-07) | 100 | `-u 100 -r 5 -t 680s`; Redis detenido 5 min tras 3 min normales | ~11 min |
+| L1 (ESC-10) | 1 | `-f loadtests/locustfile_login.py -u 1 -r 1 -t 2m` | 2 min |
+
+El plan pide repetir E1 y E3 tres veces (informar mediana y rango); hasta el 26/11/2026 solo hay una repetición.
+Ejecuta L1 sola y espera un minuto antes de la siguiente corrida: comparte el límite de login por IP.
+
+### Forma recomendada: los guiones
+
+Desde la raíz del repositorio, con `loadtests/.env` ya creado. Piden las claves sin mostrarlas.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File loadtests/correr-s0.ps1
+powershell -ExecutionPolicy Bypass -File loadtests/correr-etapa.ps1 -Etapa E1 -Config A -Repeticion 1
+powershell -ExecutionPolicy Bypass -File loadtests/correr-etapa.ps1 -Etapa E3 -Config A -Repeticion 1 -Workers 2
+```
+
+`correr-etapa.ps1` construye la imagen y, salvo en L1, **borra el volumen del proyecto de carga** y vuelve a sembrarlo.
+En R1 detiene e inicia Redis y anota `fases.csv`. Guarda todo en `loadtests/resultados/<fecha>-<etapa>-<config>[-r<n>]`.
+E3 y E4 aceptan `-Workers` de 2 a 4 (las corridas registradas usaron 2). Los apartados siguientes describen los pasos
+a mano.
+
+### R1 y el cortocircuito de Redis
+
+Desde el 25/11/2026 el cliente Redis de la API usa tiempos de espera de 0.5 s y un cortocircuito de 5 s
+(`REDIS_SOCKET_TIMEOUT_S`, `REDIS_SOCKET_CONNECT_TIMEOUT_S`, `REDIS_CORTOCIRCUITO_VENTANA_S`; ver
+`docs/notas-divergencias-specs.md` §36.2). El Compose de carga no las pasa: rigen los valores por defecto. Una corrida
+R1 solo refleja el cambio si la imagen se reconstruyó después. A mano, desde otra ventana con `$dc` definido:
+`docker @dc stop redis` y, cinco minutos después, `docker @dc start redis`.
+
+### Variables de la corrida
+
+```powershell
+$env:LOADTEST_KDS_EMAILS = "cocina.sede1@raizandina.pe,cocina.sede2@raizandina.pe,cocina.sede3@raizandina.pe"
+$env:LOADTEST_KDS_PASSWORD = (Read-Host "Clave de cocina del seed" -MaskInput)
+$env:LOADTEST_ADMIN_EMAIL = "superadmin@raizandina.pe"
+$env:LOADTEST_ADMIN_PASSWORD = (Read-Host "Clave de superadministrador del seed" -MaskInput)
+```
+
+`-MaskInput` requiere PowerShell 7. Otras variables (sedes, tasa de pedidos, esperas, tope de cocina) están
+documentadas al inicio de `locustfile.py`.
+
+### Una corrida completa
+
+Cambia `$etapa` y las opciones de carga según la tabla.
+
+```powershell
+$etapa = "S0"; $config = "A"
+$corrida = "$(Get-Date -Format 'yyyyMMdd-HHmm')-$etapa-$config"
+$carpeta = "loadtests/resultados/$corrida"
+New-Item -ItemType Directory -Force $carpeta | Out-Null
+$env:LOADTEST_CORRIDA = $corrida
+$env:LOADTEST_SALIDA = (Resolve-Path $carpeta).Path
+$env:LOADTEST_PROCESOS = "1"
+python loadtests/verificar_corrida.py cache --salida "$carpeta/cache_antes.json"
+$raiz = (Get-Location).Path
+$muestreo = Start-Job -ScriptBlock { param($r, $c) Set-Location $r; python loadtests/muestrear_recursos.py --salida "$c/recursos.csv" --duracion 150 } -ArgumentList $raiz, $carpeta
+locust -f loadtests/locustfile.py --host http://127.0.0.1:5000 --headless -u 20 -r 5 -t 2m --csv "$carpeta/locust" --csv-full-history --html "$carpeta/reporte.html" --logfile "$carpeta/consola.txt"
+"Código de salida de Locust: $LASTEXITCODE"
+Wait-Job $muestreo | Receive-Job
+python loadtests/verificar_corrida.py cache --salida "$carpeta/cache_despues.json"
+python loadtests/verificar_corrida.py resumen --carpeta $carpeta --corrida $corrida
+```
+
+Ajusta `--duracion` del muestreo a la duración de la etapa más 30 s. Código de salida 0 = sin fallos, 1 = hubo
+peticiones fallidas (revisar el informe), 2 = la barrera detuvo la corrida.
+
+### Varios procesos (1 000 usuarios o más)
+
+En Windows `--processes` no funciona: se lanza un maestro y de 2 a 4 workers. Define `$env:LOADTEST_PROCESOS` igual al
+número de workers **antes** de lanzarlos (heredan las variables).
+
+```powershell
+$env:LOADTEST_PROCESOS = "4"
+$raiz = (Get-Location).Path
+1..4 | ForEach-Object { Start-Process locust -WorkingDirectory $raiz -ArgumentList "-f loadtests/locustfile.py,loadtests/forma_e3.py --worker" -WindowStyle Minimized }
+locust -f loadtests/locustfile.py,loadtests/forma_e3.py --master --expect-workers 4 --host http://127.0.0.1:5000 --headless --csv "$carpeta/locust" --csv-full-history --html "$carpeta/reporte.html" --logfile "$carpeta/consola.txt"
+```
+
+Con 4 workers hay 4 inicios de sesión de cocina, por debajo del límite de 5 por minuto: no uses más de 4 y deja pasar
+un minuto después de `verificar_corrida.py cache`, que también inicia sesión.
+
+## 4. Evidencia
+
+Los borradores quedan en `loadtests/resultados/` (ignorada por Git). La evidencia que se versiona se copia a
+`docs/evidencias/carga/<nombre-de-corrida>/` después de revisar que no tenga secretos:
+
+| Archivo | Origen |
+|---|---|
+| `entorno.md` | A mano: equipo, versiones, configuración, límites, mezcla y variables usadas (sin claves) |
+| `locust_*.csv`, `reporte.html`, `consola.txt` | Locust |
+| `recursos.csv` | `muestrear_recursos.py` |
+| `cache_antes.json`, `cache_despues.json`, `verificacion.md` | `verificar_corrida.py` |
+| `fases.csv` (solo R1) | `correr-etapa.ps1` |
+
+`codigos_*.txt` (de `locustfile.py`) y `consola_worker_*.txt` se quedan en el borrador.
+
+El resumen va en `docs/evidencias/carga/RESUMEN.md`. Conserva también las corridas fallidas. Antes de versionar, revisa
+que no haya claves, tokens ni cadenas de conexión.
+
+## 5. Cómo interpretar
+
+- **Validez:** informa peticiones/s además de usuarios. Si un proceso de Locust supera ~85–90 % de un núcleo o Locust
+  avisa de CPU alta, la corrida es `NO CONCLUYENTE`.
+- Los usuarios esperan cada respuesta: un servidor lento reduce la carga ofrecida. Comprueba que `pedidos/crear` se
+  mantenga cerca de 0.83 peticiones/s (50 por minuto).
+- p95 de ESC-01 se lee en `carta/categorias` (usa caché); `carta/recomendado` no tiene caché y se informa aparte.
+- ESC-04 no incluye autoescalado y ESC-10 se prueba desde una sola IP: como máximo `PARCIAL`.
+- 429 en `auth/login-kds`: demasiados inicios de sesión en un minuto. 422 en `pedidos/crear`: producto o sede no
+  disponibles.
+- La página de recojo (`TakeawayPage`) pide categorías sin `sede_id`, una ruta sin caché que estas pruebas no miden.
+- El tiempo real (Socket.IO) no se prueba aquí; ver `backend/scripts/verificar_socketio_multireplica.py`.
+
+## Al terminar
+
+```powershell
+docker @dc down
+Remove-Item Env:LOADTEST_* -ErrorAction SilentlyContinue
+```
