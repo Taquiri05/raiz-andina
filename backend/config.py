@@ -7,6 +7,12 @@ from dotenv import load_dotenv
 load_dotenv()
 
 
+def _segundos(variable: str, defecto: float) -> float:
+    """Duración positiva en segundos; sin la variable (o vacía, o <= 0) se usa el valor por defecto."""
+    valor = float(os.getenv(variable) or defecto)
+    return valor if valor > 0 else defecto
+
+
 class Config:
     """Configuración base compartida entre entornos."""
 
@@ -29,6 +35,11 @@ class Config:
     # Solo para E2E/local sin servicio Redis: conserva BD real pero aísla
     # revocación y rate limit en fakeredis/memoria.
     USE_FAKE_REDIS = os.getenv("USE_FAKE_REDIS", "").lower() in ("1", "true", "yes")
+    # ESC-07: tiempos de espera del cliente compartido (no limitan la resolución DNS) y segundos que el
+    # cortocircuito rechaza sin red tras un fallo. No afectan a Socket.IO, RQ ni Flask-Limiter.
+    REDIS_SOCKET_TIMEOUT_S = _segundos("REDIS_SOCKET_TIMEOUT_S", 0.5)
+    REDIS_SOCKET_CONNECT_TIMEOUT_S = _segundos("REDIS_SOCKET_CONNECT_TIMEOUT_S", 0.5)
+    REDIS_CORTOCIRCUITO_VENTANA_S = _segundos("REDIS_CORTOCIRCUITO_VENTANA_S", 5.0)
     # Socket.IO usa Redis solo cuando REDIS_URL se configuró explícitamente.
     # Así el desarrollo mínimo y pytest pueden funcionar sin cola, mientras
     # que las réplicas productivas comparten broadcasts por este mismo Redis.

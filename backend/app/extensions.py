@@ -1,6 +1,8 @@
 """Instancias globales de extensiones Flask (patrón Application Factory)."""
 import logging
+import threading
 import time
+from collections.abc import Callable
 from ipaddress import ip_address, ip_network
 
 import redis as redis_lib
@@ -11,6 +13,8 @@ from flask_marshmallow import Marshmallow
 from flask_migrate import Migrate
 from flask_socketio import SocketIO
 from flask_sqlalchemy import SQLAlchemy
+from redis.backoff import NoBackoff
+from redis.retry import Retry
 
 db = SQLAlchemy()
 jwt = JWTManager()
@@ -95,6 +99,157 @@ def registrar_redis_recuperado() -> None:
         estado["activo"] = False
 
 
+class CircuitoRedisAbierto(redis_lib.exceptions.ConnectionError):
+    """Rechazo inmediato, sin tocar la red. Hereda de ConnectionError para que sirvan los `except RedisError`."""
+
+
+class CortocircuitoRedis:
+    """Estado por proceso del circuito de Redis (ESC-07).
+
+    Cerrado: todo pasa. Un ConnectionError o TimeoutError lo abre durante `ventana_s`, y mientras tanto se rechaza
+    sin red. Vencida la ventana pasa UNA sola sonda: si Redis contesta se cierra; si no, se abre otra ventana.
+    El candado solo protege el estado y nunca se retiene durante una operación de red.
+    """
+
+    # Redis contestó (aunque sea con un error): no es una caída.
+    _RESPUESTAS_CON_ERROR = (redis_lib.exceptions.ResponseError, redis_lib.exceptions.WatchError)
+
+    def __init__(self, ventana_s: float = 5.0, reloj: Callable[[], float] = time.monotonic) -> None:
+        self.ventana_s = ventana_s
+        self._reloj = reloj
+        self._candado = threading.Lock()
+        self._abierto_hasta: float | None = None
+        self._sonda_en_curso = False
+
+    @property
+    def abierto(self) -> bool:
+        return self._abierto_hasta is not None
+
+    def ejecutar(self, operacion: Callable[[], object]):
+        es_sonda = self._admitir()
+        try:
+            resultado = operacion()
+        except redis_lib.exceptions.MaxConnectionsError:
+            # Pool local agotado: no dice nada del servidor. Una sonda así no cierra el circuito.
+            if es_sonda:
+                self._abrir(es_sonda)
+            raise
+        except (redis_lib.exceptions.ConnectionError, redis_lib.exceptions.TimeoutError):
+            self._abrir(es_sonda)
+            raise
+        except self._RESPUESTAS_CON_ERROR:
+            if es_sonda:
+                self._cerrar()
+            raise
+        except BaseException:
+            # Cualquier otra interrupción de la sonda no puede dejar el circuito bloqueado para siempre.
+            if es_sonda:
+                self._abrir(es_sonda)
+            raise
+        if es_sonda:
+            self._cerrar()
+        return resultado
+
+    def _admitir(self) -> bool:
+        """Devuelve True si la llamada es la sonda; lanza CircuitoRedisAbierto si no puede pasar."""
+        with self._candado:
+            if self._abierto_hasta is None:
+                return False
+            if self._sonda_en_curso or self._reloj() < self._abierto_hasta:
+                raise CircuitoRedisAbierto("Circuito de Redis abierto: no se intenta la conexión.")
+            self._sonda_en_curso = True
+            return True
+
+    def _abrir(self, es_sonda: bool) -> None:
+        with self._candado:
+            if es_sonda:
+                self._sonda_en_curso = False
+            elif self._abierto_hasta is not None:
+                return  # una llamada que ya estaba en vuelo no alarga la ventana
+            self._abierto_hasta = self._reloj() + self.ventana_s
+
+    def _cerrar(self) -> None:
+        with self._candado:
+            self._sonda_en_curso = False
+            self._abierto_hasta = None
+
+
+class _PipelineConCortocircuito(redis_lib.client.Pipeline):
+    """Pipeline (incluido WATCH) bajo el mismo circuito que el cliente."""
+
+    cortocircuito: CortocircuitoRedis
+    _en_execute = False
+
+    def execute(self, raise_on_error: bool = True):
+        if not self.command_stack and not self.watching:
+            return super().execute(raise_on_error)  # vacío: no hay red
+        ejecutar = super().execute
+
+        def operacion():
+            # load_scripts() llama a immediate_execute_command: ya está dentro del circuito.
+            self._en_execute = True
+            try:
+                return ejecutar(raise_on_error)
+            finally:
+                self._en_execute = False
+
+        return self._bajo_circuito(operacion)
+
+    def immediate_execute_command(self, *args, **options):
+        ejecutar = super().immediate_execute_command
+        if self._en_execute:
+            return ejecutar(*args, **options)
+        return self._bajo_circuito(lambda: ejecutar(*args, **options))
+
+    def _bajo_circuito(self, operacion):
+        try:
+            return self.cortocircuito.ejecutar(operacion)
+        except CircuitoRedisAbierto:
+            # Se descarta sin red: reset() enviaría UNWATCH si siguiera en modo WATCH.
+            self.watching = False
+            if self.connection:
+                self.connection.disconnect()
+            self.reset()
+            raise
+
+
+class RedisConCortocircuito(redis_lib.Redis):
+    """Cliente Redis cuyos comandos y pipelines pasan por un CortocircuitoRedis.
+
+    Quedan fuera `pubsub()`, `monitor()` y `client()`, que la aplicación no usa sobre este cliente.
+    """
+
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self.cortocircuito = CortocircuitoRedis()
+
+    def execute_command(self, *args, **options):
+        ejecutar = super().execute_command
+        return self.cortocircuito.ejecutar(lambda: ejecutar(*args, **options))
+
+    def pipeline(self, transaction=True, shard_hint=None):
+        pipeline = _PipelineConCortocircuito(
+            self.connection_pool, self.response_callbacks, transaction, shard_hint
+        )
+        pipeline.cortocircuito = self.cortocircuito
+        return pipeline
+
+
+def crear_cliente_redis(
+    redis_url: str, *, timeout_s: float, connect_timeout_s: float, ventana_s: float
+) -> RedisConCortocircuito:
+    """Cliente compartido: tiempos de espera cortos, sin reintentos y con cortocircuito."""
+    cliente = RedisConCortocircuito.from_url(
+        redis_url,
+        decode_responses=True,
+        socket_timeout=timeout_s,
+        socket_connect_timeout=connect_timeout_s,
+        retry=Retry(NoBackoff(), 0),
+    )
+    cliente.cortocircuito = CortocircuitoRedis(ventana_s)
+    return cliente
+
+
 def init_redis(app: Flask) -> None:
     """
     Crea el cliente Redis para esta instancia de la app y lo guarda en
@@ -118,7 +273,12 @@ def init_redis(app: Flask) -> None:
                 "REDIS_URL (ej. redis://localhost:6379/0) — Redis es requerido "
                 "para la revocación de JWT y el rate limiting (database.md §5)."
             )
-        cliente = redis_lib.from_url(redis_url, decode_responses=True)
+        cliente = crear_cliente_redis(
+            redis_url,
+            timeout_s=app.config["REDIS_SOCKET_TIMEOUT_S"],
+            connect_timeout_s=app.config["REDIS_SOCKET_CONNECT_TIMEOUT_S"],
+            ventana_s=app.config["REDIS_CORTOCIRCUITO_VENTANA_S"],
+        )
 
     app.extensions["redis"] = cliente
 

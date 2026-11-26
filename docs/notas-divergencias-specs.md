@@ -697,3 +697,19 @@ Las líneas citadas corresponden al código en la fecha de registro.
 * **Causa:** la creación y la subida son dos peticiones independientes. `frontend/src/pages/admin/AdminSedeProductosPage.jsx:127` crea el producto y `:130` sube la imagen; ante un error, el `catch` (`:138`) no cierra el diálogo ni llama a `cargar()` (`:137`).
 * **Backend:** `backend/app/modules/menu/infrastructure/repositories.py:211` confirma el producto antes de la subida (`:264`, ruta `POST /api/platillos/<id>/imagen` en `backend/app/modules/menu/presentation/routes.py:196`). El error del proveedor (`backend/app/modules/menu/infrastructure/cloudinary_storage.py:31`) no se traduce a `ServiceError`. El rechazo del reintento sale de `repositories.py:207-208`.
 * **Alcance en pruebas:** en CI, sin credenciales de Cloudinary, se omite el caso 2 de `frontend/e2e/paso13-admin-sede.spec.js`; en local sigue corriendo. Omitirlo no corrige el defecto.
+
+## 36.2 Redis caído: degradación lenta en la carga R1 (ESC-07) (corregido en parte, 25/11/2026)
+
+* **Síntoma (corrida local `20261125-2232-R1-A-r1`, gunicorn gthread 1 x 8):** con Redis detenido unos 5 minutos, las rutas medidas acabaron en tiempo de espera de 30 s. Los 420 pedidos quedaron en la base, 90 sin respuesta al cliente.
+* **Causa:** cada comando volvía a intentar la conexión y tardaba unos 2,5 s en fallar (resolución DNS del contenedor detenido, medida aparte en el mismo contenedor). La carta hacía dos comandos por petición, los 8 hilos se ocupaban y la cola arrastraba también a las rutas que no usan Redis.
+* **Cambio (`backend/app/extensions.py`):** el cliente compartido (`RedisConCortocircuito`) usa tiempos de espera de conexión y lectura de 0,5 s, sin reintentos, y un cortocircuito por proceso: tras un `ConnectionError` o `TimeoutError` rechaza sin red durante 5 s con `CircuitoRedisAbierto` (subclase de `ConnectionError`, así que las degradaciones existentes no cambian); después deja pasar una sola sonda. Cubre comandos, pipelines y WATCH. Variables: `REDIS_SOCKET_TIMEOUT_S`, `REDIS_SOCKET_CONNECT_TIMEOUT_S` y `REDIS_CORTOCIRCUITO_VENTANA_S`.
+* **Verificación:** pruebas con reloj simulado y repetición de R1 en entorno local (`20261125-2350-R1-A-r2`): 0 errores en 29 259 peticiones y 570 de 570 pedidos (`docs/evidencias/carga/RESUMEN.md`). En esa corrida quedaron algunas respuestas de hasta unos 8 s en la carta y la cocina, por encima de lo estimado para la sonda; causa no determinada.
+* **Riesgos que quedan:**
+  * La sonda aún puede bloquear un hilo unos 2,5 s por ventana, porque los tiempos de espera no limitan la resolución DNS. Al empezar la caída también se bloquean las llamadas que ya estaban en vuelo.
+  * Socket.IO (`message_queue`) no pasa por el circuito: cada `emit` hace 2 intentos, unos 5 s en total con ese DNS, dentro de la petición.
+  * RQ usa conexiones propias (`pagos/infrastructure/cola.py`, `reportes/infrastructure/exportaciones_async.py`, `worker.py`, `scheduler.py`): sin circuito; sus tiempos de espera tampoco limitan el DNS.
+  * Flask-Limiter tiene su propia conexión y su propio respaldo en memoria: sin circuito.
+  * La lista de revocación JWT sigue en fail-open durante la caída y hasta que la sonda cierre el circuito (con Redis recuperado, hasta unos 5 s más).
+  * Una invalidación de caché omitida puede dejar la carta desactualizada hasta 5 min (TTL).
+  * Un solo fallo pasajero o una respuesta de más de 0,5 s abre el circuito 5 s. Con un Redis remoto con TLS puede hacer falta subir los tiempos de espera.
+  * `pubsub()`, `monitor()` y `client()` del cliente compartido quedan fuera del circuito (hoy no se usan).
