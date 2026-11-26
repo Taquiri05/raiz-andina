@@ -1,5 +1,4 @@
-// Ejecutar con: npm run test:unit  (runner integrado de Node, sin dependencias nuevas).
-import test from "node:test";
+// Ejecutar con: npm test  (runner integrado de Node, sin dependencias nuevas).
 import assert from "node:assert/strict";
 import { etiquetaInterruptor, separarInactivos } from "../src/utils/inactivos.js";
 import { desglosePedido } from "../src/utils/desglosePedido.js";

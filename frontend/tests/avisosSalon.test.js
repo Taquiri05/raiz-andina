@@ -1,5 +1,4 @@
-// Ejecutar con: npm run test:unit
-import test from "node:test";
+// Ejecutar con: npm test
 import assert from "node:assert/strict";
 import { avisosVigentes, mesasConPedidoListo } from "../src/utils/avisosSalon.js";
 

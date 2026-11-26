@@ -1,17 +1,17 @@
-// Ejecutar con: npm run test:unit  (runner integrado de Node; el renderizado usa react-dom/server y esbuild, ya instalados).
-import test, { after, before } from "node:test";
+// Reglas y renderizado estático del dashboard de ventas.
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
-import { build } from "esbuild";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { GraficoVentasDia } from "@/components/reportes/GraficoVentasDia";
+import { ContenidoReporte } from "@/components/reportes/ContenidoReporte";
+import { EsqueletoReporte } from "@/components/reportes/EsqueletoReporte";
+import { InterruptorInactivos } from "@/components/admin/InterruptorInactivos";
+
 import {
   anchoRelativo, escalaEjeY, geometriaGrafico, horasPico, indicesEtiquetasX, rangoRapido, textoTooltip, tramoHoras,
   variacionVisual,
 } from "../src/utils/reportesVentas.js";
 
-const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const TMP = path.join(RAIZ, "tests", ".tmp-render-reportes");
 
 // ------------------------------------------------------------------ datos
 const dias = (n, conVentas = new Set()) =>
@@ -56,35 +56,10 @@ const SIN_VENTAS = {
   por_dia: dias(30),
 };
 
-// ------------------------------------------------------------------ renderizado real (esbuild + react-dom/server)
-let vista;
-before(async () => {
-  fs.mkdirSync(TMP, { recursive: true });
-  const salida = path.join(TMP, "vista.mjs");
-  await build({
-    stdin: {
-      contents: `
-        export { GraficoVentasDia } from "@/components/reportes/GraficoVentasDia";
-        export { ContenidoReporte } from "@/components/reportes/ContenidoReporte";
-        export { EsqueletoReporte } from "@/components/reportes/EsqueletoReporte";
-        export { InterruptorInactivos } from "@/components/admin/InterruptorInactivos";
-      `,
-      resolveDir: RAIZ, loader: "js",
-    },
-    bundle: true, format: "esm", platform: "node", outfile: salida, jsx: "automatic", logLevel: "silent",
-    alias: { "@": path.join(RAIZ, "src") }, loader: { ".js": "jsx" },
-    external: ["react", "react-dom", "react/jsx-runtime", "react-dom/server", "lucide-react", "clsx", "tailwind-merge"],
-  });
-  const [React, { renderToStaticMarkup }, componentes] = await Promise.all([
-    import("react"), import("react-dom/server"), import(pathToFileURL(salida).href),
-  ]);
-  vista = { h: React.createElement, html: (nodo) => renderToStaticMarkup(nodo), ...componentes };
-});
-after(() => fs.rmSync(TMP, { recursive: true, force: true }));
 
 // ------------------------------------------------------------------ gráfico: sin desplazamiento, eje, tooltip
 test("el gráfico se adapta al ancho: sin barra de desplazamiento ni ancho mínimo fijo", () => {
-  const html = vista.html(vista.h(vista.GraficoVentasDia, { filas: DATOS.por_dia }));
+  const html = renderToStaticMarkup(createElement(GraficoVentasDia, { filas: DATOS.por_dia }));
   assert.doesNotMatch(html, /overflow-x-auto|overflow-x-scroll|min-w-\[|data-scroll-interno/);
   assert.match(html, /overflow-hidden/);
   assert.match(html, /<svg[^>]*viewBox="0 0 640 260"/); // se dibuja al ancho real del contenedor (640 sin medición)
@@ -92,7 +67,7 @@ test("el gráfico se adapta al ancho: sin barra de desplazamiento ni ancho míni
 });
 
 test("el gráfico lleva eje vertical con 3 a 5 marcas en soles y líneas guía suaves", () => {
-  const html = vista.html(vista.h(vista.GraficoVentasDia, { filas: DATOS.por_dia }));
+  const html = renderToStaticMarkup(createElement(GraficoVentasDia, { filas: DATOS.por_dia }));
   const marcas = html.match(/data-marca-y/g) || [];
   assert.ok(marcas.length >= 3 && marcas.length <= 5, `marcas: ${marcas.length}`);
   assert.match(html, /S\/\s?0</);
@@ -100,18 +75,18 @@ test("el gráfico lleva eje vertical con 3 a 5 marcas en soles y líneas guía s
 });
 
 test("con el cursor o el teclado aparece el tooltip con fecha dd/mm/aaaa, monto y pedidos", () => {
-  const html = vista.html(vista.h(vista.GraficoVentasDia, { filas: DATOS.por_dia, indiceInicial: 2 }));
+  const html = renderToStaticMarkup(createElement(GraficoVentasDia, { filas: DATOS.por_dia, indiceInicial: 2 }));
   assert.match(html, /data-tooltip-grafico/);
   assert.match(html, /03\/10\/2026/);
   assert.match(html, /S\/\s?125\.50/);
   assert.match(html, /3 pedidos/);
   assert.match(html, /tabindex="0"/); // enfocable con teclado
-  const sin = vista.html(vista.h(vista.GraficoVentasDia, { filas: DATOS.por_dia }));
+  const sin = renderToStaticMarkup(createElement(GraficoVentasDia, { filas: DATOS.por_dia }));
   assert.doesNotMatch(sin, /data-tooltip-grafico/);
 });
 
 test("los días sin ventas se dibujan en cero y la tabla equivalente los lista a todos", () => {
-  const html = vista.html(vista.h(vista.GraficoVentasDia, { filas: DATOS.por_dia }));
+  const html = renderToStaticMarkup(createElement(GraficoVentasDia, { filas: DATOS.por_dia }));
   assert.match(html, /<table class="sr-only"/);
   assert.equal((html.match(/<tr><td>/g) || []).length, 30);
   assert.match(html, /01\/10\/2026<\/td><td>0 pedidos<\/td><td>S\/\s?0\.00/);
@@ -121,7 +96,7 @@ test("los días sin ventas se dibujan en cero y la tabla equivalente los lista a
 });
 
 test("el gráfico es accesible: etiqueta descriptiva, resumen y nombre del grupo", () => {
-  const html = vista.html(vista.h(vista.GraficoVentasDia, { filas: DATOS.por_dia }));
+  const html = renderToStaticMarkup(createElement(GraficoVentasDia, { filas: DATOS.por_dia }));
   assert.match(html, /role="img"[^>]*aria-label="Gráfico de ventas netas y cantidad de ventas por día"/);
   assert.match(html, /aria-label="Gráfico de ventas netas por día\. Usa las flechas/);
   assert.match(html, /Mayor venta: S\/\s?125\.50 el 03\/10\/2026/);
@@ -129,7 +104,7 @@ test("el gráfico es accesible: etiqueta descriptiva, resumen y nombre del grupo
 
 // ------------------------------------------------------------------ estados de carga y vacío
 test("el estado de carga muestra esqueletos y ningún gráfico", () => {
-  const html = vista.html(vista.h(vista.EsqueletoReporte));
+  const html = renderToStaticMarkup(createElement(EsqueletoReporte));
   assert.match(html, /data-esqueleto-reporte/);
   assert.match(html, /aria-busy="true"/);
   assert.match(html, /Calculando reporte de ventas/);
@@ -138,7 +113,7 @@ test("el estado de carga muestra esqueletos y ningún gráfico", () => {
 });
 
 test("sin ventas se muestra un estado vacío claro y ningún gráfico roto", () => {
-  const html = vista.html(vista.h(vista.ContenidoReporte, { datos: SIN_VENTAS, puedeCambiarSede: true }));
+  const html = renderToStaticMarkup(createElement(ContenidoReporte, { datos: SIN_VENTAS, puedeCambiarSede: true }));
   assert.match(html, /No hay ventas en este periodo/);
   assert.doesNotMatch(html, /role="img"|data-testid="grafico-ventas-por-dia"|Ventas por sede|Ventas por hora/);
   assert.match(html, /data-testid="resumen-ventas"/); // las tarjetas se conservan
@@ -146,25 +121,25 @@ test("sin ventas se muestra un estado vacío claro y ningún gráfico roto", () 
 
 // ------------------------------------------------------------------ secciones y alcance
 test("el Súper Admin con todas las sedes ve «Ventas por sede»; con una sede elegida se oculta", () => {
-  const todas = vista.html(vista.h(vista.ContenidoReporte, { datos: DATOS, puedeCambiarSede: true }));
+  const todas = renderToStaticMarkup(createElement(ContenidoReporte, { datos: DATOS, puedeCambiarSede: true }));
   assert.match(todas, /Ventas por sede/);
   assert.match(todas, /Sede Centro/);
   assert.match(todas, /37\.75/);
   assert.match(todas, /60,2 %|60\.2 %/);
   assert.match(todas, /Inactiva/);
-  const una = vista.html(vista.h(vista.ContenidoReporte, { datos: DATOS, puedeCambiarSede: true, sedeId: 1 }));
+  const una = renderToStaticMarkup(createElement(ContenidoReporte, { datos: DATOS, puedeCambiarSede: true, sedeId: 1 }));
   assert.doesNotMatch(una, /Ventas por sede/);
 });
 
 test("el Admin de Sede nunca ve «Ventas por sede»", () => {
-  const html = vista.html(vista.h(vista.ContenidoReporte, { datos: { ...DATOS, por_sede: undefined }, puedeCambiarSede: false }));
+  const html = renderToStaticMarkup(createElement(ContenidoReporte, { datos: { ...DATOS, por_sede: undefined }, puedeCambiarSede: false }));
   assert.doesNotMatch(html, /Ventas por sede/);
-  const forzado = vista.html(vista.h(vista.ContenidoReporte, { datos: DATOS, puedeCambiarSede: false }));
+  const forzado = renderToStaticMarkup(createElement(ContenidoReporte, { datos: DATOS, puedeCambiarSede: false }));
   assert.doesNotMatch(forzado, /Ventas por sede/);
 });
 
 test("aparecen hora (12 h, Lima), modalidad, productos con % y el selector de orden", () => {
-  const html = vista.html(vista.h(vista.ContenidoReporte, { datos: DATOS, puedeCambiarSede: true }));
+  const html = renderToStaticMarkup(createElement(ContenidoReporte, { datos: DATOS, puedeCambiarSede: true }));
   assert.match(html, /Ventas por hora del día/);
   assert.match(html, /12:00 p\. m\./);
   assert.match(html, /7:00 p\. m\./);
@@ -180,7 +155,7 @@ test("aparecen hora (12 h, Lima), modalidad, productos con % y el selector de or
 });
 
 test("las tarjetas comparan con el periodo anterior con flecha y «Sin datos previos»", () => {
-  const html = vista.html(vista.h(vista.ContenidoReporte, { datos: DATOS }));
+  const html = renderToStaticMarkup(createElement(ContenidoReporte, { datos: DATOS }));
   assert.match(html, /▲ 25.5 % vs periodo anterior/);
   assert.match(html, /▼ 25 % vs periodo anterior/);
   assert.match(html, /Sin datos previos/);
@@ -189,10 +164,10 @@ test("las tarjetas comparan con el periodo anterior con flecha y «Sin datos pre
 });
 
 test("interruptor de inactivos: se dibuja con inactivos y no con cero", () => {
-  const con = vista.html(vista.h(vista.InterruptorInactivos, { genero: "f", inactivos: 2, activo: false, onCambiar() {} }));
+  const con = renderToStaticMarkup(createElement(InterruptorInactivos, { genero: "f", inactivos: 2, activo: false, onCambiar() {} }));
   assert.match(con, /Ver inactivas \(2\)/);
   assert.match(con, /aria-pressed="false"/);
-  assert.equal(vista.html(vista.h(vista.InterruptorInactivos, { genero: "f", inactivos: 0, activo: false, onCambiar() {} })), "");
+  assert.equal(renderToStaticMarkup(createElement(InterruptorInactivos, { genero: "f", inactivos: 0, activo: false, onCambiar() {} })), "");
 });
 
 // ------------------------------------------------------------------ lógica pura

@@ -1,13 +1,11 @@
 // Guarda de regresión del bug «el foco salta a la X al escribir en un modal» (P25).
-// Ejecutar con: npm run test:unit
-import test from "node:test";
+// Ejecutar con: npm test
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
-const RAIZ = new URL("../src/", import.meta.url);
-const leer = (ruta) => fs.readFileSync(new URL(ruta, RAIZ), "utf8");
+const RAIZ = path.resolve(__dirname, "../src");
+const leer = (ruta) => fs.readFileSync(path.join(RAIZ, ruta), "utf8");
 
 function archivos(dir, lista = []) {
   for (const entrada of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -35,7 +33,7 @@ test("el componente Modal usa el hook y no maneja el foco por su cuenta", () => 
 });
 
 test("ningún efecto de la aplicación reenfoca elementos con `onClose` como dependencia", () => {
-  const sospechosos = archivos(fileURLToPath(RAIZ)).filter((ruta) => {
+  const sospechosos = archivos(RAIZ).filter((ruta) => {
     const texto = fs.readFileSync(ruta, "utf8");
     return /useEffect\([\s\S]*?\.focus\(\)[\s\S]*?\[[^\]]*\bonClose\b[^\]]*\]\)/.test(texto);
   });
