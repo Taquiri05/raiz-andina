@@ -1,0 +1,100 @@
+tags:
+- Inventario
+summary: Resumen de movimientos
+description: Requiere el rol ADMIN_SEDE o SUPER_ADMIN. Cantidad por tipo con los mismos filtros; valor_consumido
+  es null si no hay costos.
+security:
+- BearerAuth: []
+parameters:
+- name: tipo
+  in: query
+  required: false
+  schema:
+    type: string
+    enum:
+    - ENTRADA
+    - SALIDA_VENTA
+    - AJUSTE
+    - REVERSION
+  example: ENTRADA
+- name: insumo_id
+  in: query
+  required: false
+  schema:
+    type: integer
+  example: 4
+- name: fecha_desde
+  in: query
+  required: false
+  schema:
+    type: string
+    format: date
+  example: '2026-11-01'
+  description: Formato ISO.
+- name: fecha_hasta
+  in: query
+  required: false
+  schema:
+    type: string
+    format: date
+  example: '2026-11-26'
+  description: Incluye todo el día.
+- name: codigo
+  in: query
+  required: false
+  schema:
+    type: string
+  example: RAIZ-7K3
+  description: Parte del código de pedido (se recorta a 30 caracteres).
+- name: sede_id
+  in: query
+  required: false
+  schema:
+    type: integer
+  example: 1
+  description: Filtro de SUPER_ADMIN (sin él, todas las sedes); ADMIN_SEDE ve solo la suya.
+responses:
+  '200':
+    description: Resumen.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            total:
+              type: integer
+            entradas:
+              type: integer
+            salidas_venta:
+              type: integer
+            ajustes:
+              type: integer
+            reversiones:
+              type: integer
+            valor_consumido:
+              type: number
+              nullable: true
+        example:
+          total: 10
+          entradas: 4
+          salidas_venta: 5
+          ajustes: 1
+          reversiones: 0
+          valor_consumido: 120.5
+  '400':
+    description: Tipo o fechas inválidos.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          tipo:
+            value:
+              error: Tipo de movimiento inválido.
+          fecha:
+            value:
+              error: Las fechas deben tener formato ISO YYYY-MM-DD.
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'

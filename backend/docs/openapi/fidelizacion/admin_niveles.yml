@@ -1,0 +1,23 @@
+tags:
+- Fidelización (administración)
+summary: Consultar umbrales y multiplicadores
+description: Requiere el rol SUPER_ADMIN. Configuración vigente.
+security:
+- BearerAuth: []
+responses:
+  '200':
+    description: Niveles.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/NivelesFidelizacion'
+        example:
+          puntos_por_sol: 1.0
+          nivel_plata_min: 500
+          nivel_oro_min: 1500
+          multiplicador_plata: 1.25
+          multiplicador_oro: 1.5
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'

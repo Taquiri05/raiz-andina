@@ -1,0 +1,129 @@
+tags:
+- Comprobantes
+summary: Consultar el comprobante de pago
+description: Acceso con JWT (cliente dueño o personal con alcance sobre el pedido) o con X-Seguimiento-Token del
+  invitado. Todo rechazo es el mismo 404.
+security:
+- {}
+- BearerAuth: []
+parameters:
+- name: pedido_id
+  in: path
+  required: true
+  schema:
+    type: integer
+    minimum: 0
+  example: 12
+- name: X-Seguimiento-Token
+  in: header
+  required: false
+  schema:
+    type: string
+  example: token-de-seguimiento-ficticio
+  description: Token de seguimiento de un pedido de invitado.
+responses:
+  '200':
+    description: Comprobante.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            numero:
+              type: string
+            estado:
+              type: string
+              enum:
+              - CONFIRMADO
+              - REEMBOLSADO
+            reembolsado:
+              type: boolean
+            etiqueta_reembolso:
+              type: string
+              nullable: true
+            fecha_pago:
+              type: string
+              format: date-time
+            fecha_reembolso:
+              type: string
+              format: date-time
+              nullable: true
+            pedido_codigo:
+              type: string
+            sede:
+              type: object
+              properties:
+                nombre:
+                  type: string
+                direccion:
+                  type: string
+            modalidad:
+              type: string
+            metodo_pago:
+              type: string
+            lineas:
+              type: array
+              items:
+                type: object
+                properties:
+                  producto:
+                    type: string
+                  cantidad:
+                    type: integer
+                  precio_unitario:
+                    type: number
+                  subtotal:
+                    type: number
+            subtotal:
+              type: number
+            descuento:
+              type: number
+            costo_delivery:
+              type: number
+            total:
+              type: number
+            leyenda:
+              type: string
+            pendiente_devolucion:
+              type: boolean
+            leyenda_devolucion:
+              type: string
+              nullable: true
+        example:
+          numero: RA-2026-00000009
+          estado: CONFIRMADO
+          reembolsado: false
+          etiqueta_reembolso: REEMBOLSADO
+          fecha_pago: '2026-11-26T12:00:00'
+          fecha_reembolso: '2026-11-26T15:00:00'
+          pedido_codigo: RAIZ-7K3M9Q
+          sede:
+            nombre: Sede Ficticia
+            direccion: Jr. Ficticio 123
+          modalidad: Delivery
+          metodo_pago: Tarjeta
+          lineas:
+          - producto: Lomo saltado
+            cantidad: 2
+            precio_unitario: 28.5
+            subtotal: 57.0
+          subtotal: 57.0
+          descuento: 0.0
+          costo_delivery: 5.0
+          total: 62.0
+          leyenda: Constancia de pago ficticia.
+          pendiente_devolucion: false
+          leyenda_devolucion: Pendiente de devolución.
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '404':
+    description: No existe, sin acceso o sin pago comprobable.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          no_disponible:
+            value:
+              error: Comprobante no disponible para este pedido.
+              codigo: COMPROBANTE_NO_DISPONIBLE

@@ -1,0 +1,107 @@
+tags:
+- Reservas
+summary: Consultar disponibilidad
+description: Público. Con hora responde solo disponible; sin hora agrega las horas libres cada 30 minutos.
+parameters:
+- name: sede_id
+  in: query
+  required: true
+  schema:
+    type: integer
+  example: 1
+- name: fecha
+  in: query
+  required: true
+  schema:
+    type: string
+    format: date
+  example: '2026-12-05'
+- name: tipo_ocasion
+  in: query
+  required: true
+  schema:
+    type: string
+    enum:
+    - familiar
+    - romantica
+    - reunion
+  example: familiar
+- name: num_personas
+  in: query
+  required: true
+  schema:
+    type: integer
+    minimum: 1
+    maximum: 30
+  example: 4
+- name: hora
+  in: query
+  required: false
+  schema:
+    type: string
+  example: '13:00'
+responses:
+  '200':
+    description: Disponibilidad.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            disponible:
+              type: boolean
+            horarios_sugeridos:
+              type: array
+              items:
+                type: string
+        example:
+          disponible: true
+          horarios_sugeridos:
+          - '13:00'
+          - '13:30'
+  '400':
+    description: Falta la sede, datos inválidos o fecha pasada.
+    content:
+      application/json:
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/ErrorValidacion'
+          - $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          sin_sede:
+            value:
+              error: Debe indicar la sede.
+              campo: sede_id
+          validacion:
+            value:
+              error: Datos inválidos
+              detalles:
+                fecha:
+                - Missing data for required field.
+          pasada:
+            value:
+              error: No se pueden consultar fechas pasadas.
+              campo: fecha
+  '404':
+    description: La sede no existe.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          sede:
+            value:
+              error: Sede no disponible.
+              campo: sede_id
+  '409':
+    description: Sede desactivada.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          inactiva:
+            value:
+              error: Esa sede ya no está disponible.
+              codigo: SEDE_INACTIVA
+              campo: sede_id

@@ -1,0 +1,68 @@
+tags:
+  - Usuarios
+summary: Editar una cuenta
+description: >-
+  Requiere el rol SUPER_ADMIN. Actualiza solo los campos enviados y exige al menos uno además de confirmar_sin_admin. El rol no se puede cambiar. Cambiar sede_id aplica las reglas de cambio de sede y cierra las sesiones de la cuenta.
+security:
+  - BearerAuth: []
+parameters:
+  - name: usuario_id
+    in: path
+    required: true
+    description: Identificador de la cuenta.
+    schema: {type: integer, minimum: 0}
+    example: 12
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        properties:
+          nombre: {type: string, minLength: 2, maxLength: 100}
+          email: {type: string, format: email}
+          telefono: {type: string, nullable: true, description: "Celular peruano: 9 dígitos que empiezan con 9; admite espacios, guiones y prefijo +51. Se guarda como 9 dígitos."}
+          rol: {type: string, enum: [CLIENTE, COCINA, ADMIN_SEDE, SUPER_ADMIN, MOZO], description: "Solo se acepta si coincide con el rol actual."}
+          sede_id: {type: integer, nullable: true}
+          confirmar_sin_admin: {type: boolean, default: false, description: "Confirma dejar la sede sin administrador."}
+      example: {nombre: Luis Rojas Vega, telefono: "912345678"}
+responses:
+  "200":
+    description: Cuenta actualizada.
+    content:
+      application/json:
+        schema: {$ref: '#/components/schemas/Usuario'}
+        example: {id: 15, nombre: Luis Rojas Vega, email: luis@correo.pe, telefono: "912345678", rol: COCINA, sede_id: 2, activo: true}
+  "400":
+    description: Datos inválidos, nada que actualizar, cambio de rol, sede no válida para la cuenta o JSON mal formado.
+    content:
+      application/json:
+        schema: {anyOf: [{$ref: '#/components/schemas/ErrorValidacion'}, {$ref: '#/components/schemas/ErrorNegocio'}]}
+        examples:
+          validacion: {value: {error: Datos inválidos, detalles: {email: ["Not a valid email address."]}}}
+          sin_datos: {value: {error: No se enviaron datos para actualizar.}}
+          rol: {value: {error: No se puede cambiar el rol de una cuenta., campo: rol, codigo: ROL_INMUTABLE}}
+          rol_sin_sede: {value: {error: Solo las cuentas de personal tienen sede., campo: sede_id, codigo: ROL_SIN_SEDE}}
+          sede_inexistente: {value: {error: La sede elegida no existe., campo: sede_id, codigo: SEDE_INEXISTENTE}}
+          sede_obligatoria: {value: {error: "Las cuentas de Administrador de Sede, de Cocina y de Mozo requieren una sede asignada.", campo: sede_id}}
+          json_mal_formado: {value: {error: "The browser (or proxy) sent a request that this server could not understand."}}
+  "401":
+    $ref: '#/components/responses/NoAutenticado'
+  "403":
+    $ref: '#/components/responses/SoloSuperAdmin'
+  "404":
+    $ref: '#/components/responses/UsuarioNoEncontrado'
+  "409":
+    description: Correo ya registrado, sede inactiva, trabajo en curso, sede sin administrador o dato rechazado por la base.
+    content:
+      application/json:
+        schema: {$ref: '#/components/schemas/ErrorNegocio'}
+        examples:
+          correo: {value: {error: El correo electrónico ya está registrado., campo: email}}
+          sede_inactiva: {value: {error: Solo se puede mover una cuenta a una sede activa., campo: sede_id, codigo: SEDE_INACTIVA}}
+          trabajo: {value: {error: "El mozo tiene 1 cuenta de mesa abierta en su sede actual. Ciérrelas o transfiéralas antes de cambiarlo de sede.", campo: sede_id, codigo: TRABAJO_EN_CURSO, detalle: {cuentas_abiertas: 1}}}
+          sin_admin: {value: {error: "Esta es la única cuenta de Administrador de sede activa de su sede. Si continúas, la sede quedará sin administrador.", codigo: SEDE_SIN_ADMIN, detalle: {requiere_confirmacion: true, sede_id: 2}}}
+          cocina: {value: {error: "Ya existe una cuenta de Cocina activa en esta sede. Desactívela antes de asignar otra.", campo: sede_id}}
+          duplicado: {value: {error: "No se pudo guardar el usuario: dato duplicado."}}
+  "415":
+    $ref: '#/components/responses/CuerpoNoJson'

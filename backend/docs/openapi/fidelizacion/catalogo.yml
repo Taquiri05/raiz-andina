@@ -1,0 +1,39 @@
+tags:
+- Fidelización
+summary: Catálogo de cupones canjeables
+description: Requiere el rol CLIENTE. Cupones activos con la razón por la que aún no se pueden canjear.
+security:
+- BearerAuth: []
+responses:
+  '200':
+    description: Catálogo.
+    content:
+      application/json:
+        schema:
+          type: array
+          items:
+            allOf:
+            - $ref: '#/components/schemas/ItemCatalogoCupon'
+            - type: object
+              properties:
+                canjeable:
+                  type: boolean
+                motivo:
+                  type: string
+                  nullable: true
+        example:
+        - id: 2
+          nombre: S/ 10 de descuento
+          puntos_requeridos: 100
+          tipo_descuento: MONTO
+          valor: 10.0
+          monto_minimo_pedido: 30.0
+          vigencia_dias: 30
+          nivel_minimo: BRONCE
+          activo: true
+          canjeable: true
+          motivo: null
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'

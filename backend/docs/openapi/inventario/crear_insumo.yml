@@ -1,0 +1,123 @@
+tags:
+- Inventario
+summary: Crear un insumo
+description: Requiere el rol ADMIN_SEDE o SUPER_ADMIN. Con stock inicial mayor que cero registra además una ENTRADA
+  (solo entonces se usa costo_unitario).
+security:
+- BearerAuth: []
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        properties:
+          nombre:
+            type: string
+            minLength: 2
+            maxLength: 80
+          unidad:
+            type: string
+            enum:
+            - KG
+            - G
+            - L
+            - ML
+            - UNIDAD
+          stock_actual:
+            type: number
+            minimum: 0
+          stock_minimo:
+            type: number
+            minimum: 0
+          categoria:
+            type: string
+            enum:
+            - Carnes y aves
+            - Pescados y mariscos
+            - Verduras y tubérculos
+            - Granos y cereales
+            - Lácteos y huevos
+            - Frutas
+            - Bebidas
+            - Aceites, condimentos y otros
+            - null
+            nullable: true
+          costo_unitario:
+            type: number
+            minimum: 0
+            nullable: true
+          sede_id:
+            type: integer
+            nullable: true
+            description: Obligatoria para SUPER_ADMIN; ignorada para ADMIN_SEDE.
+        required:
+        - nombre
+        - unidad
+        - stock_actual
+        - stock_minimo
+      example:
+        nombre: Arroz ficticio
+        unidad: KG
+        stock_actual: 25.0
+        stock_minimo: 5.0
+        categoria: Carnes y aves
+        costo_unitario: 3.5
+        sede_id: 1
+responses:
+  '201':
+    description: Insumo creado.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/Insumo'
+        example:
+          id: 4
+          sede_id: 1
+          nombre: Arroz ficticio
+          unidad: KG
+          stock_actual: 25.0
+          stock_minimo: 5.0
+          activo: true
+          categoria: Carnes y aves
+          bajo_minimo: false
+          created_at: '2026-11-02T09:00:00'
+          updated_at: '2026-11-02T09:00:00'
+  '400':
+    description: Datos inválidos o falta la sede, o JSON mal formado.
+    content:
+      application/json:
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/ErrorValidacion'
+          - $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          validacion:
+            value:
+              error: Datos inválidos
+              detalles:
+                unidad:
+                - Missing data for required field.
+          sin_sede:
+            value:
+              error: Debe seleccionar una sede para registrar el insumo.
+          json_mal_formado:
+            value:
+              error: The browser (or proxy) sent a request that this server could not understand.
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '409':
+    description: Nombre repetido en la sede.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          duplicado:
+            value:
+              error: Ya existe un insumo con ese nombre en esta sede.
+              campo: nombre
+  '415':
+    $ref: '#/components/responses/CuerpoNoJson'

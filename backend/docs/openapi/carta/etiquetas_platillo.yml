@@ -1,0 +1,82 @@
+tags:
+- Carta
+summary: Asignar etiquetas a un platillo
+description: Requiere el rol SUPER_ADMIN o ADMIN_SEDE. Reemplaza el conjunto de etiquetas; una lista vacía las quita.
+  MAS_VENDIDO es calculada y no se acepta. Un cuerpo que no sea un objeto JSON se trata como sin etiquetas (422).
+security:
+- BearerAuth: []
+parameters:
+- name: platillo_id
+  in: path
+  required: true
+  schema:
+    type: integer
+    minimum: 0
+  example: 12
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        properties:
+          etiquetas:
+            type: array
+            items:
+              type: string
+              enum:
+              - NUEVO
+              - PICANTE
+        required:
+        - etiquetas
+      example:
+        etiquetas:
+        - NUEVO
+responses:
+  '200':
+    description: Etiquetas guardadas.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            id:
+              type: integer
+            etiquetas:
+              type: array
+              items:
+                type: string
+        example:
+          id: 7
+          etiquetas:
+          - NUEVO
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '404':
+    description: No existe o es de otra sede.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          platillo:
+            value:
+              error: Platillo no encontrado.
+              codigo: PLATILLO_NO_ENCONTRADO
+  '422':
+    description: Etiqueta no permitida o calculada.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          no_permitida:
+            value:
+              error: «etiquetas» debe ser una lista.
+              codigo: ETIQUETA_NO_PERMITIDA
+          calculada:
+            value:
+              error: «Más vendido» se calcula automáticamente y no se puede asignar manualmente.
+              codigo: ETIQUETA_CALCULADA

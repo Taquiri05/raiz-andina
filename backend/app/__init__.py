@@ -145,7 +145,12 @@ def create_app(config_name: str = "development") -> Flask:
     # Documentación OpenAPI (/apidocs y /apispec.json); se apaga con SWAGGER_ENABLED=0.
     _configurar_swagger(app)
 
+    from flasgger import swag_from
+
+    from app.core.presentation.openapi import ruta_openapi
+
     @app.route("/api/health")
+    @swag_from(ruta_openapi("sistema/health.yml"))
     def health():
         """Endpoint de salud para verificar que la API está activa."""
         cuerpo = {"status": "ok", "message": "API Raíz Andina"}

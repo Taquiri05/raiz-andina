@@ -17,11 +17,7 @@ responses:
             access_token: {type: string}
         example: {access_token: eyJhbGciOiJIUzI1NiIs...}
   "401":
-    description: Token ausente, inválido, expirado o revocado (también si se envía un access_token en lugar del refresh_token).
-    content:
-      application/json:
-        schema: {$ref: '#/components/schemas/Error'}
-        example: {error: "Token expirado. Inicie sesión nuevamente."}
+    $ref: '#/components/responses/NoAutenticado'
   "403":
     description: Cuenta desactivada.
     content:

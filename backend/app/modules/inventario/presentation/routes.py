@@ -12,6 +12,8 @@ from app.modules.inventario.presentation.schemas import AjusteSchema, DesdeCarta
 from app.utils.decorators import alcance_sede_actual, rol_requerido
 
 from app.utils.exceptions import ServiceError
+from flasgger import swag_from
+from app.core.presentation.openapi import ruta_openapi
 
 bp = Blueprint("inventario", __name__)
 
@@ -37,6 +39,7 @@ def _sede_para_escritura(datos: dict) -> int | None:
 
 @bp.route("/api/inventario/insumos", methods=["GET"])
 @rol_requerido("ADMIN_SEDE", "SUPER_ADMIN")
+@swag_from(ruta_openapi("inventario/listar_insumos.yml"))
 def listar_insumos():
     sede_id = alcance_sede_actual() or request.args.get("sede_id", type=int)
     return jsonify(crear_servicio_inventario().listar_insumos(sede_id)), 200
@@ -44,6 +47,7 @@ def listar_insumos():
 
 @bp.route("/api/inventario/insumos", methods=["POST"])
 @rol_requerido("ADMIN_SEDE", "SUPER_ADMIN")
+@swag_from(ruta_openapi("inventario/crear_insumo.yml"))
 def crear_insumo():
     datos, error = _datos(InsumoCreateSchema())
     if error:
@@ -59,6 +63,7 @@ def crear_insumo():
 
 @bp.route("/api/inventario/insumos/<int:insumo_id>", methods=["PUT"])
 @rol_requerido("ADMIN_SEDE", "SUPER_ADMIN")
+@swag_from(ruta_openapi("inventario/actualizar_insumo.yml"))
 def actualizar_insumo(insumo_id: int):
     datos, error = _datos(InsumoUpdateSchema(), partial=True)
     if error:
@@ -71,6 +76,7 @@ def actualizar_insumo(insumo_id: int):
 
 @bp.route("/api/inventario/insumos/<int:insumo_id>/reactivar", methods=["POST"])
 @rol_requerido("ADMIN_SEDE")
+@swag_from(ruta_openapi("inventario/reactivar_insumo.yml"))
 def reactivar_insumo(insumo_id: int):
     """Reactiva un insumo desactivado; solo el administrador de la sede dueña del insumo."""
     try:
@@ -81,6 +87,7 @@ def reactivar_insumo(insumo_id: int):
 
 @bp.route("/api/inventario/insumos/<int:insumo_id>/reposiciones", methods=["POST"])
 @rol_requerido("ADMIN_SEDE", "SUPER_ADMIN")
+@swag_from(ruta_openapi("inventario/reponer_insumo.yml"))
 def reponer_insumo(insumo_id: int):
     datos, error = _datos(ReposicionSchema())
     if error:
@@ -93,6 +100,7 @@ def reponer_insumo(insumo_id: int):
 
 @bp.route("/api/inventario/insumos/<int:insumo_id>/ajustes", methods=["POST"])
 @rol_requerido("ADMIN_SEDE", "SUPER_ADMIN")
+@swag_from(ruta_openapi("inventario/ajustar_insumo.yml"))
 def ajustar_insumo(insumo_id: int):
     datos, error = _datos(AjusteSchema())
     if error:
@@ -123,6 +131,7 @@ def _filtros_movimientos():
 
 @bp.route("/api/inventario/movimientos", methods=["GET"])
 @rol_requerido("ADMIN_SEDE", "SUPER_ADMIN")
+@swag_from(ruta_openapi("inventario/listar_movimientos.yml"))
 def listar_movimientos():
     filtros, error = _filtros_movimientos()
     if error:
@@ -132,6 +141,7 @@ def listar_movimientos():
 
 @bp.route("/api/inventario/movimientos/resumen", methods=["GET"])
 @rol_requerido("ADMIN_SEDE", "SUPER_ADMIN")
+@swag_from(ruta_openapi("inventario/resumen_movimientos.yml"))
 def resumen_movimientos():
     """Cantidad de movimientos por tipo del periodo filtrado y, si hay costos, el valor consumido."""
     filtros, error = _filtros_movimientos()
@@ -142,6 +152,7 @@ def resumen_movimientos():
 
 @bp.route("/api/inventario/kardex/excel", methods=["GET"])
 @rol_requerido("ADMIN_SEDE")
+@swag_from(ruta_openapi("inventario/kardex_excel.yml"))
 def exportar_kardex_excel():
     """Kardex del periodo en .xlsx (4 hojas). Solo el administrador de sede y solo su sede; máximo 366 días."""
     tipo = request.args.get("tipo")
@@ -166,6 +177,7 @@ def exportar_kardex_excel():
 
 @bp.route("/api/inventario/productos/<int:producto_id>/receta", methods=["GET"])
 @rol_requerido("ADMIN_SEDE", "SUPER_ADMIN")
+@swag_from(ruta_openapi("inventario/obtener_receta.yml"))
 def obtener_receta(producto_id: int):
     try:
         return jsonify(crear_servicio_inventario().obtener_receta(producto_id, alcance_sede_actual())), 200
@@ -175,6 +187,7 @@ def obtener_receta(producto_id: int):
 
 @bp.route("/api/inventario/productos/<int:producto_id>/receta", methods=["PUT"])
 @rol_requerido("ADMIN_SEDE", "SUPER_ADMIN")
+@swag_from(ruta_openapi("inventario/reemplazar_receta.yml"))
 def reemplazar_receta(producto_id: int):
     datos, error = _datos(RecetaSchema())
     if error:
@@ -187,6 +200,7 @@ def reemplazar_receta(producto_id: int):
 
 @bp.route("/api/inventario/desde-carta/productos", methods=["GET"])
 @rol_requerido("ADMIN_SEDE", "SUPER_ADMIN")
+@swag_from(ruta_openapi("inventario/desde_carta_productos.yml"))
 def productos_desde_carta():
     """Productos de una categoría con su estado de control de stock (vista previa de «Agregar desde la carta»)."""
     sede_id = alcance_sede_actual() or request.args.get("sede_id", type=int)
@@ -201,6 +215,7 @@ def productos_desde_carta():
 
 @bp.route("/api/inventario/desde-carta", methods=["POST"])
 @rol_requerido("ADMIN_SEDE", "SUPER_ADMIN")
+@swag_from(ruta_openapi("inventario/crear_desde_carta.yml"))
 def crear_desde_carta():
     """Crea (o reutiliza) un insumo por producto elegido y su receta de 1 unidad, todo o nada."""
     datos, error = _datos(DesdeCartaSchema())
@@ -218,6 +233,7 @@ def crear_desde_carta():
 
 @bp.route("/api/inventario/catalogo", methods=["GET"])
 @rol_requerido("ADMIN_SEDE", "SUPER_ADMIN")
+@swag_from(ruta_openapi("inventario/catalogo.yml"))
 def catalogo_insumos():
     """Catálogo base de insumos comunes por categoría (constante del código; no hay tabla)."""
     return jsonify(catalogo_como_dict()), 200
@@ -225,6 +241,7 @@ def catalogo_insumos():
 
 @bp.route("/api/inventario/insumos/lote", methods=["POST"])
 @rol_requerido("ADMIN_SEDE", "SUPER_ADMIN")
+@swag_from(ruta_openapi("inventario/crear_lote.yml"))
 def crear_insumos_lote():
     """Crea varios insumos a la vez, todo o nada, con nombre único por sede sin tildes ni mayúsculas."""
     datos, error = _datos(InsumosLoteSchema())

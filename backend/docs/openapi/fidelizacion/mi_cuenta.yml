@@ -1,0 +1,77 @@
+tags:
+- Fidelización
+summary: Mi cuenta de puntos
+description: Requiere el rol CLIENTE. Saldo, nivel y avance al siguiente nivel.
+security:
+- BearerAuth: []
+responses:
+  '200':
+    description: Cuenta.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            saldo_puntos:
+              type: integer
+            puntos_12_meses:
+              type: integer
+            nivel:
+              type: string
+              enum:
+              - BRONCE
+              - PLATA
+              - ORO
+            nivel_etiqueta:
+              type: string
+            multiplicador:
+              type: number
+            nivel_actualizado_at:
+              type: string
+              format: date-time
+              nullable: true
+            siguiente_nivel:
+              type: string
+              enum:
+              - BRONCE
+              - PLATA
+              - ORO
+              nullable: true
+            puntos_faltantes:
+              type: integer
+            umbral_siguiente:
+              type: integer
+              nullable: true
+            niveles:
+              type: array
+              items:
+                type: object
+                properties:
+                  nivel:
+                    type: string
+                    enum:
+                    - BRONCE
+                    - PLATA
+                    - ORO
+                  desde:
+                    type: integer
+                  multiplicador:
+                    type: number
+        example:
+          saldo_puntos: 120
+          puntos_12_meses: 320
+          nivel: BRONCE
+          nivel_etiqueta: Bronce
+          multiplicador: 1.0
+          nivel_actualizado_at: '2026-11-01T03:00:00'
+          siguiente_nivel: BRONCE
+          puntos_faltantes: 180
+          umbral_siguiente: 500
+          niveles:
+          - nivel: BRONCE
+            desde: 0
+            multiplicador: 1.0
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'

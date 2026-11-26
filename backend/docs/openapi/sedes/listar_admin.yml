@@ -1,0 +1,32 @@
+tags:
+- Sedes
+summary: Listar todas las sedes
+description: Requiere el rol SUPER_ADMIN. Incluye las desactivadas.
+security:
+- BearerAuth: []
+responses:
+  '200':
+    description: Sedes.
+    content:
+      application/json:
+        schema:
+          type: array
+          items:
+            $ref: '#/components/schemas/Sede'
+        example:
+        - id: 1
+          nombre: Sede Ficticia
+          direccion: Jr. Ficticio 123
+          telefono: '066312345'
+          hora_apertura: '11:00'
+          hora_cierre: '22:00'
+          activa: true
+          portadas:
+          - id: 2
+            url: https://ejemplo.invalid/portada.jpg
+            orden: 1
+          portada_url: https://ejemplo.invalid/portada.jpg
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'

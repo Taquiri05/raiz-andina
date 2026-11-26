@@ -1,0 +1,79 @@
+tags:
+- Administración
+summary: Historial de reservas
+description: Requiere el rol SUPER_ADMIN o ADMIN_SEDE. ADMIN_SEDE ve su sede; SUPER_ADMIN todas.
+security:
+- BearerAuth: []
+parameters:
+- name: fecha
+  in: query
+  required: false
+  schema:
+    type: string
+    format: date
+  example: '2026-11-26'
+- name: estado
+  in: query
+  required: false
+  schema:
+    type: string
+  example: completada
+responses:
+  '200':
+    description: Reservas.
+    content:
+      application/json:
+        schema:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+              cliente_nombre:
+                type: string
+              fecha:
+                type: string
+                format: date
+              hora:
+                type: string
+              estado:
+                type: string
+              codigo_confirmacion:
+                type: string
+              num_personas:
+                type: integer
+              mesa_id:
+                type: integer
+              mesa:
+                type: object
+                properties:
+                  numero:
+                    type: integer
+                nullable: true
+        example:
+        - id: 21
+          cliente_nombre: Ana Quispe
+          fecha: '2026-11-26'
+          hora: '13:00:00'
+          estado: completada
+          codigo_confirmacion: RES-7K3M
+          num_personas: 4
+          mesa_id: 5
+          mesa:
+            numero: 5
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '422':
+    description: Fecha mal formada.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          fecha:
+            value:
+              error: La fecha debe tener el formato AAAA-MM-DD.
+              codigo: FECHA_INVALIDA

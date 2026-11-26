@@ -1,0 +1,105 @@
+tags:
+- Para llevar
+summary: Cambiar el estado (flujo heredado)
+description: 'Requiere el rol SUPER_ADMIN o ADMIN_SEDE. Cambia solo el estado: al cancelar no reembolsa el pago
+  ni devuelve stock.'
+security:
+- BearerAuth: []
+parameters:
+- name: pedido_id
+  in: path
+  required: true
+  schema:
+    type: integer
+    minimum: 0
+  example: 12
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        properties:
+          estado:
+            type: string
+            enum:
+            - RECIBIDO
+            - EN_PREPARACION
+            - LISTO
+            - ENTREGADO
+            - CANCELADO
+        required:
+        - estado
+      example:
+        estado: RECIBIDO
+responses:
+  '200':
+    description: Estado cambiado.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            id:
+              type: integer
+            estado:
+              type: string
+              enum:
+              - RECIBIDO
+              - EN_PREPARACION
+              - LISTO
+              - ENTREGADO
+              - CANCELADO
+        example:
+          id: 45
+          estado: RECIBIDO
+  '400':
+    description: Datos inválidos, o JSON mal formado.
+    content:
+      application/json:
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/ErrorValidacion'
+          - $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          validacion:
+            value:
+              error: Datos inválidos
+              detalles:
+                estado:
+                - Missing data for required field.
+          json_mal_formado:
+            value:
+              error: The browser (or proxy) sent a request that this server could not understand.
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '404':
+    description: No existe o es de otra sede.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          pedido:
+            value:
+              error: Pedido no encontrado.
+          otra_sede:
+            value:
+              error: Recurso no encontrado.
+  '415':
+    $ref: '#/components/responses/CuerpoNoJson'
+  '422':
+    description: Transición no permitida.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          cancelar:
+            value:
+              error: Solo se puede cancelar un pedido en estado 'RECIBIDO'.
+          transicion:
+            value:
+              error: 'Transición de estado inválida: ENTREGADO → LISTO.'

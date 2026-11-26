@@ -1,0 +1,76 @@
+tags:
+- Carta
+summary: Elegir el recomendado de hoy
+description: Requiere el rol SUPER_ADMIN o ADMIN_SEDE. Fecha de hoy en Lima; si ya había uno lo reemplaza. ADMIN_SEDE
+  usa su sede; SUPER_ADMIN debe enviar sede_id como entero (otro tipo se ignora). Un cuerpo que no sea un objeto
+  JSON se trata como vacío.
+security:
+- BearerAuth: []
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        properties:
+          producto_id:
+            type: integer
+          sede_id:
+            type: integer
+        required:
+        - producto_id
+      example:
+        producto_id: 7
+        sede_id: 1
+responses:
+  '200':
+    description: Recomendado guardado.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            sede_id:
+              type: integer
+            fecha:
+              type: string
+              format: date
+            producto_id:
+              type: integer
+            reemplazo:
+              type: boolean
+        example:
+          sede_id: 1
+          fecha: '2026-11-26'
+          producto_id: 7
+          reemplazo: false
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '404':
+    description: El producto no existe en la sede.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          platillo:
+            value:
+              error: Platillo no encontrado.
+              codigo: PLATILLO_NO_ENCONTRADO
+  '422':
+    description: Falta la sede o el producto está inactivo.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          sede_requerida:
+            value:
+              error: Indica la sede (sede_id).
+              codigo: SEDE_REQUERIDA
+          inactivo:
+            value:
+              error: Solo se puede recomendar un producto activo.
+              codigo: PRODUCTO_INACTIVO

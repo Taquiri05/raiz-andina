@@ -1,0 +1,148 @@
+tags:
+- Pagos
+summary: Registrar una devolución manual
+description: Requiere el rol ADMIN_SEDE o SUPER_ADMIN. Anota que el dinero se devolvió fuera de la pasarela. motivo
+  es obligatorio.
+security:
+- BearerAuth: []
+parameters:
+- name: pago_id
+  in: path
+  required: true
+  schema:
+    type: integer
+    minimum: 0
+  example: 12
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        properties:
+          motivo:
+            type: string
+            minLength: 1
+            maxLength: 200
+        required:
+        - motivo
+      example:
+        motivo: Devolución en efectivo ficticia
+responses:
+  '200':
+    description: Registrada.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            pago:
+              type: object
+              properties:
+                id:
+                  type: integer
+                estado:
+                  type: string
+                monto:
+                  type: number
+                manual:
+                  type: boolean
+                reembolsado_at:
+                  type: string
+                  format: date-time
+            pedido:
+              type: object
+              properties:
+                id:
+                  type: integer
+                codigo:
+                  type: string
+                estado:
+                  type: string
+                  enum:
+                  - RECIBIDO
+                  - EN_PREPARACION
+                  - LISTO
+                  - ENTREGADO
+                  - CANCELADO
+                estado_pago:
+                  type: string
+            pedido_cancelado:
+              type: boolean
+        example:
+          pago:
+            id: 9
+            estado: REEMBOLSADO
+            monto: 62.0
+            manual: true
+            reembolsado_at: '2026-11-26T15:00:00'
+          pedido:
+            id: 45
+            codigo: RAIZ-7K3M9Q
+            estado: RECIBIDO
+            estado_pago: REEMBOLSADO
+          pedido_cancelado: false
+  '400':
+    description: Falta el motivo o no es válido.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          falta:
+            value:
+              error: Indica el motivo de la devolución manual.
+              codigo: MOTIVO_OBLIGATORIO
+          motivo:
+            value:
+              error: El motivo debe ser un texto de hasta 200 caracteres.
+              codigo: MOTIVO_INVALIDO
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '404':
+    description: No existe o es de otra sede.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          pago:
+            value:
+              error: Pago no encontrado.
+              codigo: PAGO_NO_ENCONTRADO
+  '409':
+    description: Estado no permitido.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          ya:
+            value:
+              error: Este pago ya fue reembolsado.
+              codigo: YA_REEMBOLSADO
+          estado:
+            value:
+              error: Solo se puede reembolsar un pago confirmado.
+              codigo: PAGO_NO_CONFIRMADO
+          pedido:
+            value:
+              error: La devolución manual solo aplica a un pago cobrado sobre un pedido cancelado.
+              codigo: PEDIDO_NO_CANCELADO
+  '422':
+    description: Debe usarse el reembolso automático o el pago no lo admite.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          automatico:
+            value:
+              error: Este pago se reembolsa automáticamente; usa Reembolsar.
+              codigo: REEMBOLSO_AUTOMATICO_DISPONIBLE
+          metodo:
+            value:
+              error: Este pago no admite reembolso automático. Debe gestionarse directamente con el cliente.
+              codigo: METODO_NO_REEMBOLSABLE

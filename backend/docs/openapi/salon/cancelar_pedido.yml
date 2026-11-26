@@ -1,0 +1,80 @@
+tags:
+- Atención en mesa
+summary: Cancelar un pedido de mesa
+description: Requiere el rol MOZO. Sin cuerpo. Solo en RECIBIDO; si ya se envió, devuelve el stock.
+security:
+- BearerAuth: []
+parameters:
+- name: pedido_id
+  in: path
+  required: true
+  schema:
+    type: integer
+    minimum: 0
+  example: 12
+responses:
+  '200':
+    description: Cancelado.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            id:
+              type: integer
+            estado:
+              type: string
+            total_cuenta:
+              type: number
+        example:
+          id: 45
+          estado: CANCELADO
+          total_cuenta: 0.0
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    description: 'Rol no permitido, o: La cuenta es de otro mozo.'
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          dueno:
+            value:
+              error: Solo el mozo que abrió la cuenta puede operarla.
+          rol_no_permitido:
+            value:
+              error: Acceso denegado
+  '404':
+    description: No existe, no es de mesa o es de otra sede.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          pedido:
+            value:
+              error: Pedido no encontrado.
+          otra_sede:
+            value:
+              error: Recurso no encontrado.
+  '409':
+    description: Cuenta cerrada.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          cerrada:
+            value:
+              error: La cuenta ya está cerrada.
+  '422':
+    description: Estado no permite cancelar.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          estado:
+            value:
+              error: Solo se puede cancelar un pedido en estado 'RECIBIDO'.

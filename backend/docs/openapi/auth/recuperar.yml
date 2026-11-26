@@ -1,0 +1,30 @@
+tags:
+  - Autenticación
+summary: Solicitar recuperación de contraseña
+description: >-
+  Si el correo pertenece a una cuenta activa, envía un enlace de un solo uso (vale 30 minutos por defecto). La respuesta es la misma exista o no la cuenta. Es público y está limitado por IP (por defecto 3 por minuto). Un cuerpo que no sea JSON se trata como vacío (400).
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        required: [email]
+        properties:
+          email: {type: string, format: email}
+      example: {email: ana@correo.pe}
+responses:
+  "200":
+    description: Solicitud recibida.
+    content:
+      application/json:
+        schema: {$ref: '#/components/schemas/Mensaje'}
+        example: {message: "Si el correo está registrado, te enviamos un enlace para restablecer tu contraseña."}
+  "400":
+    description: Correo ausente o mal formado.
+    content:
+      application/json:
+        schema: {$ref: '#/components/schemas/ErrorValidacion'}
+        example: {error: Datos inválidos, detalles: {email: ["Not a valid email address."]}}
+  "429":
+    $ref: '#/components/responses/DemasiadasSolicitudes'

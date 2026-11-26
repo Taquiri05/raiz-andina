@@ -1,0 +1,112 @@
+tags:
+- Reservas
+summary: Cambiar el estado de una reserva
+description: Requiere el rol SUPER_ADMIN o ADMIN_SEDE. El valor asistio aplica el mismo flujo que registrar la llegada.
+security:
+- BearerAuth: []
+parameters:
+- name: reserva_id
+  in: path
+  required: true
+  schema:
+    type: integer
+    minimum: 0
+  example: 12
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        properties:
+          estado:
+            type: string
+            enum:
+            - pendiente
+            - confirmada
+            - asistio
+            - completada
+            - cancelada
+        required:
+        - estado
+      example:
+        estado: pendiente
+responses:
+  '200':
+    description: Estado cambiado.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            id:
+              type: integer
+            estado:
+              type: string
+              enum:
+              - pendiente
+              - confirmada
+              - asistio
+              - completada
+              - cancelada
+        example:
+          id: 21
+          estado: pendiente
+  '400':
+    description: Datos inválidos, o JSON mal formado.
+    content:
+      application/json:
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/ErrorValidacion'
+          - $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          validacion:
+            value:
+              error: Datos inválidos
+              detalles:
+                estado:
+                - Missing data for required field.
+          json_mal_formado:
+            value:
+              error: The browser (or proxy) sent a request that this server could not understand.
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '404':
+    description: No existe o es de otra sede.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          no_encontrada:
+            value:
+              error: Reserva no encontrada.
+  '409':
+    description: La mesa está ocupada (al marcar asistio).
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          ocupada:
+            value:
+              error: La mesa de la reserva está ocupada; asigne otra mesa libre al cliente (RN-22).
+  '415':
+    $ref: '#/components/responses/CuerpoNoJson'
+  '422':
+    description: Transición no permitida.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          transicion:
+            value:
+              error: 'Transición de estado inválida: cancelada → asistio.'
+          dia:
+            value:
+              error: Solo se puede registrar la llegada el día de la reserva.
+              campo: fecha

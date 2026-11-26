@@ -1,79 +1,124 @@
 tags:
-  - Pedidos
+- Pedidos
 summary: Crear un pedido de delivery o recojo
-description: >-
-  Crea el pedido en estado RECIBIDO con pago PENDIENTE. El JWT es opcional: con sesión de cliente el pedido queda a su
-  nombre (y puede usar cupon_codigo); sin sesión se exigen los datos de invitado (invitado_nombre, invitado_telefono,
-  invitado_email) y la respuesta incluye token_seguimiento, que se entrega una sola vez y debe guardarse para consultar
-  o cancelar el pedido (cabecera X-Seguimiento-Token). Los precios y el total los calcula el servidor.
+description: 'Crea el pedido en estado RECIBIDO con pago PENDIENTE. El JWT es opcional: con sesión de cliente el
+  pedido queda a su nombre (y puede usar cupon_codigo); sin sesión se exigen los datos de invitado (invitado_nombre,
+  invitado_telefono, invitado_email) y la respuesta incluye token_seguimiento, que se entrega una sola vez y debe
+  guardarse para consultar o cancelar el pedido (cabecera X-Seguimiento-Token). Los precios y el total los calcula
+  el servidor.'
 security:
-  - {}
-  - BearerAuth: []
+- {}
+- BearerAuth: []
 requestBody:
   required: true
   content:
     application/json:
       schema:
         type: object
-        required: [sede_id, modalidad, items]
+        required:
+        - sede_id
+        - modalidad
+        - items
         properties:
-          sede_id: {type: integer}
-          modalidad: {type: string, enum: [DELIVERY, RECOJO]}
-          direccion_entrega: {type: string, maxLength: 250, nullable: true, description: Obligatoria si modalidad es DELIVERY.}
-          referencia: {type: string, maxLength: 200, nullable: true}
-          notas: {type: string, maxLength: 300, nullable: true}
-          cupon_codigo: {type: string, maxLength: 20, nullable: true, description: Solo con sesión de cliente.}
-          invitado_nombre: {type: string, minLength: 2, maxLength: 100, description: Obligatorio sin sesión.}
-          invitado_telefono: {type: string, description: Celular peruano de 9 dígitos que empieza con 9. Obligatorio sin sesión.}
-          invitado_email: {type: string, format: email, description: Obligatorio sin sesión.}
+          sede_id:
+            type: integer
+          modalidad:
+            type: string
+            enum:
+            - DELIVERY
+            - RECOJO
+          direccion_entrega:
+            type: string
+            maxLength: 250
+            nullable: true
+            description: Obligatoria si modalidad es DELIVERY.
+          referencia:
+            type: string
+            maxLength: 200
+            nullable: true
+          notas:
+            type: string
+            maxLength: 300
+            nullable: true
+          cupon_codigo:
+            type: string
+            maxLength: 20
+            nullable: true
+            description: Solo con sesión de cliente.
+          invitado_nombre:
+            type: string
+            minLength: 2
+            maxLength: 100
+            description: Obligatorio sin sesión.
+          invitado_telefono:
+            type: string
+            description: Celular peruano de 9 dígitos que empieza con 9. Obligatorio sin sesión.
+          invitado_email:
+            type: string
+            format: email
+            description: Obligatorio sin sesión.
           items:
             type: array
             minItems: 1
             items:
               type: object
-              required: [producto_id, cantidad]
+              required:
+              - producto_id
+              - cantidad
               properties:
-                producto_id: {type: integer}
-                cantidad: {type: integer, minimum: 1, maximum: 99}
-                nota: {type: string, maxLength: 150, nullable: true}
+                producto_id:
+                  type: integer
+                cantidad:
+                  type: integer
+                  minimum: 1
+                  maximum: 99
+                nota:
+                  type: string
+                  maxLength: 150
+                  nullable: true
       examples:
         cliente_delivery:
           summary: Cliente con sesión, delivery
           value:
             sede_id: 1
             modalidad: DELIVERY
-            direccion_entrega: "Jr. Lima 450, Ayacucho"
+            direccion_entrega: Jr. Lima 450, Ayacucho
             referencia: Frente al parque
             items:
-              - {producto_id: 7, cantidad: 2, nota: Sin ají}
+            - producto_id: 7
+              cantidad: 2
+              nota: Sin ají
         invitado_recojo:
           summary: Invitado, recojo en local
           value:
             sede_id: 1
             modalidad: RECOJO
             invitado_nombre: Luis Huamán
-            invitado_telefono: "987654321"
+            invitado_telefono: '987654321'
             invitado_email: luis@correo.pe
             items:
-              - {producto_id: 7, cantidad: 1}
+            - producto_id: 7
+              cantidad: 1
 responses:
-  "201":
+  '201':
     description: Pedido creado. Para invitados incluye token_seguimiento.
     content:
       application/json:
         schema:
           allOf:
-            - $ref: '#/components/schemas/Pedido'
-            - type: object
-              properties:
-                token_seguimiento: {type: string, description: Solo para invitados; se entrega una sola vez.}
+          - $ref: '#/components/schemas/Pedido'
+          - type: object
+            properties:
+              token_seguimiento:
+                type: string
+                description: Solo para invitados; se entrega una sola vez.
         example:
           id: 45
           codigo: RAIZ-7K3M9Q
           sede_id: 1
           usuario_id: null
           invitado_nombre: Luis Huamán
-          invitado_telefono: "987654321"
+          invitado_telefono: '987654321'
           invitado_email: luis@correo.pe
           modalidad: RECOJO
           direccion_entrega: null
@@ -86,43 +131,85 @@ responses:
           costo_delivery: 0.0
           total: 28.5
           tiempo_estimado_min: 25
-          estado_cambiado_at: "2026-01-15T12:30:00"
+          estado_cambiado_at: '2026-01-15T12:30:00'
           entregado_at: null
           cancelado_motivo: null
-          created_at: "2026-01-15T12:30:00"
+          created_at: '2026-01-15T12:30:00'
           items:
-            - {id: 31, producto_id: 7, nombre_producto: Lomo saltado, cantidad: 1, precio_unitario: 28.5, subtotal: 28.5, nota: null}
+          - id: 31
+            producto_id: 7
+            nombre_producto: Lomo saltado
+            cantidad: 1
+            precio_unitario: 28.5
+            subtotal: 28.5
+            nota: null
           token_seguimiento: Zk3m...
-  "400":
+  '400':
     description: Datos inválidos (modalidad, ítems, dirección de delivery o datos de invitado).
     content:
       application/json:
-        schema: {$ref: '#/components/schemas/ErrorValidacion'}
-        example: {error: Datos inválidos, detalles: {direccion_entrega: ["direccion_entrega es obligatoria para pedidos DELIVERY."]}}
-  "401":
-    description: Se envió un token inválido o expirado.
-    content:
-      application/json:
-        schema: {$ref: '#/components/schemas/Error'}
-        example: {error: "Token expirado. Inicie sesión nuevamente."}
-  "403":
+        schema:
+          $ref: '#/components/schemas/ErrorValidacion'
+        example:
+          error: Datos inválidos
+          detalles:
+            direccion_entrega:
+            - direccion_entrega es obligatoria para pedidos DELIVERY.
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
     description: Se usó cupon_codigo sin iniciar sesión.
     content:
       application/json:
-        schema: {$ref: '#/components/schemas/Error'}
-        example: {error: Inicia sesión para usar un cupón., campo: cupon_codigo}
-  "409":
-    description: La sede está desactivada y no recibe pedidos.
-    content:
-      application/json:
-        schema: {$ref: '#/components/schemas/Error'}
-        example: {error: Esta sede no está recibiendo pedidos por el momento., codigo: SEDE_INACTIVA}
-  "422":
-    description: Uno o más productos no existen, no son de la sede o no están disponibles.
-    content:
-      application/json:
-        schema: {$ref: '#/components/schemas/ErrorProductos'}
+        schema:
+          $ref: '#/components/schemas/Error'
         example:
-          error: Uno o más productos no están disponibles para confirmar el pedido.
-          detalles:
-            - {producto_id: 9, motivo: "'Ají de gallina' no está disponible."}
+          error: Inicia sesión para usar un cupón.
+          campo: cupon_codigo
+  '404':
+    description: El cupón no existe o es de otro cliente.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          cupon:
+            value:
+              error: Cupón no encontrado.
+              campo: cupon_codigo
+  '409':
+    description: Sede desactivada, o cupón usado o vencido.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          sede:
+            value:
+              error: Esa sede ya no está disponible.
+              codigo: SEDE_INACTIVA
+          cupon:
+            value:
+              error: Ese cupón ya fue usado.
+              campo: cupon_codigo
+  '415':
+    $ref: '#/components/responses/CuerpoNoJson'
+  '422':
+    description: Productos no disponibles, o pedido por debajo del mínimo del cupón.
+    content:
+      application/json:
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/ErrorProductos'
+          - $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          productos:
+            value:
+              error: Uno o más productos no están disponibles para confirmar el pedido.
+              detalles:
+              - producto_id: 9
+                motivo: '''Ají de gallina'' no está disponible.'
+          cupon:
+            value:
+              error: Este cupón requiere un pedido de al menos S/ 30.00.
+              campo: cupon_codigo

@@ -1,0 +1,60 @@
+tags:
+- Inventario
+summary: Reactivar un insumo
+description: Requiere el rol ADMIN_SEDE. Sin cuerpo. Si ya está activo lo devuelve igual. A diferencia del resto
+  del módulo, un insumo de otra sede responde 403.
+security:
+- BearerAuth: []
+parameters:
+- name: insumo_id
+  in: path
+  required: true
+  schema:
+    type: integer
+    minimum: 0
+  example: 12
+responses:
+  '200':
+    description: Insumo activo.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/InsumoConHistorial'
+        example:
+          id: 4
+          sede_id: 1
+          nombre: Arroz ficticio
+          unidad: KG
+          stock_actual: 25.0
+          stock_minimo: 5.0
+          activo: true
+          categoria: Carnes y aves
+          bajo_minimo: false
+          created_at: '2026-11-02T09:00:00'
+          updated_at: '2026-11-02T09:00:00'
+          tiene_movimientos: true
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    description: 'Rol no permitido, o: El insumo es de otra sede.'
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          otra_sede:
+            value:
+              error: No tienes permiso para reactivar insumos de otra sede.
+          rol_no_permitido:
+            value:
+              error: Acceso denegado
+  '404':
+    description: No existe.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          insumo:
+            value:
+              error: Insumo no encontrado.

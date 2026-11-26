@@ -1,0 +1,81 @@
+tags:
+- Sedes
+summary: Activar o desactivar una sede
+description: Requiere el rol SUPER_ADMIN. Devuelve la sede resultante.
+security:
+- BearerAuth: []
+parameters:
+- name: sede_id
+  in: path
+  required: true
+  schema:
+    type: integer
+    minimum: 0
+  example: 12
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        properties:
+          activa:
+            type: boolean
+        required:
+        - activa
+      example:
+        activa: false
+responses:
+  '200':
+    description: Estado cambiado.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/Sede'
+        example:
+          id: 1
+          nombre: Sede Ficticia
+          direccion: Jr. Ficticio 123
+          telefono: '066312345'
+          hora_apertura: '11:00'
+          hora_cierre: '22:00'
+          activa: true
+          portadas:
+          - id: 2
+            url: https://ejemplo.invalid/portada.jpg
+            orden: 1
+          portada_url: https://ejemplo.invalid/portada.jpg
+  '400':
+    description: Datos inválidos, o JSON mal formado.
+    content:
+      application/json:
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/ErrorValidacion'
+          - $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          validacion:
+            value:
+              error: Datos inválidos
+              detalles:
+                activa:
+                - Missing data for required field.
+          json_mal_formado:
+            value:
+              error: The browser (or proxy) sent a request that this server could not understand.
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '404':
+    description: No existe.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          sede:
+            value:
+              error: Sede no encontrada.
+  '415':
+    $ref: '#/components/responses/CuerpoNoJson'

@@ -1,0 +1,50 @@
+tags:
+- Fidelización
+summary: Mis cupones
+description: Requiere el rol CLIENTE. Un cupón vencido se muestra como VENCIDO.
+security:
+- BearerAuth: []
+parameters:
+- name: estado
+  in: query
+  required: false
+  schema:
+    type: string
+    enum:
+    - DISPONIBLE
+    - USADO
+    - VENCIDO
+  example: DISPONIBLE
+responses:
+  '200':
+    description: Cupones.
+    content:
+      application/json:
+        schema:
+          type: array
+          items:
+            $ref: '#/components/schemas/Cupon'
+        example:
+        - id: 11
+          codigo: CPFICTICIO
+          estado: DISPONIBLE
+          vence_at: '2026-12-26T09:00:00'
+          nombre: S/ 10 de descuento
+          tipo_descuento: MONTO
+          valor: 10.0
+          monto_minimo_pedido: 30.0
+  '400':
+    description: Estado inválido.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          estado:
+            value:
+              error: Estado de cupón inválido.
+              campo: estado
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'

@@ -1,0 +1,61 @@
+tags:
+  - Usuarios
+summary: Mover una cuenta a otra sede
+description: >-
+  Requiere el rol SUPER_ADMIN. Solo para cuentas de personal (ADMIN_SEDE, COCINA, MOZO) y hacia una sede activa. Cierra las sesiones de la cuenta.
+security:
+  - BearerAuth: []
+parameters:
+  - name: usuario_id
+    in: path
+    required: true
+    description: Identificador de la cuenta.
+    schema: {type: integer, minimum: 0}
+    example: 12
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        required: [sede_id]
+        properties:
+          sede_id: {type: integer, description: "Entero estricto: no se aceptan textos."}
+          confirmar_sin_admin: {type: boolean, default: false}
+      example: {sede_id: 3, confirmar_sin_admin: false}
+responses:
+  "200":
+    description: Cuenta movida.
+    content:
+      application/json:
+        schema: {allOf: [{$ref: '#/components/schemas/Usuario'}, {type: object, properties: {sesiones_cerradas: {type: boolean}}}]}
+        example: {id: 15, nombre: Luis Rojas, email: luis@correo.pe, telefono: "912345678", rol: COCINA, sede_id: 3, activo: true, sesiones_cerradas: true}
+  "400":
+    description: Datos inválidos, cuenta sin sede, misma sede, sede inexistente o JSON mal formado.
+    content:
+      application/json:
+        schema: {anyOf: [{$ref: '#/components/schemas/ErrorValidacion'}, {$ref: '#/components/schemas/ErrorNegocio'}]}
+        examples:
+          validacion: {value: {error: Datos inválidos, detalles: {sede_id: ["Invalid input type."]}}}
+          rol_sin_sede: {value: {error: Solo las cuentas de personal tienen sede., campo: sede_id, codigo: ROL_SIN_SEDE}}
+          misma_sede: {value: {error: La cuenta ya pertenece a esa sede., campo: sede_id, codigo: MISMA_SEDE}}
+          sede_inexistente: {value: {error: La sede elegida no existe., campo: sede_id, codigo: SEDE_INEXISTENTE}}
+          json_mal_formado: {value: {error: "The browser (or proxy) sent a request that this server could not understand."}}
+  "401":
+    $ref: '#/components/responses/NoAutenticado'
+  "403":
+    $ref: '#/components/responses/SoloSuperAdmin'
+  "404":
+    $ref: '#/components/responses/UsuarioNoEncontrado'
+  "409":
+    description: Sede inactiva, trabajo en curso, sede sin administrador o segunda Cocina activa.
+    content:
+      application/json:
+        schema: {$ref: '#/components/schemas/ErrorNegocio'}
+        examples:
+          sede_inactiva: {value: {error: Solo se puede mover una cuenta a una sede activa., campo: sede_id, codigo: SEDE_INACTIVA}}
+          trabajo: {value: {error: "El mozo tiene 1 cuenta de mesa abierta en su sede actual. Ciérrelas o transfiéralas antes de cambiarlo de sede.", campo: sede_id, codigo: TRABAJO_EN_CURSO, detalle: {cuentas_abiertas: 1}}}
+          sin_admin: {value: {error: "Esta es la única cuenta de Administrador de sede activa de su sede. Si continúas, la sede quedará sin administrador.", codigo: SEDE_SIN_ADMIN, detalle: {requiere_confirmacion: true, sede_id: 2}}}
+          cocina: {value: {error: "Ya existe una cuenta de Cocina activa en esta sede. Desactívela antes de asignar otra.", campo: sede_id}}
+  "415":
+    $ref: '#/components/responses/CuerpoNoJson'

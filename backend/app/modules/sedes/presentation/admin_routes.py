@@ -5,6 +5,8 @@ from flask_jwt_extended import get_jwt_identity
 from app.modules.sedes.bootstrap import crear_servicio_sedes
 from app.modules.sedes.domain.configuracion import ErrorReglaSedes
 from app.utils.decorators import alcance_sede_actual, rol_requerido
+from flasgger import swag_from
+from app.core.presentation.openapi import ruta_openapi
 
 bp = Blueprint("parametros_admin", __name__, url_prefix="/api/admin")
 
@@ -18,6 +20,7 @@ def _manejar_error(error: ErrorReglaSedes, incluir_campo: bool = False):
 
 @bp.route("/configuracion", methods=["GET"])
 @rol_requerido("SUPER_ADMIN", "ADMIN_SEDE")
+@swag_from(ruta_openapi("configuracion/obtener.yml"))
 def obtener_configuracion():
     return jsonify(
         crear_servicio_sedes().obtener_configuracion(sede_id=alcance_sede_actual())
@@ -26,6 +29,7 @@ def obtener_configuracion():
 
 @bp.route("/configuracion", methods=["PUT"])
 @rol_requerido("SUPER_ADMIN", "ADMIN_SEDE")
+@swag_from(ruta_openapi("configuracion/actualizar.yml"))
 def actualizar_configuracion():
     cuerpo = request.get_json()
     if not cuerpo:
@@ -41,12 +45,14 @@ def actualizar_configuracion():
 
 @bp.route("/parametros", methods=["GET"])
 @rol_requerido("SUPER_ADMIN")
+@swag_from(ruta_openapi("configuracion/parametros.yml"))
 def listar_parametros():
     return jsonify(crear_servicio_sedes().listar_parametros()), 200
 
 
 @bp.route("/parametros/<int:parametro_id>", methods=["PUT"])
 @rol_requerido("SUPER_ADMIN")
+@swag_from(ruta_openapi("configuracion/actualizar_parametro.yml"))
 def actualizar_parametro(parametro_id):
     cuerpo = request.get_json(silent=True) or {}
     if "valor" not in cuerpo:

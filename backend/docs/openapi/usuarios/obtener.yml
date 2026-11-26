@@ -1,0 +1,27 @@
+tags:
+  - Usuarios
+summary: Consultar una cuenta
+description: >-
+  Requiere el rol SUPER_ADMIN. Devuelve los datos de una cuenta.
+security:
+  - BearerAuth: []
+parameters:
+  - name: usuario_id
+    in: path
+    required: true
+    description: Identificador de la cuenta.
+    schema: {type: integer, minimum: 0}
+    example: 12
+responses:
+  "200":
+    description: Cuenta encontrada.
+    content:
+      application/json:
+        schema: {$ref: '#/components/schemas/UsuarioDetalle'}
+        example: {id: 12, nombre: Ana Quispe, email: ana@correo.pe, telefono: "987654321", rol: CLIENTE, sede_id: null, activo: true, created_at: "2026-11-02T09:15:00"}
+  "401":
+    $ref: '#/components/responses/NoAutenticado'
+  "403":
+    $ref: '#/components/responses/SoloSuperAdmin'
+  "404":
+    $ref: '#/components/responses/UsuarioNoEncontrado'

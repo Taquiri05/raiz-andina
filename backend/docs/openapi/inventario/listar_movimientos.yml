@@ -1,0 +1,176 @@
+tags:
+- Inventario
+summary: Listar movimientos
+description: Requiere el rol ADMIN_SEDE o SUPER_ADMIN. Del más reciente al más antiguo, paginado.
+security:
+- BearerAuth: []
+parameters:
+- name: tipo
+  in: query
+  required: false
+  schema:
+    type: string
+    enum:
+    - ENTRADA
+    - SALIDA_VENTA
+    - AJUSTE
+    - REVERSION
+  example: ENTRADA
+- name: insumo_id
+  in: query
+  required: false
+  schema:
+    type: integer
+  example: 4
+- name: fecha_desde
+  in: query
+  required: false
+  schema:
+    type: string
+    format: date
+  example: '2026-11-01'
+  description: Formato ISO.
+- name: fecha_hasta
+  in: query
+  required: false
+  schema:
+    type: string
+    format: date
+  example: '2026-11-26'
+  description: Incluye todo el día.
+- name: codigo
+  in: query
+  required: false
+  schema:
+    type: string
+  example: RAIZ-7K3
+  description: Parte del código de pedido (se recorta a 30 caracteres).
+- name: sede_id
+  in: query
+  required: false
+  schema:
+    type: integer
+  example: 1
+  description: Filtro de SUPER_ADMIN (sin él, todas las sedes); ADMIN_SEDE ve solo la suya.
+- name: pagina
+  in: query
+  required: false
+  schema:
+    type: integer
+  example: 1
+  description: Mínimo 1.
+- name: por_pagina
+  in: query
+  required: false
+  schema:
+    type: integer
+  example: 20
+  description: Se limita entre 1 y 100.
+responses:
+  '200':
+    description: Página de movimientos.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            items:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  insumo_id:
+                    type: integer
+                  insumo:
+                    type: string
+                    nullable: true
+                  tipo:
+                    type: string
+                    enum:
+                    - ENTRADA
+                    - SALIDA_VENTA
+                    - AJUSTE
+                    - REVERSION
+                  cantidad:
+                    type: number
+                  stock_resultante:
+                    type: number
+                  pedido_id:
+                    type: integer
+                    nullable: true
+                  usuario_id:
+                    type: integer
+                    nullable: true
+                  motivo:
+                    type: string
+                    nullable: true
+                  costo_unitario:
+                    type: number
+                    nullable: true
+                  created_at:
+                    type: string
+                    format: date-time
+                    nullable: true
+                  unidad:
+                    type: string
+                    nullable: true
+                  pedido_codigo:
+                    type: string
+                    nullable: true
+                  responsable:
+                    type: string
+                  costo_total:
+                    type: number
+                    nullable: true
+                  saldo_valorizado:
+                    type: number
+                    nullable: true
+            total:
+              type: integer
+            pagina:
+              type: integer
+            por_pagina:
+              type: integer
+            paginas:
+              type: integer
+        example:
+          items:
+          - id: 90
+            insumo_id: 4
+            insumo: Arroz ficticio
+            tipo: ENTRADA
+            cantidad: 10.0
+            stock_resultante: 35.0
+            pedido_id: 45
+            usuario_id: 3
+            motivo: Reposición manual
+            costo_unitario: 3.5
+            created_at: '2026-11-02T09:30:00'
+            unidad: KG
+            pedido_codigo: RAIZ-7K3M9Q
+            responsable: Ana Quispe
+            costo_total: 35.0
+            saldo_valorizado: 122.5
+          total: 1
+          pagina: 1
+          por_pagina: 20
+          paginas: 1
+  '400':
+    description: Tipo o fechas inválidos.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          tipo:
+            value:
+              error: Tipo de movimiento inválido.
+          fecha:
+            value:
+              error: Las fechas deben tener formato ISO YYYY-MM-DD.
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'

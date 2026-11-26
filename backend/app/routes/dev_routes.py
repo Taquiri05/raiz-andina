@@ -3,11 +3,14 @@ from flask import Blueprint, jsonify, request
 
 from app.core.domain.soporte import ErrorSoporteDesarrollo
 from app.core.soporte import crear_servicio_soporte_desarrollo
+from flasgger import swag_from
+from app.core.presentation.openapi import ruta_openapi
 
 bp = Blueprint("dev", __name__, url_prefix="/api/dev")
 
 
 @bp.route("/pedidos/<int:pedido_id>/confirmar-pago", methods=["POST"])
+@swag_from(ruta_openapi("dev/confirmar_pago.yml"))
 def forzar_pago_confirmado(pedido_id):
     """Confirma un pago de prueba por el caso de uso de soporte."""
     try:
@@ -17,6 +20,7 @@ def forzar_pago_confirmado(pedido_id):
 
 
 @bp.route("/correos/ultimo", methods=["GET"])
+@swag_from(ruta_openapi("dev/ultimo_correo.yml"))
 def ultimo_correo():
     """Consulta el buzón de desarrollo sin conocer el adaptador de correo."""
     destinatario = request.args.get("destinatario", "").strip()
@@ -29,6 +33,7 @@ def ultimo_correo():
 
 
 @bp.route("/pedidos/<int:pedido_id>/envejecer", methods=["POST"])
+@swag_from(ruta_openapi("dev/envejecer_pedido.yml"))
 def envejecer_pedido(pedido_id):
     """Retrocede el reloj de espera de un pedido (solo desarrollo y pruebas)."""
     minutos = (request.get_json(silent=True) or {}).get("minutos")
@@ -41,6 +46,7 @@ def envejecer_pedido(pedido_id):
 
 
 @bp.route("/alertas-demora/ejecutar", methods=["POST"])
+@swag_from(ruta_openapi("dev/ejecutar_alertas.yml"))
 def ejecutar_alerta_demora():
     """Corre una vez la tarea periódica sin esperar al scheduler."""
     emitidas = crear_servicio_soporte_desarrollo().ejecutar_alerta_demora()

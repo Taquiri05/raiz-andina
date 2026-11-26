@@ -6,6 +6,8 @@ from marshmallow import ValidationError
 from app.modules.fidelizacion.bootstrap import crear_servicio_fidelizacion
 from app.modules.fidelizacion.domain.reglas import ErrorFidelizacion
 from app.utils.decorators import rol_requerido
+from flasgger import swag_from
+from app.core.presentation.openapi import ruta_openapi
 
 from .schemas import CanjeSchema, ValidarCuponSchema
 
@@ -32,12 +34,14 @@ def _cargar(schema):
 
 @bp.route("/mi-cuenta", methods=["GET"])
 @rol_requerido("CLIENTE")
+@swag_from(ruta_openapi("fidelizacion/mi_cuenta.yml"))
 def mi_cuenta():
     return jsonify(crear_servicio_fidelizacion().mi_cuenta(_usuario_id())), 200
 
 
 @bp.route("/movimientos", methods=["GET"])
 @rol_requerido("CLIENTE")
+@swag_from(ruta_openapi("fidelizacion/movimientos.yml"))
 def movimientos():
     return jsonify(
         crear_servicio_fidelizacion().movimientos(
@@ -50,12 +54,14 @@ def movimientos():
 
 @bp.route("/catalogo", methods=["GET"])
 @rol_requerido("CLIENTE")
+@swag_from(ruta_openapi("fidelizacion/catalogo.yml"))
 def catalogo():
     return jsonify(crear_servicio_fidelizacion().catalogo_para_cliente(_usuario_id())), 200
 
 
 @bp.route("/canjes", methods=["POST"])
 @rol_requerido("CLIENTE")
+@swag_from(ruta_openapi("fidelizacion/canjear.yml"))
 def canjear():
     datos, error = _cargar(CanjeSchema())
     if error:
@@ -68,6 +74,7 @@ def canjear():
 
 @bp.route("/cupones", methods=["GET"])
 @rol_requerido("CLIENTE")
+@swag_from(ruta_openapi("fidelizacion/cupones.yml"))
 def cupones():
     try:
         return jsonify(
@@ -79,6 +86,7 @@ def cupones():
 
 @bp.route("/cupones/validar", methods=["POST"])
 @rol_requerido("CLIENTE")
+@swag_from(ruta_openapi("fidelizacion/validar_cupon.yml"))
 def validar_cupon():
     datos, error = _cargar(ValidarCuponSchema())
     if error:

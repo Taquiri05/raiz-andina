@@ -1,0 +1,69 @@
+tags:
+- Fidelización (administración)
+summary: Activar o desactivar un cupón del catálogo
+description: Requiere el rol SUPER_ADMIN. activo debe ser booleano.
+security:
+- BearerAuth: []
+parameters:
+- name: catalogo_id
+  in: path
+  required: true
+  schema:
+    type: integer
+    minimum: 0
+  example: 12
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        properties:
+          activo:
+            type: boolean
+        required:
+        - activo
+      example:
+        activo: false
+responses:
+  '200':
+    description: Actualizado.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ItemCatalogoCupon'
+        example:
+          id: 2
+          nombre: S/ 10 de descuento
+          puntos_requeridos: 100
+          tipo_descuento: MONTO
+          valor: 10.0
+          monto_minimo_pedido: 30.0
+          vigencia_dias: 30
+          nivel_minimo: BRONCE
+          activo: true
+  '400':
+    description: Falta activo o no es booleano.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          activo:
+            value:
+              error: El campo 'activo' es obligatorio y debe ser verdadero o falso.
+              campo: activo
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '404':
+    description: No existe.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          catalogo:
+            value:
+              error: Cupón del catálogo no encontrado.

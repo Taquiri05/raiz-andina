@@ -7,6 +7,8 @@ from app.modules.sedes.bootstrap import crear_servicio_sedes
 from app.modules.sedes.domain.configuracion import ErrorReglaSedes
 from app.utils.decorators import alcance_sede_actual, rol_requerido
 from app.utils.exceptions import ServiceError
+from flasgger import swag_from
+from app.core.presentation.openapi import ruta_openapi
 
 from .schemas import SedeCreateSchema, SedeEstadoSchema, SedeUpdateSchema
 
@@ -21,18 +23,21 @@ def _manejar_error(error: ErrorReglaSedes):
 
 
 @bp.route("/api/sedes", methods=["GET"])
+@swag_from(ruta_openapi("sedes/listar.yml"))
 def listar_sedes():
     return jsonify(crear_servicio_sedes().listar_sedes_activas()), 200
 
 
 @bp.route("/api/sedes/admin", methods=["GET"])
 @rol_requerido("SUPER_ADMIN")
+@swag_from(ruta_openapi("sedes/listar_admin.yml"))
 def listar_sedes_admin():
     return jsonify(crear_servicio_sedes().listar_sedes_admin()), 200
 
 
 @bp.route("/api/sedes", methods=["POST"])
 @rol_requerido("SUPER_ADMIN")
+@swag_from(ruta_openapi("sedes/crear.yml"))
 def crear_sede():
     try:
         datos = SedeCreateSchema().load(request.get_json() or {})
@@ -47,6 +52,7 @@ def crear_sede():
 
 @bp.route("/api/sedes/<int:sede_id>", methods=["PUT"])
 @rol_requerido("SUPER_ADMIN")
+@swag_from(ruta_openapi("sedes/actualizar.yml"))
 def actualizar_sede(sede_id):
     try:
         datos = SedeUpdateSchema().load(request.get_json() or {}, partial=True)
@@ -78,6 +84,7 @@ def _error_portada(error):
 
 @bp.route("/api/sedes/<int:sede_id>/portadas", methods=["GET"])
 @rol_requerido("SUPER_ADMIN", "ADMIN_SEDE")
+@swag_from(ruta_openapi("sedes/portadas.yml"))
 def listar_portadas(sede_id):
     try:
         return jsonify(crear_servicio_sedes().listar_portadas(sede_id, alcance_sede_actual())), 200
@@ -87,6 +94,7 @@ def listar_portadas(sede_id):
 
 @bp.route("/api/sedes/<int:sede_id>/portadas", methods=["POST"])
 @rol_requerido("SUPER_ADMIN", "ADMIN_SEDE")
+@swag_from(ruta_openapi("sedes/subir_portada.yml"))
 def subir_portada(sede_id):
     """Agrega una foto a la galería (multipart, campo `imagen`; JPG/PNG/WebP, máximo 5 MB; hasta 5 fotos)."""
     try:
@@ -100,6 +108,7 @@ def subir_portada(sede_id):
 
 @bp.route("/api/sedes/<int:sede_id>/portadas/orden", methods=["PATCH"])
 @rol_requerido("SUPER_ADMIN", "ADMIN_SEDE")
+@swag_from(ruta_openapi("sedes/ordenar_portadas.yml"))
 def ordenar_portadas(sede_id):
     """Fija el orden de la galería: `{"ids": [...]}` con TODAS las fotos de la sede."""
     ids = (request.get_json(silent=True) or {}).get("ids")
@@ -113,6 +122,7 @@ def ordenar_portadas(sede_id):
 
 @bp.route("/api/sedes/<int:sede_id>/portadas/<int:portada_id>", methods=["DELETE"])
 @rol_requerido("SUPER_ADMIN", "ADMIN_SEDE")
+@swag_from(ruta_openapi("sedes/quitar_portada.yml"))
 def quitar_portada(sede_id, portada_id):
     try:
         fotos = crear_servicio_sedes().quitar_portada(sede_id, portada_id, alcance_sede_actual(), int(get_jwt_identity()))
@@ -123,6 +133,7 @@ def quitar_portada(sede_id, portada_id):
 
 @bp.route("/api/sedes/<int:sede_id>/estado", methods=["PATCH"])
 @rol_requerido("SUPER_ADMIN")
+@swag_from(ruta_openapi("sedes/estado.yml"))
 def cambiar_estado_sede(sede_id):
     try:
         datos = SedeEstadoSchema().load(request.get_json() or {})

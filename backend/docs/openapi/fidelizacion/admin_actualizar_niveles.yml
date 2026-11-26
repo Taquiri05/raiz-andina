@@ -1,0 +1,72 @@
+tags:
+- Fidelización (administración)
+summary: Cambiar umbrales y multiplicadores
+description: Requiere el rol SUPER_ADMIN. Actualiza lo enviado y recalcula el nivel de todas las cuentas en la misma
+  transacción.
+security:
+- BearerAuth: []
+requestBody:
+  required: false
+  content:
+    application/json:
+      schema:
+        type: object
+        properties:
+          puntos_por_sol:
+            type: number
+            minimum: 0
+            exclusiveMinimum: true
+          nivel_plata_min:
+            type: integer
+            minimum: 1
+          nivel_oro_min:
+            type: integer
+            minimum: 2
+          multiplicador_plata:
+            type: number
+            minimum: 1
+          multiplicador_oro:
+            type: number
+            minimum: 1
+      example:
+        puntos_por_sol: 1.0
+        nivel_plata_min: 500
+        nivel_oro_min: 1500
+        multiplicador_plata: 1.25
+        multiplicador_oro: 1.5
+responses:
+  '200':
+    description: Niveles guardados.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/NivelesFidelizacion'
+        example:
+          puntos_por_sol: 1.0
+          nivel_plata_min: 500
+          nivel_oro_min: 1500
+          multiplicador_plata: 1.25
+          multiplicador_oro: 1.5
+  '400':
+    description: Datos o coherencia inválidos.
+    content:
+      application/json:
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/ErrorValidacion'
+          - $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          validacion:
+            value:
+              error: Datos inválidos
+              detalles:
+                nivel_oro_min:
+                - Must be greater than or equal to 2.
+          oro:
+            value:
+              error: El umbral de Oro debe ser mayor que el de Plata.
+              campo: nivel_oro_min
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'

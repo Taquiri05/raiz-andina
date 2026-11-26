@@ -1,0 +1,84 @@
+tags:
+- Sedes
+summary: Ordenar la galería
+description: Requiere el rol SUPER_ADMIN o ADMIN_SEDE. ids debe contener todas las fotos de la sede.
+security:
+- BearerAuth: []
+parameters:
+- name: sede_id
+  in: path
+  required: true
+  schema:
+    type: integer
+    minimum: 0
+  example: 12
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        properties:
+          ids:
+            type: array
+            items:
+              type: integer
+        required:
+        - ids
+      example:
+        ids:
+        - 2
+        - 3
+        - 1
+responses:
+  '200':
+    description: Galería en el nuevo orden.
+    content:
+      application/json:
+        schema:
+          type: array
+          items:
+            $ref: '#/components/schemas/FotoPortada'
+        example:
+        - id: 2
+          url: https://ejemplo.invalid/portada.jpg
+          orden: 1
+  '400':
+    description: ids no es una lista de enteros.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          formato:
+            value:
+              error: Datos inválidos
+              codigo: ORDEN_INVALIDO
+              campo: ids
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '404':
+    description: No existe o es ajena.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          sede:
+            value:
+              error: Sede no encontrada.
+              codigo: SEDE_NO_ENCONTRADA
+  '422':
+    description: La lista no coincide con la galería.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          orden:
+            value:
+              error: El orden debe incluir todas las fotos de la galería, una sola vez.
+              codigo: ORDEN_INVALIDO
+              campo: ids

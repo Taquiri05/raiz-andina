@@ -1,0 +1,57 @@
+tags:
+  - Usuarios
+summary: Activar o desactivar una cuenta
+description: >-
+  Requiere el rol SUPER_ADMIN. Desactivar cierra las sesiones de la cuenta. No se puede desactivar la cuenta propia. El valor de «activo» se convierte a booleano sin validar el tipo (el texto "false" activa la cuenta): envíe true o false.
+security:
+  - BearerAuth: []
+parameters:
+  - name: usuario_id
+    in: path
+    required: true
+    description: Identificador de la cuenta.
+    schema: {type: integer, minimum: 0}
+    example: 12
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        required: [activo]
+        properties:
+          activo: {type: boolean}
+          confirmar_sin_admin: {type: boolean, default: false, description: "Solo el valor true confirma dejar la sede sin administrador."}
+      example: {activo: false, confirmar_sin_admin: false}
+responses:
+  "200":
+    description: Estado actualizado.
+    content:
+      application/json:
+        schema: {$ref: '#/components/schemas/Mensaje'}
+        example: {message: Estado actualizado}
+  "400":
+    description: Falta «activo» o el JSON está mal formado.
+    content:
+      application/json:
+        schema: {$ref: '#/components/schemas/Error'}
+        examples:
+          sin_activo: {value: {error: El campo 'activo' es obligatorio.}}
+          json_mal_formado: {value: {error: "The browser (or proxy) sent a request that this server could not understand."}}
+  "401":
+    $ref: '#/components/responses/NoAutenticado'
+  "403":
+    $ref: '#/components/responses/SoloSuperAdmin'
+  "404":
+    $ref: '#/components/responses/UsuarioNoEncontrado'
+  "409":
+    description: Cuenta propia, sede sin administrador o segunda Cocina activa al reactivar.
+    content:
+      application/json:
+        schema: {$ref: '#/components/schemas/ErrorNegocio'}
+        examples:
+          propia: {value: {error: No puedes desactivar tu propia cuenta., codigo: AUTODESACTIVACION}}
+          sin_admin: {value: {error: "Esta es la única cuenta de Administrador de sede activa de su sede. Si continúas, la sede quedará sin administrador.", codigo: SEDE_SIN_ADMIN, detalle: {requiere_confirmacion: true, sede_id: 2}}}
+          cocina: {value: {error: "Ya existe una cuenta de Cocina activa en esta sede. Desactívela antes de asignar otra.", campo: sede_id}}
+  "415":
+    $ref: '#/components/responses/CuerpoNoJson'

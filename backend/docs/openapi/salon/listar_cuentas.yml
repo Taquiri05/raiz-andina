@@ -1,0 +1,63 @@
+tags:
+- Atención en mesa
+summary: Listar cuentas
+description: Requiere el rol MOZO o ADMIN_SEDE. El mozo ve las suyas; el administrador, las de su sede.
+security:
+- BearerAuth: []
+parameters:
+- name: estado
+  in: query
+  required: false
+  schema:
+    type: string
+    enum:
+    - ABIERTA
+    - CERRADA
+  example: ABIERTA
+responses:
+  '200':
+    description: Cuentas con sus pedidos.
+    content:
+      application/json:
+        schema:
+          type: array
+          items:
+            $ref: '#/components/schemas/CuentaMesa'
+        example:
+        - id: 8
+          sede_id: 1
+          mesa_id: 5
+          mesa_numero: 5
+          mozo_id: 4
+          reserva_id: 21
+          estado: ABIERTA
+          total: 57.0
+          abierta_at: '2026-11-26T13:00:00'
+          cerrada_at: '2026-11-26T14:00:00'
+          pedidos:
+          - id: 45
+            codigo: RAIZ-7K3M9Q
+            estado: RECIBIDO
+            total: 57.0
+            enviado_cocina_at: '2026-11-26T13:05:00'
+            notas: Para compartir
+            items:
+            - nombre_producto: Lomo saltado
+              cantidad: 2
+              precio_unitario: 28.5
+              nota: Sin ají
+  '400':
+    description: Estado inválido.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          estado:
+            value:
+              error: Estado de cuenta inválido.
+              campo: estado
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'

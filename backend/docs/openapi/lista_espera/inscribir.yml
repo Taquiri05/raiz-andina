@@ -1,0 +1,159 @@
+tags:
+- Lista de espera
+summary: Inscribirse en la lista de espera
+description: 'JWT opcional. CLIENTE queda como dueño; sin sesión (u otro rol) es invitado: nombre y contacto obligatorios
+  y el token se devuelve una sola vez. Solo si no hay mesas libres. Limitado por IP.'
+security:
+- {}
+- BearerAuth: []
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        properties:
+          sede_id:
+            type: integer
+            minimum: 1
+          fecha:
+            type: string
+            format: date
+          hora:
+            type: string
+          num_personas:
+            type: integer
+            minimum: 1
+            maximum: 30
+          tipo_ocasion:
+            type: string
+            enum:
+            - familiar
+            - romantica
+            - reunion
+          cliente_nombre:
+            type: string
+            minLength: 2
+            maxLength: 100
+          cliente_contacto:
+            type: string
+            description: Celular peruano de 9 dígitos que empieza con 9.
+        required:
+        - sede_id
+        - fecha
+        - hora
+        - num_personas
+        - tipo_ocasion
+      example:
+        sede_id: 1
+        fecha: '2026-12-05'
+        hora: '13:00'
+        num_personas: 4
+        tipo_ocasion: familiar
+        cliente_nombre: Ana Quispe
+        cliente_contacto: '987654321'
+responses:
+  '201':
+    description: Inscrito.
+    content:
+      application/json:
+        schema:
+          allOf:
+          - $ref: '#/components/schemas/EntradaListaEspera'
+          - type: object
+            properties:
+              token_seguimiento:
+                type: string
+        example:
+          id: 6
+          sede_id: 1
+          fecha: '2026-12-05'
+          hora: '13:00:00'
+          num_personas: 4
+          tipo_ocasion: familiar
+          estado: ESPERANDO
+          posicion: 1
+          notificado_at: '2026-11-26T10:00:00'
+          vence_at: '2026-11-26T10:15:00'
+          created_at: '2026-11-26T09:00:00'
+          token_seguimiento: token-de-lista-ficticio
+  '400':
+    description: Datos inválidos, horario o anticipación, o JSON mal formado.
+    content:
+      application/json:
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/ErrorValidacion'
+          - $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          validacion:
+            value:
+              error: Datos inválidos
+              detalles:
+                fecha:
+                - Missing data for required field.
+          horario:
+            value:
+              error: La sede atiende de 12:00 p. m. a 10:00 p. m..
+              codigo: FUERA_DE_HORARIO
+              campo: hora
+          anticipacion:
+            value:
+              error: Las reservas requieren al menos 60 minutos de anticipación.
+              codigo: ANTICIPACION_INSUFICIENTE
+              campo: hora
+          json_mal_formado:
+            value:
+              error: The browser (or proxy) sent a request that this server could not understand.
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '404':
+    description: La sede no existe.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          sede:
+            value:
+              error: Sede no disponible.
+              codigo: SEDE_NO_ENCONTRADA
+              campo: sede_id
+  '409':
+    description: Sede inactiva, hay mesas, entrada duplicada o límite alcanzado.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          inactiva:
+            value:
+              error: Esa sede ya no está disponible.
+              codigo: SEDE_INACTIVA
+          hay_mesas:
+            value:
+              error: 'Hay mesas disponibles para ese horario: puedes reservar ahora.'
+              codigo: HAY_DISPONIBILIDAD
+          duplicada:
+            value:
+              error: Ya estás en la lista de espera para esa sede, fecha y hora.
+              codigo: LISTA_ESPERA_DUPLICADA
+          limite:
+            value:
+              error: Solo puedes estar en 3 listas de espera a la vez. Sal de alguna para anotarte en otra.
+              codigo: LIMITE_LISTA_ESPERA
+  '415':
+    $ref: '#/components/responses/CuerpoNoJson'
+  '422':
+    description: No hay mesa adecuada.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          mesa:
+            value:
+              error: La sede no tiene una mesa adecuada para esa cantidad de personas y tipo de ocasión.
+              codigo: SIN_MESA_ADECUADA
+  '429':
+    $ref: '#/components/responses/DemasiadasSolicitudes'

@@ -1,0 +1,153 @@
+tags:
+- Pagos
+summary: Reembolsar un pago
+description: Requiere el rol ADMIN_SEDE o SUPER_ADMIN. Reembolso total por la pasarela; según el estado, cancela
+  el pedido. ADMIN_SEDE solo su sede.
+security:
+- BearerAuth: []
+parameters:
+- name: pago_id
+  in: path
+  required: true
+  schema:
+    type: integer
+    minimum: 0
+  example: 12
+requestBody:
+  required: false
+  content:
+    application/json:
+      schema:
+        type: object
+        properties:
+          motivo:
+            type: string
+            nullable: true
+            maxLength: 200
+      example:
+        motivo: Reclamo ficticio
+responses:
+  '200':
+    description: Reembolsado.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            pago:
+              type: object
+              properties:
+                id:
+                  type: integer
+                estado:
+                  type: string
+                monto:
+                  type: number
+                reembolso_id:
+                  type: string
+                reembolsado_at:
+                  type: string
+                  format: date-time
+            pedido:
+              type: object
+              properties:
+                id:
+                  type: integer
+                codigo:
+                  type: string
+                estado:
+                  type: string
+                  enum:
+                  - RECIBIDO
+                  - EN_PREPARACION
+                  - LISTO
+                  - ENTREGADO
+                  - CANCELADO
+                estado_pago:
+                  type: string
+            origen:
+              type: string
+        example:
+          pago:
+            id: 9
+            estado: REEMBOLSADO
+            monto: 62.0
+            reembolso_id: '***0000'
+            reembolsado_at: '2026-11-26T15:00:00'
+          pedido:
+            id: 45
+            codigo: RAIZ-7K3M9Q
+            estado: RECIBIDO
+            estado_pago: REEMBOLSADO
+          origen: admin
+  '400':
+    description: Motivo o transición inválidos.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          motivo:
+            value:
+              error: El motivo debe ser un texto de hasta 200 caracteres.
+              codigo: MOTIVO_INVALIDO
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '404':
+    description: No existe o es de otra sede.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          pago:
+            value:
+              error: Pago no encontrado.
+              codigo: PAGO_NO_ENCONTRADO
+  '409':
+    description: Estado del pago no permitido.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          ya:
+            value:
+              error: Este pago ya fue reembolsado.
+              codigo: YA_REEMBOLSADO
+          estado:
+            value:
+              error: Solo se puede reembolsar un pago confirmado.
+              codigo: PAGO_NO_CONFIRMADO
+          prueba:
+            value:
+              error: Un pago de prueba no puede reembolsarse en producción.
+              codigo: PAGO_DE_PRUEBA_EN_PRODUCCION
+  '422':
+    description: Método no reembolsable o rechazo de la pasarela.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          metodo:
+            value:
+              error: Este pago no admite reembolso automático. Debe gestionarse directamente con el cliente.
+              codigo: METODO_NO_REEMBOLSABLE
+          rechazado:
+            value:
+              error: Mercado Pago rechazó el reembolso.
+              codigo: REEMBOLSO_RECHAZADO
+  '502':
+    description: Fallo de la pasarela.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          pasarela:
+            value:
+              error: No se pudo completar el reembolso con la pasarela de pago.
+              codigo: ERROR_PASARELA

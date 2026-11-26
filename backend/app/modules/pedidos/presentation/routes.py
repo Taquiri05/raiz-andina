@@ -59,6 +59,7 @@ def _credenciales_seguimiento():
 
 
 @bp.route("", methods=["POST"])
+@swag_from(ruta_openapi("takeaway/crear.yml"))
 def crear():
     """POST /api/takeaway — Crear pedido takeaway."""
     schema = TakeawayCreateSchema()
@@ -76,6 +77,7 @@ def crear():
 
 @bp.route("/estado/<codigo>", methods=["GET"])
 @jwt_required(optional=True)
+@swag_from(ruta_openapi("takeaway/consultar_estado.yml"))
 def consultar_estado(codigo):
     """GET /api/takeaway/estado/:codigo — Consultar estado por código."""
     try:
@@ -87,6 +89,7 @@ def consultar_estado(codigo):
 
 @bp.route("", methods=["GET"])
 @staff_requerido
+@swag_from(ruta_openapi("takeaway/listar.yml"))
 def listar():
     """GET /api/takeaway — Listar pedidos con filtros."""
     fecha_str = request.args.get("fecha")
@@ -104,6 +107,7 @@ def listar():
 
 @bp.route("/<int:pedido_id>", methods=["GET"])
 @staff_requerido
+@swag_from(ruta_openapi("takeaway/obtener.yml"))
 def obtener(pedido_id):
     """GET /api/takeaway/:id — Detalle de pedido."""
     try:
@@ -115,6 +119,7 @@ def obtener(pedido_id):
 
 @bp.route("/<int:pedido_id>/estado", methods=["PATCH"])
 @staff_requerido
+@swag_from(ruta_openapi("takeaway/estado.yml"))
 def actualizar_estado(pedido_id):
     """PATCH /api/takeaway/:id/estado — Actualizar estado del pedido."""
     schema = TakeawayEstadoSchema()
@@ -207,6 +212,7 @@ def listar_mis_pedidos():
 
 @bp_pedidos.route("/<int:pedido_id>/repetir", methods=["GET"])
 @rol_requerido("CLIENTE")
+@swag_from(ruta_openapi("pedidos/repetir.yml"))
 def repetir(pedido_id):
     """
     GET /api/pedidos/:id/repetir - Líneas para repetir un pedido propio (HU-23, RF-PED-09).
@@ -267,6 +273,7 @@ def _conciliar_pago_pendiente(codigo: str, pedido: dict) -> bool:
 
 @bp_pedidos.route("/<int:pedido_id>/cancelar-cliente", methods=["POST"])
 @jwt_required(optional=True)
+@swag_from(ruta_openapi("pedidos/cancelar_cliente.yml"))
 def cancelar_pedido_cliente(pedido_id):
     """POST /api/pedidos/:id/cancelar-cliente — HU-24: el cliente (o el invitado con su token) cancela un pedido
     RECIBIDO; si ya pagó en línea, el reembolso es automático y sincrónico. No toca la ruta del Mozo."""

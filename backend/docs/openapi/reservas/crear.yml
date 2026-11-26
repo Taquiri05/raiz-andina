@@ -1,0 +1,204 @@
+tags:
+- Reservas
+summary: Crear una reserva
+description: 'JWT opcional. Solo el rol CLIENTE queda como dueño (nombre y contacto opcionales: se toman de su perfil).
+  Sin sesión o con otro rol se trata como invitado: cliente_nombre y cliente_contacto son obligatorios y token_seguimiento
+  se devuelve una sola vez. La mesa se asigna automáticamente.'
+security:
+- {}
+- BearerAuth: []
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        properties:
+          sede_id:
+            type: integer
+          fecha:
+            type: string
+            format: date
+          hora:
+            type: string
+          num_personas:
+            type: integer
+            minimum: 1
+            maximum: 30
+          tipo_ocasion:
+            type: string
+            enum:
+            - familiar
+            - romantica
+            - reunion
+          cliente_nombre:
+            type: string
+            minLength: 2
+            maxLength: 100
+          cliente_contacto:
+            type: string
+            description: Celular peruano de 9 dígitos que empieza con 9.
+        required:
+        - sede_id
+        - fecha
+        - hora
+        - num_personas
+        - tipo_ocasion
+      example:
+        sede_id: 1
+        fecha: '2026-12-05'
+        hora: '13:00'
+        num_personas: 4
+        tipo_ocasion: familiar
+        cliente_nombre: Ana Quispe
+        cliente_contacto: '987654321'
+responses:
+  '201':
+    description: Reserva creada.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            id:
+              type: integer
+            cliente_nombre:
+              type: string
+            cliente_contacto:
+              type: string
+            fecha:
+              type: string
+              format: date
+            hora:
+              type: string
+            num_personas:
+              type: integer
+            tipo_ocasion:
+              type: string
+              enum:
+              - familiar
+              - romantica
+              - reunion
+            estado:
+              type: string
+              enum:
+              - pendiente
+              - confirmada
+              - asistio
+              - completada
+              - cancelada
+            codigo_confirmacion:
+              type: string
+            mesa_id:
+              type: integer
+            sede_id:
+              type: integer
+            created_at:
+              type: string
+              format: date-time
+            mesa:
+              type: object
+              properties:
+                numero:
+                  type: integer
+                capacidad:
+                  type: integer
+            token_seguimiento:
+              type: string
+        example:
+          id: 21
+          cliente_nombre: Ana Quispe
+          cliente_contacto: '987654321'
+          fecha: '2026-12-05'
+          hora: '13:00:00'
+          num_personas: 4
+          tipo_ocasion: familiar
+          estado: pendiente
+          codigo_confirmacion: RES-7K3M
+          mesa_id: 5
+          sede_id: 1
+          created_at: '2026-11-26T09:00:00'
+          mesa:
+            numero: 5
+            capacidad: 4
+          token_seguimiento: token-de-reserva-ficticio
+  '400':
+    description: Datos inválidos, fecha u hora no permitidas, o JSON mal formado.
+    content:
+      application/json:
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/ErrorValidacion'
+          - $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          sin_sede:
+            value:
+              error: Debe indicar la sede.
+              campo: sede_id
+          validacion:
+            value:
+              error: Datos inválidos
+              detalles:
+                num_personas:
+                - Missing data for required field.
+          pasada:
+            value:
+              error: No se pueden crear reservas en fechas pasadas.
+              campo: fecha
+          anticipacion:
+            value:
+              error: Las reservas requieren al menos 60 minutos de anticipación.
+              campo: hora
+          horario:
+            value:
+              error: La sede atiende de 12:00 p. m. a 10:00 p. m..
+              campo: hora
+          contacto:
+            value:
+              error: Debe indicar un teléfono de contacto (7 a 20 caracteres).
+              campo: cliente_contacto
+          json_mal_formado:
+            value:
+              error: The browser (or proxy) sent a request that this server could not understand.
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '404':
+    description: La sede no existe.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          sede:
+            value:
+              error: Sede no disponible.
+              campo: sede_id
+  '409':
+    description: Sin mesas o sede desactivada.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          sin_mesas:
+            value:
+              error: No hay mesas disponibles para el horario y tipo de ocasión seleccionados.
+              detalles:
+              - lista_espera_disponible: true
+          inactiva:
+            value:
+              error: Esa sede ya no está disponible.
+              codigo: SEDE_INACTIVA
+              campo: sede_id
+  '415':
+    $ref: '#/components/responses/CuerpoNoJson'
+  '503':
+    description: No se pudo generar un código único.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          codigo:
+            value:
+              error: No se pudo generar el código de la reserva. Inténtalo de nuevo.

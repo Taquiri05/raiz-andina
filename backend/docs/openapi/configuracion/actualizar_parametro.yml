@@ -1,0 +1,108 @@
+tags:
+- Configuración
+summary: Cambiar el valor de un parámetro
+description: Requiere el rol SUPER_ADMIN. Los de Fidelización son de solo lectura aquí. Un cuerpo que no sea JSON
+  se trata como vacío.
+security:
+- BearerAuth: []
+parameters:
+- name: parametro_id
+  in: path
+  required: true
+  schema:
+    type: integer
+    minimum: 0
+  example: 12
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        properties:
+          valor:
+            anyOf:
+            - type: string
+              maxLength: 100
+            - type: number
+        required:
+        - valor
+      example:
+        valor: '90'
+responses:
+  '200':
+    description: Parámetro actualizado.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            id:
+              type: integer
+            sede_id:
+              type: integer
+              nullable: true
+            clave:
+              type: string
+            valor:
+              type: string
+            descripcion:
+              type: string
+              nullable: true
+        example:
+          id: 1
+          sede_id: 1
+          clave: reserva_duracion_min
+          valor: '90'
+          descripcion: Duración de una reserva
+  '400':
+    description: Falta valor, no es texto o número, está vacío o supera 100 caracteres.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          falta:
+            value:
+              error: Se requiere el campo valor.
+              campo: valor
+          vacio:
+            value:
+              error: El valor no puede estar vacío.
+              campo: valor
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '404':
+    description: No existe.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          parametro:
+            value:
+              error: Parámetro no encontrado.
+  '409':
+    description: Solo lectura.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          fidelizacion:
+            value:
+              error: Los parámetros de Fidelización se administran en la pestaña Fidelización.
+              campo: valor
+  '422':
+    description: Valor fuera de rango o de tipo.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          rango:
+            value:
+              error: El valor debe ser un número entero entre 30 y 240.
+              campo: valor

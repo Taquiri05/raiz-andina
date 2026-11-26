@@ -1,0 +1,85 @@
+tags:
+- Carta
+summary: Marcar o desmarcar agotado manual
+description: Requiere el rol SUPER_ADMIN o ADMIN_SEDE. No cambia el agotado automático que gestiona Inventario.
+security:
+- BearerAuth: []
+parameters:
+- name: platillo_id
+  in: path
+  required: true
+  schema:
+    type: integer
+    minimum: 0
+  example: 12
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        properties:
+          agotado_manual:
+            type: boolean
+        required:
+        - agotado_manual
+      example:
+        agotado_manual: true
+responses:
+  '200':
+    description: Platillo actualizado.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/Producto'
+        example:
+          id: 7
+          sede_id: 1
+          nombre: Lomo saltado
+          descripcion: Plato de ejemplo
+          precio: 28.5
+          imagen_url: https://ejemplo.invalid/lomo.jpg
+          imagen_public_id: ejemplo/lomo
+          activo: true
+          agotado_manual: false
+          agotado_auto: false
+          disponible: true
+          categoria_id: 3
+          categoria: Platos de fondo
+  '400':
+    description: Datos inválidos, o JSON mal formado.
+    content:
+      application/json:
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/ErrorValidacion'
+          - $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          validacion:
+            value:
+              error: Datos inválidos
+              detalles:
+                agotado_manual:
+                - Missing data for required field.
+          json_mal_formado:
+            value:
+              error: The browser (or proxy) sent a request that this server could not understand.
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '404':
+    description: No existe o es de otra sede.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          platillo:
+            value:
+              error: Platillo no encontrado.
+          otra_sede:
+            value:
+              error: Recurso no encontrado.
+  '415':
+    $ref: '#/components/responses/CuerpoNoJson'

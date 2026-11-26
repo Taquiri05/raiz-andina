@@ -1,0 +1,90 @@
+tags:
+- Carta
+summary: Ordenar las categorías de una sede
+description: Requiere el rol SUPER_ADMIN o ADMIN_SEDE. ids debe contener todas las categorías de la sede, una sola
+  vez.
+security:
+- BearerAuth: []
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        properties:
+          ids:
+            type: array
+            items:
+              type: integer
+            minItems: 1
+            maxItems: 100
+          sede_id:
+            type: integer
+            nullable: true
+            description: Obligatoria para SUPER_ADMIN; ignorada para ADMIN_SEDE.
+        required:
+        - ids
+      example:
+        ids:
+        - 3
+        - 1
+        - 2
+        sede_id: 1
+responses:
+  '200':
+    description: Categorías en el nuevo orden.
+    content:
+      application/json:
+        schema:
+          type: array
+          items:
+            $ref: '#/components/schemas/CategoriaConTotal'
+        example:
+        - id: 3
+          sede_id: 1
+          nombre: Platos de fondo
+          descripcion: Cocina criolla
+          orden: 2
+          activo: true
+          total_productos: 8
+  '400':
+    description: Datos inválidos, o JSON mal formado.
+    content:
+      application/json:
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/ErrorValidacion'
+          - $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          validacion:
+            value:
+              error: Datos inválidos
+              detalles:
+                ids:
+                - Missing data for required field.
+          json_mal_formado:
+            value:
+              error: The browser (or proxy) sent a request that this server could not understand.
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '415':
+    $ref: '#/components/responses/CuerpoNoJson'
+  '422':
+    description: Falta la sede o la lista no coincide.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          sede_requerida:
+            value:
+              error: Indica la sede (sede_id).
+              codigo: SEDE_REQUERIDA
+              campo: sede_id
+          orden:
+            value:
+              error: El orden debe incluir todas las categorías de la sede, una sola vez.
+              codigo: ORDEN_INVALIDO
+              campo: ids

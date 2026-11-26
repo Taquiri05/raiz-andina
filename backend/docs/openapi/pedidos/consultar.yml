@@ -1,52 +1,60 @@
 tags:
-  - Pedidos
+- Pedidos
 summary: Consultar el estado de un pedido por su código
-description: >-
-  Seguimiento del pedido (estado, ítems y pago). Incluye ultimo_pago (el estado de pago más reciente, útil para ofrecer
-  reintentar un pago FALLIDO), devolucion (solo si el pedido CANCELADO tuvo pago en línea: EN_CURSO, DEVUELTA, MANUAL
-  o MANUAL_PENDIENTE) y cupon_codigo. Autorización: el cliente solo ve sus pedidos; ADMIN_SEDE y COCINA los de su sede;
-  SUPER_ADMIN todos; un invitado debe enviar la cabecera X-Seguimiento-Token. Si el pago está pendiente se concilia con
-  la pasarela (máx. una vez cada 5 s).
+description: 'Seguimiento del pedido (estado, ítems y pago). Incluye ultimo_pago (el estado de pago más reciente,
+  útil para ofrecer reintentar un pago FALLIDO), devolucion (solo si el pedido CANCELADO tuvo pago en línea: EN_CURSO,
+  DEVUELTA, MANUAL o MANUAL_PENDIENTE) y cupon_codigo. Autorización: el cliente solo ve sus pedidos; ADMIN_SEDE
+  y COCINA los de su sede; SUPER_ADMIN todos; un invitado debe enviar la cabecera X-Seguimiento-Token. Si el pago
+  está pendiente se concilia con la pasarela (máx. una vez cada 5 s).'
 security:
-  - {}
-  - BearerAuth: []
+- {}
+- BearerAuth: []
 parameters:
-  - name: codigo
-    in: path
-    required: true
-    description: Código público del pedido.
-    schema: {type: string, example: RAIZ-7K3M9Q}
-  - name: X-Seguimiento-Token
-    in: header
-    required: false
-    description: Token de seguimiento entregado al invitado al crear el pedido (no hace falta con sesión).
-    schema: {type: string}
+- name: codigo
+  in: path
+  required: true
+  description: Código público del pedido.
+  schema:
+    type: string
+    example: RAIZ-7K3M9Q
+- name: X-Seguimiento-Token
+  in: header
+  required: false
+  description: Token de seguimiento entregado al invitado al crear el pedido (no hace falta con sesión).
+  schema:
+    type: string
 responses:
-  "200":
+  '200':
     description: Pedido encontrado.
     content:
       application/json:
         schema:
           allOf:
-            - $ref: '#/components/schemas/Pedido'
-            - type: object
-              properties:
-                ultimo_pago:
-                  allOf:
-                    - $ref: '#/components/schemas/Pago'
-                  nullable: true
-                devolucion:
-                  type: string
-                  nullable: true
-                  enum: [EN_CURSO, DEVUELTA, MANUAL, MANUAL_PENDIENTE]
-                cupon_codigo: {type: string, nullable: true}
+          - $ref: '#/components/schemas/Pedido'
+          - type: object
+            properties:
+              ultimo_pago:
+                allOf:
+                - $ref: '#/components/schemas/Pago'
+                nullable: true
+              devolucion:
+                type: string
+                nullable: true
+                enum:
+                - EN_CURSO
+                - DEVUELTA
+                - MANUAL
+                - MANUAL_PENDIENTE
+              cupon_codigo:
+                type: string
+                nullable: true
         example:
           id: 45
           codigo: RAIZ-7K3M9Q
           sede_id: 1
           usuario_id: 12
           modalidad: DELIVERY
-          direccion_entrega: "Jr. Lima 450, Ayacucho"
+          direccion_entrega: Jr. Lima 450, Ayacucho
           estado: RECIBIDO
           estado_pago: PENDIENTE
           subtotal: 57.0
@@ -54,21 +62,34 @@ responses:
           costo_delivery: 5.0
           total: 62.0
           tiempo_estimado_min: 35
-          created_at: "2026-01-15T12:30:00"
+          created_at: '2026-01-15T12:30:00'
           items:
-            - {id: 31, producto_id: 7, nombre_producto: Lomo saltado, cantidad: 2, precio_unitario: 28.5, subtotal: 57.0, nota: null}
-          ultimo_pago: {id: 9, pedido_id: 45, metodo: TARJETA, monto: 62.0, estado: PENDIENTE, codigo_error: null, comprobante_numero: null, confirmado_at: null}
+          - id: 31
+            producto_id: 7
+            nombre_producto: Lomo saltado
+            cantidad: 2
+            precio_unitario: 28.5
+            subtotal: 57.0
+            nota: null
+          ultimo_pago:
+            id: 9
+            pedido_id: 45
+            metodo: TARJETA
+            monto: 62.0
+            estado: PENDIENTE
+            codigo_error: null
+            comprobante_numero: null
+            confirmado_at: null
           devolucion: null
           cupon_codigo: null
-  "401":
-    description: Token inválido o expirado.
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '404':
+    description: El código no existe o el solicitante no está autorizado (se responde igual para no revelar pedidos
+      ajenos).
     content:
       application/json:
-        schema: {$ref: '#/components/schemas/Error'}
-        example: {error: "Token expirado. Inicie sesión nuevamente."}
-  "404":
-    description: El código no existe o el solicitante no está autorizado (se responde igual para no revelar pedidos ajenos).
-    content:
-      application/json:
-        schema: {$ref: '#/components/schemas/Error'}
-        example: {error: Pedido no encontrado.}
+        schema:
+          $ref: '#/components/schemas/Error'
+        example:
+          error: Pedido no encontrado.

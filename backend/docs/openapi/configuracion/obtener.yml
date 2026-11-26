@@ -1,0 +1,24 @@
+tags:
+- Configuración
+summary: Consultar la configuración efectiva
+description: 'Requiere el rol SUPER_ADMIN o ADMIN_SEDE. Mapa clave-valor: los globales y, para ADMIN_SEDE, los de
+  su sede encima.'
+security:
+- BearerAuth: []
+responses:
+  '200':
+    description: Configuración.
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties:
+            type: string
+            nullable: true
+        example:
+          nombre_negocio: Negocio Ficticio
+          horario_apertura: '12:00'
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'

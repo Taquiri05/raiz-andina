@@ -1,0 +1,99 @@
+tags:
+- Inventario
+summary: Reemplazar la receta de un producto
+description: Requiere el rol ADMIN_SEDE o SUPER_ADMIN. Sustituye todos los ingredientes (lista vacía = sin receta).
+security:
+- BearerAuth: []
+parameters:
+- name: producto_id
+  in: path
+  required: true
+  schema:
+    type: integer
+    minimum: 0
+  example: 12
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        properties:
+          ingredientes:
+            type: array
+            items:
+              type: object
+              properties:
+                insumo_id:
+                  type: integer
+                cantidad:
+                  type: number
+                  minimum: 0.001
+              required:
+              - insumo_id
+              - cantidad
+        required:
+        - ingredientes
+      example:
+        ingredientes:
+        - insumo_id: 4
+          cantidad: 0.25
+responses:
+  '200':
+    description: Receta guardada.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/Receta'
+        example:
+          producto_id: 7
+          ingredientes:
+          - insumo_id: 4
+            nombre: Arroz ficticio
+            unidad: KG
+            cantidad: 0.25
+  '400':
+    description: Datos inválidos, insumo repetido o de otra sede, o JSON mal formado.
+    content:
+      application/json:
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/ErrorValidacion'
+          - $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          validacion:
+            value:
+              error: Datos inválidos
+              detalles:
+                ingredientes:
+                - Missing data for required field.
+          repetido:
+            value:
+              error: Un insumo solo puede aparecer una vez en la receta.
+              campo: ingredientes
+          sede:
+            value:
+              error: Todos los insumos de la receta deben existir y pertenecer a la sede del producto.
+              campo: ingredientes
+          json_mal_formado:
+            value:
+              error: The browser (or proxy) sent a request that this server could not understand.
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '404':
+    description: No existe o es de otra sede.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          producto:
+            value:
+              error: Producto no encontrado.
+          otra_sede:
+            value:
+              error: Recurso no encontrado.
+  '415':
+    $ref: '#/components/responses/CuerpoNoJson'

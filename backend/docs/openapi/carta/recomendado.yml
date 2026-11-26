@@ -1,0 +1,56 @@
+tags:
+- Carta
+summary: Consultar el recomendado de hoy
+description: Público y sin caché. platillo es null si no hay recomendado o el producto está inactivo.
+parameters:
+- name: sede_id
+  in: query
+  required: true
+  schema:
+    type: integer
+  example: 1
+  description: Sede consultada.
+responses:
+  '200':
+    description: Recomendado de la fecha.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            fecha:
+              type: string
+              format: date
+            platillo:
+              allOf:
+              - $ref: '#/components/schemas/PlatilloCarta'
+              nullable: true
+              type: object
+        example:
+          fecha: '2026-11-26'
+          platillo:
+            id: 1
+            nombre: texto
+            descripcion: null
+            precio: 1.5
+            imagen_url: null
+            activo: true
+            agotado_manual: true
+            agotado_auto: true
+            disponible: true
+            categoria_id: 1
+            etiquetas:
+            - texto
+            calificacion_promedio: 1.5
+            calificacion_total: 1
+  '422':
+    description: Falta sede_id o no es un entero.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          sede_requerida:
+            value:
+              error: Indica la sede (sede_id).
+              codigo: SEDE_REQUERIDA

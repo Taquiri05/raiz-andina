@@ -1,0 +1,53 @@
+tags:
+  - Usuarios
+summary: Crear una cuenta
+description: >-
+  Requiere el rol SUPER_ADMIN. Crea una cuenta activa de cualquier rol. ADMIN_SEDE, COCINA y MOZO exigen sede_id; solo puede haber una cuenta de Cocina activa por sede.
+security:
+  - BearerAuth: []
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        required: [nombre, email, password, rol]
+        properties:
+          nombre: {type: string, minLength: 2, maxLength: 100}
+          email: {type: string, format: email}
+          telefono: {type: string, nullable: true, description: "Celular peruano: 9 dígitos que empiezan con 9; admite espacios, guiones y prefijo +51. Se guarda como 9 dígitos."}
+          password: {type: string, format: password, minLength: 8, maxLength: 128}
+          rol: {type: string, enum: [CLIENTE, COCINA, ADMIN_SEDE, SUPER_ADMIN, MOZO]}
+          sede_id: {type: integer, nullable: true}
+      example: {nombre: Luis Rojas, email: luis@correo.pe, telefono: "912345678", password: ClaveFicticia123, rol: COCINA, sede_id: 2}
+responses:
+  "201":
+    description: Cuenta creada.
+    content:
+      application/json:
+        schema: {$ref: '#/components/schemas/Usuario'}
+        example: {id: 15, nombre: Luis Rojas, email: luis@correo.pe, telefono: "912345678", rol: COCINA, sede_id: 2, activo: true}
+  "400":
+    description: Datos inválidos, rol sin la sede obligatoria o JSON mal formado.
+    content:
+      application/json:
+        schema: {anyOf: [{$ref: '#/components/schemas/ErrorValidacion'}, {$ref: '#/components/schemas/ErrorNegocio'}]}
+        examples:
+          validacion: {value: {error: Datos inválidos, detalles: {rol: ["Must be one of: CLIENTE, COCINA, ADMIN_SEDE, SUPER_ADMIN, MOZO."]}}}
+          sede_obligatoria: {value: {error: "Las cuentas de Administrador de Sede, de Cocina y de Mozo requieren una sede asignada.", campo: sede_id}}
+          json_mal_formado: {value: {error: "The browser (or proxy) sent a request that this server could not understand."}}
+  "401":
+    $ref: '#/components/responses/NoAutenticado'
+  "403":
+    $ref: '#/components/responses/SoloSuperAdmin'
+  "409":
+    description: Correo ya registrado, segunda Cocina activa en la sede u otro dato rechazado por la base.
+    content:
+      application/json:
+        schema: {$ref: '#/components/schemas/ErrorNegocio'}
+        examples:
+          correo: {value: {error: El correo electrónico ya está registrado., campo: email}}
+          cocina: {value: {error: "Ya existe una cuenta de Cocina activa en esta sede. Desactívela antes de asignar otra.", campo: sede_id}}
+          duplicado: {value: {error: "No se pudo guardar el usuario: dato duplicado."}}
+  "415":
+    $ref: '#/components/responses/CuerpoNoJson'

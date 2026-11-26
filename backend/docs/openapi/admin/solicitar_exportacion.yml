@@ -1,0 +1,123 @@
+tags:
+- Administración
+summary: Solicitar un reporte de más de 31 días
+description: Requiere el rol SUPER_ADMIN o ADMIN_SEDE. Encola la generación. Los parámetros van en el cuerpo JSON
+  o en la query.
+security:
+- BearerAuth: []
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        properties:
+          desde:
+            type: string
+            format: date
+          hasta:
+            type: string
+            format: date
+          formato:
+            type: string
+            enum:
+            - xlsx
+            - pdf
+          sede_id:
+            type: integer
+            nullable: true
+        required:
+        - desde
+        - hasta
+        - formato
+      example:
+        desde: '2026-01-01'
+        hasta: '2026-11-26'
+        formato: xlsx
+        sede_id: 1
+responses:
+  '202':
+    description: Solicitud encolada.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            id:
+              type: string
+            estado:
+              type: string
+            formato:
+              type: string
+              enum:
+              - xlsx
+              - pdf
+            mensaje:
+              type: string
+              nullable: true
+        example:
+          id: 3f0c2a8e-0000-4000-8000-000000000001
+          estado: PENDIENTE
+          formato: xlsx
+          mensaje: En proceso
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '404':
+    description: Sede ajena a un ADMIN_SEDE.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          ajena:
+            value:
+              error: Recurso no encontrado.
+              codigo: RECURSO_NO_ENCONTRADO
+  '422':
+    description: Rango, formato o sede inválidos.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          incompleto:
+            value:
+              error: Debe indicar desde y hasta juntos.
+              codigo: RANGO_INCOMPLETO
+          formato_fecha:
+            value:
+              error: Las fechas deben tener formato AAAA-MM-DD.
+              codigo: FECHA_INVALIDA
+          invertido:
+            value:
+              error: La fecha desde no puede ser posterior a hasta.
+              codigo: RANGO_INVERTIDO
+          maximo:
+            value:
+              error: El rango máximo es de 366 días.
+              codigo: RANGO_MAXIMO_EXCEDIDO
+          sede:
+            value:
+              error: sede_id debe ser un número entero.
+              codigo: SEDE_INVALIDA
+          formato:
+            value:
+              error: El formato debe ser xlsx o pdf.
+              codigo: FORMATO_INVALIDO
+          corto:
+            value:
+              error: Use la descarga inmediata para rangos de hasta 31 días.
+              codigo: RANGO_NO_REQUIERE_COLA
+  '503':
+    description: Cola no disponible.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          cola:
+            value:
+              error: La cola de reportes no está disponible. Intente nuevamente en unos minutos.
+              codigo: COLA_NO_DISPONIBLE

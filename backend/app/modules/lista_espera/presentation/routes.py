@@ -7,6 +7,8 @@ from app.modules.lista_espera.application.service import CredencialEntrada
 from app.modules.lista_espera.bootstrap import crear_servicio_lista_espera, obtener_limiter
 from app.modules.lista_espera.domain.reglas import ErrorListaEspera
 from app.utils.decorators import rol_requerido
+from flasgger import swag_from
+from app.core.presentation.openapi import ruta_openapi
 
 from .schemas import InscribirInvitadoSchema, InscribirRegistradoSchema
 
@@ -42,6 +44,7 @@ def _credencial() -> CredencialEntrada:
 @bp.route("", methods=["POST"])
 @limiter.limit(_limite)
 @jwt_required(optional=True)
+@swag_from(ruta_openapi("lista_espera/inscribir.yml"))
 def inscribir():
     """Registrado (JWT) o invitado (nombre y contacto; el token se devuelve UNA sola vez)."""
     usuario_id = _usuario_cliente_id()
@@ -58,6 +61,7 @@ def inscribir():
 
 @bp.route("/mias", methods=["GET"])
 @rol_requerido("CLIENTE")
+@swag_from(ruta_openapi("lista_espera/mias.yml"))
 def mias():
     """Entradas activas (ESPERANDO o NOTIFICADO) del cliente registrado."""
     return jsonify({"entradas": crear_servicio_lista_espera().listar_mias(int(get_jwt_identity()))}), 200
@@ -66,6 +70,7 @@ def mias():
 @bp.route("/<int:entrada_id>", methods=["GET"])
 @limiter.limit(_limite)
 @jwt_required(optional=True)
+@swag_from(ruta_openapi("lista_espera/consultar.yml"))
 def consultar(entrada_id):
     try:
         return jsonify(crear_servicio_lista_espera().obtener(entrada_id, _credencial())), 200
@@ -76,6 +81,7 @@ def consultar(entrada_id):
 @bp.route("/<int:entrada_id>/cancelar", methods=["POST"])
 @limiter.limit(_limite)
 @jwt_required(optional=True)
+@swag_from(ruta_openapi("lista_espera/cancelar.yml"))
 def cancelar(entrada_id):
     try:
         return jsonify(crear_servicio_lista_espera().cancelar(entrada_id, _credencial())), 200

@@ -1,0 +1,96 @@
+tags:
+- Administración
+summary: Descargar el reporte (hasta 31 días)
+description: Requiere el rol SUPER_ADMIN o ADMIN_SEDE. Devuelve el archivo adjunto (xlsx o PDF según formato) y
+  registra auditoría. Los parámetros también se aceptan en un cuerpo JSON.
+security:
+- BearerAuth: []
+parameters:
+- name: formato
+  in: query
+  required: true
+  schema:
+    type: string
+    enum:
+    - xlsx
+    - pdf
+  example: xlsx
+- name: desde
+  in: query
+  required: false
+  schema:
+    type: string
+    format: date
+  example: '2026-11-01'
+- name: hasta
+  in: query
+  required: false
+  schema:
+    type: string
+    format: date
+  example: '2026-11-26'
+- name: sede_id
+  in: query
+  required: false
+  schema:
+    type: integer
+  example: 1
+  description: SUPER_ADMIN puede acotar por sede; ADMIN_SEDE queda en la suya.
+responses:
+  '200':
+    description: Archivo adjunto.
+    content:
+      application/octet-stream:
+        schema:
+          type: string
+          format: binary
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '404':
+    description: Sede ajena a un ADMIN_SEDE.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          ajena:
+            value:
+              error: Recurso no encontrado.
+              codigo: RECURSO_NO_ENCONTRADO
+  '422':
+    description: Formato, rango o sede inválidos, o rango mayor de 31 días.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          incompleto:
+            value:
+              error: Debe indicar desde y hasta juntos.
+              codigo: RANGO_INCOMPLETO
+          formato_fecha:
+            value:
+              error: Las fechas deben tener formato AAAA-MM-DD.
+              codigo: FECHA_INVALIDA
+          invertido:
+            value:
+              error: La fecha desde no puede ser posterior a hasta.
+              codigo: RANGO_INVERTIDO
+          maximo:
+            value:
+              error: El rango máximo es de 366 días.
+              codigo: RANGO_MAXIMO_EXCEDIDO
+          sede:
+            value:
+              error: sede_id debe ser un número entero.
+              codigo: SEDE_INVALIDA
+          formato:
+            value:
+              error: El formato debe ser xlsx o pdf.
+              codigo: FORMATO_INVALIDO
+          cola:
+            value:
+              error: Los rangos mayores de 31 días se generan en segundo plano.
+              codigo: RANGO_REQUIERE_COLA

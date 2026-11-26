@@ -1,0 +1,169 @@
+tags:
+- Reservas
+summary: Agenda de reservas
+description: Requiere el rol SUPER_ADMIN o ADMIN_SEDE. Paginada. Sin fechas lista desde hoy; con anteriores=1 las
+  pasadas. ADMIN_SEDE queda en su sede; sede_id solo lo usa SUPER_ADMIN.
+security:
+- BearerAuth: []
+parameters:
+- name: sede_id
+  in: query
+  required: false
+  schema:
+    type: integer
+  example: 1
+- name: desde
+  in: query
+  required: false
+  schema:
+    type: string
+    format: date
+  example: '2026-11-26'
+- name: hasta
+  in: query
+  required: false
+  schema:
+    type: string
+    format: date
+  example: '2026-12-31'
+- name: anteriores
+  in: query
+  required: false
+  schema:
+    type: string
+  example: '1'
+- name: estado
+  in: query
+  required: false
+  schema:
+    type: string
+    enum:
+    - pendiente
+    - confirmada
+    - asistio
+    - completada
+    - cancelada
+  example: pendiente
+- name: q
+  in: query
+  required: false
+  schema:
+    type: string
+  example: RES-7K
+  description: Código o nombre (hasta 60 caracteres).
+- name: page
+  in: query
+  required: false
+  schema:
+    type: integer
+  example: 1
+- name: page_size
+  in: query
+  required: false
+  schema:
+    type: integer
+  example: 20
+  description: Entre 1 y 100.
+responses:
+  '200':
+    description: Página.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            items:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  codigo_confirmacion:
+                    type: string
+                  cliente_nombre:
+                    type: string
+                  cliente_contacto:
+                    type: string
+                  fecha:
+                    type: string
+                    format: date
+                  hora:
+                    type: string
+                  num_personas:
+                    type: integer
+                  tipo_ocasion:
+                    type: string
+                    enum:
+                    - familiar
+                    - romantica
+                    - reunion
+                  estado:
+                    type: string
+                    enum:
+                    - pendiente
+                    - confirmada
+                    - asistio
+                    - completada
+                    - cancelada
+                  sede_id:
+                    type: integer
+                  mesa:
+                    type: object
+                    properties:
+                      numero:
+                        type: integer
+                      capacidad:
+                        type: integer
+                    nullable: true
+            total:
+              type: integer
+            page:
+              type: integer
+            page_size:
+              type: integer
+            pages:
+              type: integer
+        example:
+          items:
+          - id: 21
+            codigo_confirmacion: RES-7K3M
+            cliente_nombre: Ana Quispe
+            cliente_contacto: '987654321'
+            fecha: '2026-12-05'
+            hora: '13:00:00'
+            num_personas: 4
+            tipo_ocasion: familiar
+            estado: pendiente
+            sede_id: 1
+            mesa:
+              numero: 5
+              capacidad: 4
+          total: 1
+          page: 1
+          page_size: 20
+          pages: 1
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '422':
+    description: Fecha, rango o estado inválidos.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          fecha:
+            value:
+              error: La fecha debe tener el formato AAAA-MM-DD.
+              codigo: FECHA_INVALIDA
+              campo: desde
+          estado:
+            value:
+              error: El estado no es válido.
+              campo: estado
+          rango:
+            value:
+              error: La fecha «desde» no puede ser posterior a «hasta».
+              campo: desde

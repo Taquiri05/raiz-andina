@@ -1,0 +1,48 @@
+tags:
+- Carta
+summary: Quitar el recomendado de hoy
+description: Requiere el rol SUPER_ADMIN o ADMIN_SEDE. Si no había recomendado responde quitado = false.
+security:
+- BearerAuth: []
+parameters:
+- name: sede_id
+  in: query
+  required: false
+  schema:
+    type: integer
+  example: 1
+  description: Obligatorio para SUPER_ADMIN; ADMIN_SEDE usa su sede.
+responses:
+  '200':
+    description: Resultado.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            sede_id:
+              type: integer
+            fecha:
+              type: string
+              format: date
+            quitado:
+              type: boolean
+        example:
+          sede_id: 1
+          fecha: '2026-11-26'
+          quitado: true
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '422':
+    description: Falta la sede.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          sede_requerida:
+            value:
+              error: Indica la sede (sede_id).
+              codigo: SEDE_REQUERIDA

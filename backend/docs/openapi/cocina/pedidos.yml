@@ -1,0 +1,73 @@
+tags:
+- Cocina
+summary: Tablero de cocina
+description: Requiere el rol COCINA o ADMIN_SEDE o SUPER_ADMIN. Pedidos pagados (o en mesa ya enviados) en RECIBIDO,
+  EN_PREPARACION o LISTO, del más antiguo al más reciente. Sin precios ni datos de pago. mesa_numero solo aparece
+  en pedidos en mesa.
+security:
+- BearerAuth: []
+responses:
+  '200':
+    description: Pedidos.
+    content:
+      application/json:
+        schema:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+              codigo:
+                type: string
+              sede_id:
+                type: integer
+              estado:
+                type: string
+                enum:
+                - RECIBIDO
+                - EN_PREPARACION
+                - LISTO
+              modalidad:
+                type: string
+              tiempo_transcurrido_min:
+                type: integer
+                nullable: true
+              minutos_en_estado:
+                type: integer
+                nullable: true
+              cliente_nombre_corto:
+                type: string
+                nullable: true
+              mesa_numero:
+                type: integer
+              items:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    nombre_producto:
+                      type: string
+                    cantidad:
+                      type: integer
+                    nota:
+                      type: string
+                      nullable: true
+        example:
+        - id: 45
+          codigo: RAIZ-7K3M9Q
+          sede_id: 1
+          estado: RECIBIDO
+          modalidad: DELIVERY
+          tiempo_transcurrido_min: 12
+          minutos_en_estado: 4
+          cliente_nombre_corto: Ana Q.
+          mesa_numero: 5
+          items:
+          - nombre_producto: Lomo saltado
+            cantidad: 2
+            nota: Sin ají
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'

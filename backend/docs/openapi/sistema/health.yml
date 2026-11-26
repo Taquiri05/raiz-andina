@@ -1,0 +1,23 @@
+tags:
+- Sistema
+summary: Estado de la API
+description: Público. database solo aparece en development con DB_NAME_OVERRIDE activo.
+responses:
+  '200':
+    description: API activa.
+    content:
+      application/json:
+        schema:
+          type: object
+          required:
+          - status
+          properties:
+            status:
+              type: string
+            message:
+              type: string
+            database:
+              type: string
+        example:
+          status: ok
+          message: API Raíz Andina

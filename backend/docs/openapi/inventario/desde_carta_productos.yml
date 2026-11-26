@@ -1,0 +1,184 @@
+tags:
+- Inventario
+summary: Vista previa para agregar insumos desde la carta
+description: Requiere el rol ADMIN_SEDE o SUPER_ADMIN. Productos activos de las categorías con su estado de control
+  de stock. categoria se incluye solo si se pide una.
+security:
+- BearerAuth: []
+parameters:
+- name: categoria_id
+  in: query
+  required: true
+  schema:
+    type: array
+    items:
+      type: integer
+  example:
+  - 6
+  description: Repetible.
+- name: sede_id
+  in: query
+  required: false
+  schema:
+    type: integer
+  example: 1
+  description: Obligatorio para SUPER_ADMIN.
+responses:
+  '200':
+    description: Categorías y productos.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            categorias:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  nombre:
+                    type: string
+            categoria:
+              type: object
+              properties:
+                id:
+                  type: integer
+                nombre:
+                  type: string
+            productos:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  nombre:
+                    type: string
+                  categoria_id:
+                    type: integer
+                  estado:
+                    type: string
+                    enum:
+                    - SIN_CONTROL
+                    - CON_RECETA
+                    - INSUMO_EXISTENTE
+                  unidad_sugerida:
+                    type: string
+                    enum:
+                    - L
+                    - UNIDAD
+                  opciones:
+                    type: object
+                    properties:
+                      UNIDAD:
+                        type: object
+                        properties:
+                          nombre_insumo:
+                            type: string
+                          cantidad_receta:
+                            type: number
+                          insumo:
+                            allOf:
+                            - $ref: '#/components/schemas/Insumo'
+                            nullable: true
+                            type: object
+                      L:
+                        type: object
+                        properties:
+                          nombre_insumo:
+                            type: string
+                          cantidad_receta:
+                            type: number
+                          insumo:
+                            allOf:
+                            - $ref: '#/components/schemas/Insumo'
+                            nullable: true
+                            type: object
+                  insumo:
+                    allOf:
+                    - $ref: '#/components/schemas/Insumo'
+                    nullable: true
+                    type: object
+        example:
+          categorias:
+          - id: 6
+            nombre: Bebidas
+          categoria:
+            id: 6
+            nombre: Bebidas
+          productos:
+          - id: 7
+            nombre: Chicha morada (vaso)
+            categoria_id: 6
+            estado: SIN_CONTROL
+            unidad_sugerida: L
+            opciones:
+              UNIDAD:
+                nombre_insumo: Chicha morada
+                cantidad_receta: 0.3
+                insumo:
+                  id: 4
+                  sede_id: 1
+                  nombre: Arroz ficticio
+                  unidad: KG
+                  stock_actual: 25.0
+                  stock_minimo: 5.0
+                  activo: true
+                  categoria: Carnes y aves
+                  bajo_minimo: false
+                  created_at: '2026-11-02T09:00:00'
+                  updated_at: '2026-11-02T09:00:00'
+              L:
+                nombre_insumo: Chicha morada
+                cantidad_receta: 0.3
+                insumo:
+                  id: 4
+                  sede_id: 1
+                  nombre: Arroz ficticio
+                  unidad: KG
+                  stock_actual: 25.0
+                  stock_minimo: 5.0
+                  activo: true
+                  categoria: Carnes y aves
+                  bajo_minimo: false
+                  created_at: '2026-11-02T09:00:00'
+                  updated_at: '2026-11-02T09:00:00'
+            insumo:
+              id: 4
+              sede_id: 1
+              nombre: Arroz ficticio
+              unidad: KG
+              stock_actual: 25.0
+              stock_minimo: 5.0
+              activo: true
+              categoria: Carnes y aves
+              bajo_minimo: false
+              created_at: '2026-11-02T09:00:00'
+              updated_at: '2026-11-02T09:00:00'
+  '400':
+    description: Falta la sede o la categoría.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          faltan:
+            value:
+              error: Indica la sede y al menos una categoría.
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '404':
+    description: Categoría inexistente en la sede.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          categoria:
+            value:
+              error: Categoría no encontrada.
+              campo: categoria_id

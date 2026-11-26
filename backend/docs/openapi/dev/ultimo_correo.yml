@@ -1,0 +1,53 @@
+tags:
+- Desarrollo
+summary: Último correo simulado
+description: Solo existe fuera de producción y no exige autenticación. Lee el buzón de desarrollo.
+parameters:
+- name: destinatario
+  in: query
+  required: true
+  schema:
+    type: string
+  example: ana@ejemplo.invalid
+responses:
+  '200':
+    description: Correo.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            destinatario:
+              type: string
+            asunto:
+              type: string
+            cuerpo:
+              type: string
+            enviado_at:
+              type: string
+              format: date-time
+        example:
+          destinatario: ana@ejemplo.invalid
+          asunto: Asunto ficticio
+          cuerpo: Texto ficticio
+          enviado_at: '2026-11-26T09:00:00'
+  '400':
+    description: Falta destinatario.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          falta:
+            value:
+              error: Falta el parámetro destinatario.
+  '404':
+    description: Sin correos.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          vacio:
+            value:
+              error: No hay correos para ese destinatario.

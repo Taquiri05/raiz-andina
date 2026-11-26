@@ -1,0 +1,16 @@
+tags:
+- Desarrollo
+summary: Ejecutar la tarea de pedidos demorados
+description: Solo existe fuera de producción y no exige autenticación. Sin cuerpo.
+responses:
+  '200':
+    description: Alertas emitidas.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            emitidas:
+              type: integer
+        example:
+          emitidas: 0

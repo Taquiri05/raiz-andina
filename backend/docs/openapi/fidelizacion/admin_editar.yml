@@ -1,0 +1,113 @@
+tags:
+- Fidelización (administración)
+summary: Editar un cupón del catálogo
+description: Requiere el rol SUPER_ADMIN. Actualiza solo lo enviado.
+security:
+- BearerAuth: []
+parameters:
+- name: catalogo_id
+  in: path
+  required: true
+  schema:
+    type: integer
+    minimum: 0
+  example: 12
+requestBody:
+  required: false
+  content:
+    application/json:
+      schema:
+        type: object
+        properties:
+          nombre:
+            type: string
+            minLength: 2
+            maxLength: 80
+          puntos_requeridos:
+            type: integer
+            minimum: 1
+            maximum: 1000000
+          tipo_descuento:
+            type: string
+            enum:
+            - MONTO
+            - PORCENTAJE
+          valor:
+            type: number
+            minimum: 0
+            exclusiveMinimum: true
+            description: Si es PORCENTAJE, hasta 100.
+          vigencia_dias:
+            type: integer
+            minimum: 1
+            maximum: 3650
+          monto_minimo_pedido:
+            type: number
+            minimum: 0
+          nivel_minimo:
+            type: string
+            enum:
+            - BRONCE
+            - PLATA
+            - ORO
+          activo:
+            type: boolean
+      example:
+        nombre: S/ 10 de descuento
+        puntos_requeridos: 100
+        tipo_descuento: MONTO
+        valor: 10.0
+        vigencia_dias: 30
+        monto_minimo_pedido: 30.0
+        nivel_minimo: BRONCE
+        activo: true
+responses:
+  '200':
+    description: Actualizado.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ItemCatalogoCupon'
+        example:
+          id: 2
+          nombre: S/ 10 de descuento
+          puntos_requeridos: 100
+          tipo_descuento: MONTO
+          valor: 10.0
+          monto_minimo_pedido: 30.0
+          vigencia_dias: 30
+          nivel_minimo: BRONCE
+          activo: true
+  '400':
+    description: Datos o regla inválidos.
+    content:
+      application/json:
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/ErrorValidacion'
+          - $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          validacion:
+            value:
+              error: Datos inválidos
+              detalles:
+                valor:
+                - Not a valid number.
+          porcentaje:
+            value:
+              error: Un porcentaje no puede superar 100.
+              campo: valor
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '404':
+    description: No existe.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          catalogo:
+            value:
+              error: Cupón del catálogo no encontrado.

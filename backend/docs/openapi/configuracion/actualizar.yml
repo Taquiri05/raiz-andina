@@ -1,0 +1,62 @@
+tags:
+- Configuración
+summary: Guardar la configuración
+description: Requiere el rol SUPER_ADMIN o ADMIN_SEDE. ADMIN_SEDE guarda en su sede; SUPER_ADMIN en la global. Los
+  valores se guardan como texto sin validar su formato.
+security:
+- BearerAuth: []
+requestBody:
+  required: false
+  content:
+    application/json:
+      schema:
+        anyOf:
+        - type: object
+          additionalProperties: true
+        - type: array
+          items:
+            type: object
+            required:
+            - clave
+            properties:
+              clave:
+                type: string
+              valor: {}
+        description: 'Mapa {clave: valor}, un objeto {clave, valor} o una lista de ellos. Claves permitidas: nombre_negocio,
+          horario_apertura, horario_cierre, contacto_telefono, contacto_email y las demás definidas en el sistema.'
+      example:
+        nombre_negocio: Negocio Ficticio
+responses:
+  '200':
+    description: Guardada.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            message:
+              type: string
+        example:
+          message: Configuración actualizada
+  '400':
+    description: Cuerpo vacío, formato o clave no reconocidos, o JSON mal formado.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          cuerpo:
+            value:
+              error: Se requiere un cuerpo JSON válido.
+          clave:
+            value:
+              error: 'Clave de configuración no reconocida: otra'
+          json_mal_formado:
+            value:
+              error: The browser (or proxy) sent a request that this server could not understand.
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '415':
+    $ref: '#/components/responses/CuerpoNoJson'

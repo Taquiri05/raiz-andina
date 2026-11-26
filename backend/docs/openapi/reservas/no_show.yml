@@ -1,0 +1,58 @@
+tags:
+- Reservas
+summary: Registrar que el cliente no llegó
+description: Requiere el rol SUPER_ADMIN o ADMIN_SEDE o MOZO. Sin cuerpo. Solo el día de la reserva; la cancela
+  y libera la mesa.
+security:
+- BearerAuth: []
+parameters:
+- name: reserva_id
+  in: path
+  required: true
+  schema:
+    type: integer
+    minimum: 0
+  example: 12
+responses:
+  '200':
+    description: Reserva cancelada.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            id:
+              type: integer
+            estado:
+              type: string
+        example:
+          id: 21
+          estado: cancelada
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '404':
+    description: No existe o es de otra sede.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          no_encontrada:
+            value:
+              error: Reserva no encontrada.
+  '422':
+    description: Estado o fecha no lo permiten.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          transicion:
+            value:
+              error: 'Transición de estado inválida: cancelada → asistio.'
+          dia:
+            value:
+              error: Solo se puede registrar la llegada el día de la reserva.
+              campo: fecha

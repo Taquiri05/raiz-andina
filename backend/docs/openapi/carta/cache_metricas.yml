@@ -1,0 +1,35 @@
+tags:
+- Carta
+summary: Métricas de la caché de la carta
+description: Requiere el rol SUPER_ADMIN o ADMIN_SEDE. Contadores globales (no por sede). Sin Redis responde ceros
+  y degradado = true.
+security:
+- BearerAuth: []
+responses:
+  '200':
+    description: Métricas.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            aciertos:
+              type: integer
+            fallos:
+              type: integer
+            total:
+              type: integer
+            tasa_acierto:
+              type: number
+            degradado:
+              type: boolean
+        example:
+          aciertos: 980
+          fallos: 20
+          total: 1000
+          tasa_acierto: 0.98
+          degradado: false
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'

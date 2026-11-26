@@ -1,0 +1,26 @@
+tags:
+- Sedes
+summary: Listar sedes activas
+description: Público.
+responses:
+  '200':
+    description: Sedes activas.
+    content:
+      application/json:
+        schema:
+          type: array
+          items:
+            $ref: '#/components/schemas/Sede'
+        example:
+        - id: 1
+          nombre: Sede Ficticia
+          direccion: Jr. Ficticio 123
+          telefono: '066312345'
+          hora_apertura: '11:00'
+          hora_cierre: '22:00'
+          activa: true
+          portadas:
+          - id: 2
+            url: https://ejemplo.invalid/portada.jpg
+            orden: 1
+          portada_url: https://ejemplo.invalid/portada.jpg

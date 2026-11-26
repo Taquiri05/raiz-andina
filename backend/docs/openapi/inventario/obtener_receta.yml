@@ -1,0 +1,45 @@
+tags:
+- Inventario
+summary: Consultar la receta de un producto
+description: Requiere el rol ADMIN_SEDE o SUPER_ADMIN. Lista vacía si el producto no tiene receta.
+security:
+- BearerAuth: []
+parameters:
+- name: producto_id
+  in: path
+  required: true
+  schema:
+    type: integer
+    minimum: 0
+  example: 12
+responses:
+  '200':
+    description: Receta.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/Receta'
+        example:
+          producto_id: 7
+          ingredientes:
+          - insumo_id: 4
+            nombre: Arroz ficticio
+            unidad: KG
+            cantidad: 0.25
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '404':
+    description: No existe o es de otra sede.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          producto:
+            value:
+              error: Producto no encontrado.
+          otra_sede:
+            value:
+              error: Recurso no encontrado.

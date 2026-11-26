@@ -1,0 +1,130 @@
+tags:
+- Atención en mesa
+summary: Cobrar y cerrar una cuenta
+description: Requiere el rol MOZO. Registra un pago presencial por cada pedido entregado. Un cuerpo que no sea JSON
+  se trata como vacío.
+security:
+- BearerAuth: []
+parameters:
+- name: cuenta_id
+  in: path
+  required: true
+  schema:
+    type: integer
+    minimum: 0
+  example: 12
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        properties:
+          metodo:
+            type: string
+            enum:
+            - EFECTIVO
+            - TARJETA
+        required:
+        - metodo
+      example:
+        metodo: EFECTIVO
+responses:
+  '200':
+    description: Cuenta cerrada.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            id:
+              type: integer
+            estado:
+              type: string
+            total:
+              type: number
+            metodo:
+              type: string
+            cerrada_at:
+              type: string
+              format: date-time
+            pedidos_cobrados:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  codigo:
+                    type: string
+        example:
+          id: 8
+          estado: CERRADA
+          total: 57.0
+          metodo: EFECTIVO
+          cerrada_at: '2026-11-26T14:00:00'
+          pedidos_cobrados:
+          - id: 45
+            codigo: RAIZ-7K3M9Q
+  '400':
+    description: Falta el método o no es válido.
+    content:
+      application/json:
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/ErrorValidacion'
+          - $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          validacion:
+            value:
+              error: Datos inválidos
+              detalles:
+                metodo:
+                - Missing data for required field.
+          metodo:
+            value:
+              error: El cobro presencial admite EFECTIVO o TARJETA.
+              campo: metodo
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    description: 'Rol no permitido, o: La cuenta es de otro mozo.'
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          dueno:
+            value:
+              error: Solo el mozo que abrió la cuenta puede operarla.
+          rol_no_permitido:
+            value:
+              error: Acceso denegado
+  '404':
+    description: No existe o es de otra sede.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          cuenta:
+            value:
+              error: Cuenta no encontrada.
+          otra_sede:
+            value:
+              error: Recurso no encontrado.
+  '409':
+    description: Cuenta cerrada o con pedidos sin entregar.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          cerrada:
+            value:
+              error: La cuenta ya está cerrada.
+          pendientes:
+            value:
+              error: 'No se puede cerrar la cuenta: hay pedidos sin entregar. Entréguelos o cancélelos primero.'
+              pedidos_pendientes:
+              - RAIZ-7K3M9Q

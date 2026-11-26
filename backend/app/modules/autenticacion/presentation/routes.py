@@ -22,6 +22,7 @@ def _manejar_error(error: ErrorAutenticacion):
 
 
 @bp.route("/registro", methods=["POST"])
+@swag_from(ruta_openapi("auth/registro.yml"))
 def registro():
     try:
         datos = RegistroClienteSchema().load(request.get_json() or {})
@@ -49,6 +50,7 @@ def login():
 
 @bp.route("/recuperar", methods=["POST"])
 @limiter.limit(lambda: current_app.config["RATELIMIT_RECUPERAR"])
+@swag_from(ruta_openapi("auth/recuperar.yml"))
 def recuperar():
     try:
         datos = RecuperarPasswordSchema().load(request.get_json(silent=True) or {})
@@ -59,6 +61,7 @@ def recuperar():
 
 
 @bp.route("/restablecer", methods=["POST"])
+@swag_from(ruta_openapi("auth/restablecer.yml"))
 def restablecer():
     try:
         datos = RestablecerPasswordSchema().load(request.get_json(silent=True) or {})
@@ -83,6 +86,7 @@ def refresh():
 
 @bp.route("/logout", methods=["POST"])
 @jwt_required()
+@swag_from(ruta_openapi("auth/logout.yml"))
 def logout():
     servicio = crear_servicio_autenticacion()
     claims = get_jwt()
@@ -99,6 +103,7 @@ def logout():
 
 @bp.route("/cambiar-password", methods=["PUT"])
 @jwt_required()
+@swag_from(ruta_openapi("auth/cambiar_password.yml"))
 def cambiar_password():
     try:
         datos = CambiarPasswordSchema().load(request.get_json() or {})

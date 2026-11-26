@@ -1,0 +1,82 @@
+tags:
+- Atención en mesa
+summary: Mesas del salón
+description: Requiere el rol MOZO o ADMIN_SEDE. Mesas de la propia sede con su cuenta abierta y reservas.
+security:
+- BearerAuth: []
+responses:
+  '200':
+    description: Mesas.
+    content:
+      application/json:
+        schema:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+              numero:
+                type: integer
+              capacidad:
+                type: integer
+              estado:
+                type: string
+                enum:
+                - LIBRE
+                - OCUPADA
+                - RESERVADA
+              cuenta:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  mozo_id:
+                    type: integer
+                  total:
+                    type: number
+                  abierta_at:
+                    type: string
+                    format: date-time
+                nullable: true
+              reserva_proxima:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  hora:
+                    type: string
+                  cliente_nombre:
+                    type: string
+                    nullable: true
+                nullable: true
+              reserva_asistio:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  cliente_nombre:
+                    type: string
+                    nullable: true
+                nullable: true
+        example:
+        - id: 5
+          numero: 5
+          capacidad: 4
+          estado: LIBRE
+          cuenta:
+            id: 8
+            mozo_id: 4
+            total: 57.0
+            abierta_at: '2026-11-26T13:00:00'
+          reserva_proxima:
+            id: 22
+            hora: '15:00'
+            cliente_nombre: Ana Quispe
+          reserva_asistio:
+            id: 21
+            cliente_nombre: Ana Quispe
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'

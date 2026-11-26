@@ -1,0 +1,120 @@
+tags:
+- Mesas
+summary: Crear una mesa
+description: Requiere el rol SUPER_ADMIN o ADMIN_SEDE. SUPER_ADMIN debe enviar sede_id; ADMIN_SEDE usa su sede.
+security:
+- BearerAuth: []
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        properties:
+          numero:
+            type: integer
+            minimum: 1
+            maximum: 999
+          capacidad:
+            type: integer
+            minimum: 1
+            maximum: 20
+          tipo_ocasion:
+            type: string
+            enum:
+            - familiar
+            - romantica
+            - reunion
+          sede_id:
+            type: integer
+            minimum: 1
+        required:
+        - numero
+        - capacidad
+        - tipo_ocasion
+      example:
+        numero: 5
+        capacidad: 4
+        tipo_ocasion: familiar
+        sede_id: 1
+responses:
+  '201':
+    description: Mesa creada.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/Mesa'
+        example:
+          id: 5
+          sede_id: 1
+          numero: 5
+          capacidad: 4
+          tipo_ocasion: familiar
+          activo: true
+          estado: LIBRE
+  '400':
+    description: Datos inválidos o falta la sede, o JSON mal formado.
+    content:
+      application/json:
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/ErrorValidacion'
+          - $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          validacion:
+            value:
+              error: Datos inválidos
+              detalles:
+                numero:
+                - Missing data for required field.
+          sede:
+            value:
+              error: Debe indicar la sede.
+              campo: sede_id
+          json_mal_formado:
+            value:
+              error: The browser (or proxy) sent a request that this server could not understand.
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '404':
+    description: La sede no existe.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          sede:
+            value:
+              error: Sede no disponible.
+              campo: sede_id
+  '409':
+    description: Número repetido o sede desactivada.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          numero:
+            value:
+              error: Ya existe una mesa con ese número en la sede.
+              campo: numero
+          inactiva:
+            value:
+              error: Esa sede ya no está disponible.
+              codigo: SEDE_INACTIVA
+              campo: sede_id
+  '415':
+    $ref: '#/components/responses/CuerpoNoJson'
+  '422':
+    description: Capacidad fuera de rango.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          capacidad:
+            value:
+              error: La capacidad debe estar entre 1 y 20 personas.
+              campo: capacidad

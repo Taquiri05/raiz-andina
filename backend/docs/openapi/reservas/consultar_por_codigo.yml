@@ -1,0 +1,55 @@
+tags:
+- Reservas
+summary: Consultar una reserva por código
+description: Dueño (JWT de CLIENTE) o invitado (cabecera X-Reserva-Token). Cualquier otro caso responde el mismo
+  404. Limitado por IP.
+security:
+- {}
+- BearerAuth: []
+parameters:
+- name: codigo
+  in: path
+  required: true
+  schema:
+    type: string
+  example: RAIZ-7K3M9Q
+- name: X-Reserva-Token
+  in: header
+  required: false
+  schema:
+    type: string
+  example: token-de-reserva-ficticio
+  description: Token del invitado, entregado al crear la reserva.
+responses:
+  '200':
+    description: Reserva.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ReservaPublica'
+        example:
+          id: 21
+          codigo_confirmacion: RES-7K3M
+          estado: pendiente
+          fecha: '2026-12-05'
+          hora: '13:00:00'
+          num_personas: 4
+          tipo_ocasion: familiar
+          sede_id: 1
+          mesa_numero: 5
+          cliente_nombre: Ana Quispe
+          cliente_contacto: '987654321'
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '404':
+    description: No existe o sin acceso.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          no_encontrada:
+            value:
+              error: Código de confirmación no encontrado.
+  '429':
+    $ref: '#/components/responses/DemasiadasSolicitudes'

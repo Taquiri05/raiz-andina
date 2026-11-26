@@ -1,0 +1,60 @@
+tags:
+- Reservas
+summary: Cancelar mi reserva
+description: Dueño (JWT de CLIENTE) o invitado con X-Reserva-Token. Sin cuerpo. Limitado por IP.
+security:
+- {}
+- BearerAuth: []
+parameters:
+- name: codigo
+  in: path
+  required: true
+  schema:
+    type: string
+  example: RAIZ-7K3M9Q
+- name: X-Reserva-Token
+  in: header
+  required: false
+  schema:
+    type: string
+  example: token-de-reserva-ficticio
+  description: Token del invitado, entregado al crear la reserva.
+responses:
+  '200':
+    description: Reserva cancelada.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            message:
+              type: string
+        example:
+          message: Reserva cancelada correctamente
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '404':
+    description: No existe o sin acceso.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          no_encontrada:
+            value:
+              error: Código de confirmación no encontrado.
+  '422':
+    description: Estado o anticipación no permiten cancelar.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          estado:
+            value:
+              error: La reserva no puede ser cancelada en su estado actual.
+          plazo:
+            value:
+              error: La cancelación debe realizarse con al menos 1 hora(s) de anticipación.
+  '429':
+    $ref: '#/components/responses/DemasiadasSolicitudes'

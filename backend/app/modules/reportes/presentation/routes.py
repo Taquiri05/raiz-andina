@@ -25,6 +25,8 @@ from app.core.domain.tiempo import ahora_columna
 from app.modules.reservas.bootstrap import crear_servicio_reservas
 from app.utils.decorators import alcance_sede_actual, rol_requerido
 from app.utils.exceptions import ServiceError
+from flasgger import swag_from
+from app.core.presentation.openapi import ruta_openapi
 
 bp = Blueprint("admin", __name__, url_prefix="/api/admin")
 
@@ -86,6 +88,7 @@ def _tipo_contenido(formato: str) -> str:
 
 @bp.route("/auditoria", methods=["GET"])
 @rol_requerido("SUPER_ADMIN")
+@swag_from(ruta_openapi("admin/auditoria.yml"))
 def listar_auditoria():
     """GET /api/admin/auditoria — consulta inmutable (RF-ADM-05, HU-51)."""
     try:
@@ -96,6 +99,7 @@ def listar_auditoria():
 
 @bp.route("/dashboard", methods=["GET"])
 @rol_requerido("SUPER_ADMIN", "ADMIN_SEDE")
+@swag_from(ruta_openapi("admin/dashboard.yml"))
 def dashboard():
     """GET /api/admin/dashboard — Métricas del día (RF-21)."""
     sede_id = alcance_sede_actual()
@@ -110,6 +114,7 @@ def dashboard():
 
 @bp.route("/reportes/ventas", methods=["GET"])
 @rol_requerido("SUPER_ADMIN", "ADMIN_SEDE")
+@swag_from(ruta_openapi("admin/reporte_ventas.yml"))
 def dashboard_ventas():
     """HU-49: una respuesta consistente para tarjetas, series y comparativo."""
     try:
@@ -132,6 +137,7 @@ def dashboard_ventas():
 
 @bp.route("/reportes/ventas/exportar", methods=["GET"])
 @rol_requerido("SUPER_ADMIN", "ADMIN_SEDE")
+@swag_from(ruta_openapi("admin/exportar_ventas.yml"))
 def exportar_ventas():
     """HU-50: descarga una representación de la misma fuente D1 del reporte."""
     try:
@@ -179,6 +185,7 @@ def exportar_ventas():
 
 @bp.route("/reportes/ventas/exportar/solicitudes", methods=["POST"])
 @rol_requerido("SUPER_ADMIN", "ADMIN_SEDE")
+@swag_from(ruta_openapi("admin/solicitar_exportacion.yml"))
 def solicitar_exportacion_ventas():
     """27c: encola exclusivamente rangos de más de 31 días."""
     try:
@@ -213,6 +220,7 @@ def solicitar_exportacion_ventas():
 
 @bp.route("/reportes/ventas/exportar/solicitudes/<solicitud_id>", methods=["GET"])
 @rol_requerido("SUPER_ADMIN", "ADMIN_SEDE")
+@swag_from(ruta_openapi("admin/estado_exportacion.yml"))
 def estado_exportacion_ventas(solicitud_id: str):
     try:
         resultado = crear_servicio_exportaciones_asincronas().estado(
@@ -225,6 +233,7 @@ def estado_exportacion_ventas(solicitud_id: str):
 
 @bp.route("/reportes/ventas/exportar/solicitudes/<solicitud_id>/descargar", methods=["GET"])
 @rol_requerido("SUPER_ADMIN", "ADMIN_SEDE")
+@swag_from(ruta_openapi("admin/descargar_exportacion.yml"))
 def descargar_exportacion_ventas(solicitud_id: str):
     try:
         solicitud = crear_servicio_exportaciones_asincronas().descarga(
@@ -245,6 +254,7 @@ def descargar_exportacion_ventas(solicitud_id: str):
 
 @bp.route("/reservas/historial", methods=["GET"])
 @rol_requerido("SUPER_ADMIN", "ADMIN_SEDE")
+@swag_from(ruta_openapi("admin/historial_reservas.yml"))
 def historial_reservas():
     """GET /api/admin/reservas/historial — Historial de reservas de la sede (RF-23)."""
     try:
@@ -261,6 +271,7 @@ def historial_reservas():
 
 @bp.route("/takeaway/historial", methods=["GET"])
 @rol_requerido("SUPER_ADMIN", "ADMIN_SEDE")
+@swag_from(ruta_openapi("admin/historial_pedidos.yml"))
 def historial_pedidos():
     """GET /api/admin/takeaway/historial — Historial de pedidos (RF-24)."""
     try:
@@ -277,6 +288,7 @@ def historial_pedidos():
 
 @bp.route("/pedidos", methods=["GET"])
 @rol_requerido("SUPER_ADMIN", "ADMIN_SEDE")
+@swag_from(ruta_openapi("admin/pedidos.yml"))
 def listar_pedidos_admin():
     """
     GET /api/admin/pedidos — Pedidos de la sede, filtrables por estado,
@@ -310,6 +322,7 @@ def listar_pedidos_admin():
 
 @bp.route("/pedidos/<int:pedido_id>", methods=["GET"])
 @rol_requerido("SUPER_ADMIN", "ADMIN_SEDE")
+@swag_from(ruta_openapi("admin/pedido_detalle.yml"))
 def obtener_pedido_admin(pedido_id):
     """GET /api/admin/pedidos/:id — Detalle completo (RF-PED-07, HU-21 CA2)."""
     try:

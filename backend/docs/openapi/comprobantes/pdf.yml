@@ -1,0 +1,44 @@
+tags:
+- Comprobantes
+summary: Descargar el comprobante en PDF
+description: Acceso con JWT (cliente dueño o personal con alcance sobre el pedido) o con X-Seguimiento-Token del
+  invitado. Todo rechazo es el mismo 404.
+security:
+- {}
+- BearerAuth: []
+parameters:
+- name: pedido_id
+  in: path
+  required: true
+  schema:
+    type: integer
+    minimum: 0
+  example: 12
+- name: X-Seguimiento-Token
+  in: header
+  required: false
+  schema:
+    type: string
+  example: token-de-seguimiento-ficticio
+  description: Token de seguimiento de un pedido de invitado.
+responses:
+  '200':
+    description: PDF adjunto.
+    content:
+      application/pdf:
+        schema:
+          type: string
+          format: binary
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '404':
+    description: No existe, sin acceso o sin pago comprobable.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          no_disponible:
+            value:
+              error: Comprobante no disponible para este pedido.
+              codigo: COMPROBANTE_NO_DISPONIBLE

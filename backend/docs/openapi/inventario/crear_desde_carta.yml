@@ -1,0 +1,154 @@
+tags:
+- Inventario
+summary: Crear insumos y recetas desde la carta
+description: Requiere el rol ADMIN_SEDE o SUPER_ADMIN. Todo o nada. Los productos que ya tienen receta se omiten.
+  Los insumos nuevos quedan en la categoría Bebidas.
+security:
+- BearerAuth: []
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        properties:
+          items:
+            type: array
+            minItems: 1
+            maxItems: 100
+            items:
+              type: object
+              properties:
+                producto_id:
+                  type: integer
+                unidad:
+                  type: string
+                  enum:
+                  - UNIDAD
+                  - L
+                cantidad_receta:
+                  type: number
+                  minimum: 0.001
+                costo_unitario:
+                  type: number
+                  minimum: 0
+                  nullable: true
+                stock_actual:
+                  type: number
+                  minimum: 0
+                stock_minimo:
+                  type: number
+                  minimum: 0
+              required:
+              - producto_id
+              - stock_actual
+              - stock_minimo
+          categoria_id:
+            type: integer
+            nullable: true
+          sede_id:
+            type: integer
+            nullable: true
+            description: Obligatoria para SUPER_ADMIN; ignorada para ADMIN_SEDE.
+        required:
+        - items
+      example:
+        items:
+        - producto_id: 7
+          unidad: UNIDAD
+          stock_actual: 24.0
+          stock_minimo: 6.0
+        categoria_id: 6
+        sede_id: 1
+responses:
+  '201':
+    description: Resultado.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            insumos_creados:
+              type: integer
+            insumos_reutilizados:
+              type: integer
+            recetas_creadas:
+              type: integer
+            omitidos:
+              type: array
+              items:
+                type: object
+                properties:
+                  producto_id:
+                    type: integer
+                  nombre:
+                    type: string
+        example:
+          insumos_creados: 1
+          insumos_reutilizados: 0
+          recetas_creadas: 1
+          omitidos:
+          - producto_id: 8
+            nombre: Producto con receta
+  '400':
+    description: Datos inválidos, falta la sede o selección no válida, o JSON mal formado.
+    content:
+      application/json:
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/ErrorValidacion'
+          - $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          validacion:
+            value:
+              error: Datos inválidos
+              detalles:
+                items:
+                - Missing data for required field.
+          sin_sede:
+            value:
+              error: Debe seleccionar una sede.
+          repetido:
+            value:
+              error: Un producto no puede repetirse en la selección.
+              campo: items
+          ajenos:
+            value:
+              error: Hay productos que no pertenecen a la sede o a la categoría indicadas.
+              campo: items
+          unidades:
+            value:
+              error: «Chicha morada» no puede medirse en unidades distintas en la misma operación.
+              campo: items
+          json_mal_formado:
+            value:
+              error: The browser (or proxy) sent a request that this server could not understand.
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '404':
+    description: Categoría inexistente en la sede.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          categoria:
+            value:
+              error: Categoría no encontrada.
+              campo: categoria_id
+  '409':
+    description: El insumo existente está desactivado o usa otra unidad.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          incompatible:
+            value:
+              error: Ya existe el insumo «Chicha morada» pero está desactivado o no se mide en esa unidad; resuélvelo
+                antes.
+              campo: items
+  '415':
+    $ref: '#/components/responses/CuerpoNoJson'

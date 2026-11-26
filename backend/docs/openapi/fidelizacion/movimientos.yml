@@ -1,0 +1,78 @@
+tags:
+- Fidelización
+summary: Mis movimientos de puntos
+description: Requiere el rol CLIENTE. Del más reciente al más antiguo.
+security:
+- BearerAuth: []
+parameters:
+- name: pagina
+  in: query
+  required: false
+  schema:
+    type: integer
+  example: 1
+- name: por_pagina
+  in: query
+  required: false
+  schema:
+    type: integer
+  example: 10
+  description: Se limita entre 1 y 50.
+responses:
+  '200':
+    description: Página.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            items:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  tipo:
+                    type: string
+                    enum:
+                    - GANADO
+                    - CANJEADO
+                    - REVERTIDO
+                    - AJUSTE
+                  puntos:
+                    type: integer
+                  descripcion:
+                    type: string
+                    nullable: true
+                  pedido_id:
+                    type: integer
+                    nullable: true
+                  created_at:
+                    type: string
+                    format: date-time
+                    nullable: true
+            total:
+              type: integer
+            pagina:
+              type: integer
+            por_pagina:
+              type: integer
+            paginas:
+              type: integer
+        example:
+          items:
+          - id: 1
+            tipo: GANADO
+            puntos: 62
+            descripcion: Pedido RAIZ-7K3M9Q
+            pedido_id: 45
+            created_at: '2026-11-26T14:00:00'
+          total: 1
+          pagina: 1
+          por_pagina: 10
+          paginas: 1
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'

@@ -1,0 +1,173 @@
+tags:
+- Administración
+summary: Consultar la auditoría
+description: Requiere el rol SUPER_ADMIN. Registro inmutable, del más reciente al más antiguo.
+security:
+- BearerAuth: []
+parameters:
+- name: page
+  in: query
+  required: false
+  schema:
+    type: integer
+  example: 1
+- name: per_page
+  in: query
+  required: false
+  schema:
+    type: integer
+  example: 20
+  description: Entre 1 y 100.
+- name: usuario_id
+  in: query
+  required: false
+  schema:
+    type: integer
+  example: 1
+- name: sede_id
+  in: query
+  required: false
+  schema:
+    type: integer
+  example: 1
+- name: entidad
+  in: query
+  required: false
+  schema:
+    type: string
+  example: productos
+- name: accion
+  in: query
+  required: false
+  schema:
+    type: string
+  example: EDITAR
+- name: fecha_desde
+  in: query
+  required: false
+  schema:
+    type: string
+    format: date
+  example: '2026-11-01'
+- name: fecha_hasta
+  in: query
+  required: false
+  schema:
+    type: string
+    format: date
+  example: '2026-11-26'
+responses:
+  '200':
+    description: Página de registros.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            items:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  usuario:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      nombre:
+                        type: string
+                      email:
+                        type: string
+                  sede:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      nombre:
+                        type: string
+                    nullable: true
+                  accion:
+                    type: string
+                    enum:
+                    - CREAR
+                    - EDITAR
+                    - ELIMINAR
+                    - REEMBOLSAR
+                    - CAMBIAR_ESTADO
+                    - LOGIN
+                    - EXPORTAR
+                  entidad:
+                    type: string
+                  entidad_id:
+                    type: integer
+                    nullable: true
+                  datos_antes:
+                    type: object
+                    nullable: true
+                    additionalProperties: true
+                  datos_despues:
+                    type: object
+                    nullable: true
+                    additionalProperties: true
+                  ip:
+                    type: string
+                    nullable: true
+                  created_at:
+                    type: string
+                    format: date-time
+            total:
+              type: integer
+            page:
+              type: integer
+            per_page:
+              type: integer
+            pages:
+              type: integer
+        example:
+          items:
+          - id: 100
+            usuario:
+              id: 1
+              nombre: Admin Ficticio
+              email: admin@ejemplo.invalid
+            sede:
+              id: 1
+              nombre: Sede Ficticia
+            accion: CREAR
+            entidad: productos
+            entidad_id: 7
+            datos_antes:
+              precio: 25.0
+            datos_despues:
+              precio: 28.5
+            ip: 192.0.2.10
+            created_at: '2026-11-26T09:00:00'
+          total: 1
+          page: 1
+          per_page: 20
+          pages: 1
+  '400':
+    description: Filtro inválido.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          pagina:
+            value:
+              error: page debe ser un entero positivo.
+          accion:
+            value:
+              error: accion no es una acción de auditoría válida.
+          fecha:
+            value:
+              error: fecha_desde debe tener formato YYYY-MM-DD.
+          rango:
+            value:
+              error: fecha_desde no puede ser posterior a fecha_hasta.
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'

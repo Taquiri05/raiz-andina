@@ -1,34 +1,51 @@
 tags:
-  - Pedidos
+- Pedidos
 summary: Cambiar el estado de un pedido
-description: >-
-  Avanza el pedido por RECIBIDO → EN_PREPARACION → LISTO → ENTREGADO, o lo cancela desde RECIBIDO, EN_PREPARACION o
-  LISTO. Roles: SUPER_ADMIN, ADMIN_SEDE, COCINA y MOZO; ADMIN_SEDE y COCINA solo operan en su sede. COCINA no puede
-  marcar ENTREGADO; MOZO solo entrega pedidos en mesa. Pasar a EN_PREPARACION exige el pago CONFIRMADO. Cancelar un
-  pedido con pago en línea confirmado lo reembolsa.
+description: 'Avanza el pedido por RECIBIDO → EN_PREPARACION → LISTO → ENTREGADO, o lo cancela desde RECIBIDO, EN_PREPARACION
+  o LISTO. Roles: SUPER_ADMIN, ADMIN_SEDE, COCINA y MOZO; ADMIN_SEDE y COCINA solo operan en su sede. COCINA no
+  puede marcar ENTREGADO; MOZO solo entrega pedidos en mesa. Pasar a EN_PREPARACION exige el pago CONFIRMADO. Cancelar
+  un pedido con pago en línea confirmado lo reembolsa.'
 security:
-  - BearerAuth: []
+- BearerAuth: []
 parameters:
-  - name: pedido_id
-    in: path
-    required: true
-    schema: {type: integer, example: 45}
+- name: pedido_id
+  in: path
+  required: true
+  schema:
+    type: integer
+    example: 45
 requestBody:
   required: true
   content:
     application/json:
       schema:
         type: object
-        required: [estado]
+        required:
+        - estado
         properties:
-          estado: {type: string, enum: [RECIBIDO, EN_PREPARACION, LISTO, ENTREGADO, CANCELADO]}
-      example: {estado: EN_PREPARACION}
+          estado:
+            type: string
+            enum:
+            - RECIBIDO
+            - EN_PREPARACION
+            - LISTO
+            - ENTREGADO
+            - CANCELADO
+      example:
+        estado: EN_PREPARACION
 responses:
-  "200":
+  '200':
     description: Estado actualizado; devuelve el pedido completo.
     content:
       application/json:
-        schema: {$ref: '#/components/schemas/Pedido'}
+        schema:
+          allOf:
+          - $ref: '#/components/schemas/Pedido'
+          - type: object
+            properties:
+              reembolsado:
+                type: boolean
+                description: Solo cuando la cancelación reembolsó el pago.
         example:
           id: 45
           codigo: RAIZ-7K3M9Q
@@ -37,36 +54,81 @@ responses:
           estado: EN_PREPARACION
           estado_pago: CONFIRMADO
           total: 62.0
-          estado_cambiado_at: "2026-01-15T12:40:00"
+          estado_cambiado_at: '2026-01-15T12:40:00'
           items:
-            - {id: 31, producto_id: 7, nombre_producto: Lomo saltado, cantidad: 2, precio_unitario: 28.5, subtotal: 57.0, nota: null}
-  "400":
+          - id: 31
+            producto_id: 7
+            nombre_producto: Lomo saltado
+            cantidad: 2
+            precio_unitario: 28.5
+            subtotal: 57.0
+            nota: null
+  '400':
     description: Estado inválido en el cuerpo o transición no permitida.
     content:
       application/json:
-        schema: {$ref: '#/components/schemas/Error'}
-        example: {error: "Transición de estado inválida: ENTREGADO → LISTO."}
-  "401":
-    description: Token ausente, inválido o expirado.
-    content:
-      application/json:
-        schema: {$ref: '#/components/schemas/Error'}
-        example: {error: "Se requiere autenticación: Missing Authorization Header"}
-  "403":
+        schema:
+          $ref: '#/components/schemas/Error'
+        example:
+          error: 'Transición de estado inválida: ENTREGADO → LISTO.'
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
     description: Rol sin permiso, pedido de otra sede o transición reservada a otro rol.
     content:
       application/json:
-        schema: {$ref: '#/components/schemas/Error'}
-        example: {error: Acceso denegado}
-  "404":
+        schema:
+          $ref: '#/components/schemas/Error'
+        example:
+          error: Acceso denegado
+  '404':
     description: El pedido no existe.
     content:
       application/json:
-        schema: {$ref: '#/components/schemas/Error'}
-        example: {error: Pedido no encontrado.}
-  "409":
-    description: No se puede pasar a preparación porque el pago aún no está confirmado.
+        schema:
+          $ref: '#/components/schemas/Error'
+        example:
+          error: Pedido no encontrado.
+  '409':
+    description: No se puede pasar a preparación porque el pago aún no está confirmado. También si al cancelar el
+      pago ya fue reembolsado o dejó de estar confirmado.
     content:
       application/json:
-        schema: {$ref: '#/components/schemas/Error'}
-        example: {error: "No se puede pasar a preparación: el pago de este pedido todavía no está confirmado (RF-PAG-03)."}
+        schema:
+          $ref: '#/components/schemas/Error'
+        examples:
+          pago:
+            value:
+              error: 'No se puede pasar a preparación: el pago de este pedido todavía no está confirmado (RF-PAG-03).'
+          reembolsado:
+            value:
+              error: Este pago ya fue reembolsado.
+              codigo: YA_REEMBOLSADO
+  '415':
+    $ref: '#/components/responses/CuerpoNoJson'
+  '422':
+    description: 'La cancelación no se aplicó: el método no admite reembolso automático o la pasarela lo rechazó.'
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          metodo:
+            value:
+              error: Este método de pago no admite reembolso automático, por eso el pedido no se canceló.
+              codigo: METODO_NO_REEMBOLSABLE
+          rechazado:
+            value:
+              error: Mercado Pago rechazó el reembolso.
+              codigo: REEMBOLSO_RECHAZADO
+  '502':
+    description: Fallo de la pasarela; no se hizo ningún cambio.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          pasarela:
+            value:
+              error: No se pudo completar el reembolso con la pasarela de pago.
+              codigo: ERROR_PASARELA

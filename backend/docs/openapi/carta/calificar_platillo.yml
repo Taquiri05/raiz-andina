@@ -1,0 +1,90 @@
+tags:
+- Carta
+summary: Calificar un platillo
+description: Requiere el rol CLIENTE. Una calificación por cliente y producto (crea o actualiza). Exige un pedido
+  propio entregado y no reembolsado con ese producto. Un cuerpo que no sea un objeto JSON se trata como sin estrellas
+  (422).
+security:
+- BearerAuth: []
+parameters:
+- name: platillo_id
+  in: path
+  required: true
+  schema:
+    type: integer
+    minimum: 0
+  example: 12
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        properties:
+          estrellas:
+            type: integer
+            minimum: 1
+            maximum: 5
+        required:
+        - estrellas
+      example:
+        estrellas: 5
+responses:
+  '200':
+    description: Calificación guardada.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            producto_id:
+              type: integer
+            estrellas:
+              type: integer
+            promedio:
+              type: number
+            total:
+              type: integer
+        example:
+          producto_id: 7
+          estrellas: 5
+          promedio: 4.6
+          total: 19
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    description: 'Rol no permitido, o: No compró y recibió el plato.'
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          no_permitida:
+            value:
+              error: Solo puedes calificar un plato que compraste y te entregaron.
+              codigo: CALIFICACION_NO_PERMITIDA
+          rol_no_permitido:
+            value:
+              error: Acceso denegado
+  '404':
+    description: El producto no existe.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          platillo:
+            value:
+              error: Platillo no encontrado.
+              codigo: PLATILLO_NO_ENCONTRADO
+  '422':
+    description: Estrellas fuera de rango.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          estrellas:
+            value:
+              error: Las estrellas deben ser un entero de 1 a 5.
+              codigo: ESTRELLAS_INVALIDAS

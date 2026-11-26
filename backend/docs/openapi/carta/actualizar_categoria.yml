@@ -1,0 +1,108 @@
+tags:
+- Carta
+summary: Editar, ocultar o mostrar una categoría
+description: Requiere el rol SUPER_ADMIN o ADMIN_SEDE. Disponible en /api/categorias/{categoria_id} y /api/admin/categorias/{categoria_id}.
+  Actualiza solo lo enviado. Una categoría de otra sede responde 404.
+security:
+- BearerAuth: []
+parameters:
+- name: categoria_id
+  in: path
+  required: true
+  schema:
+    type: integer
+    minimum: 0
+  example: 12
+requestBody:
+  required: false
+  content:
+    application/json:
+      schema:
+        type: object
+        properties:
+          nombre:
+            type: string
+            minLength: 2
+            maxLength: 100
+          descripcion:
+            type: string
+            nullable: true
+          activo:
+            type: boolean
+      example:
+        nombre: Platos de fondo
+        descripcion: Cocina criolla
+        activo: true
+responses:
+  '200':
+    description: Categoría actualizada.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/CategoriaBase'
+        example:
+          id: 3
+          sede_id: 1
+          nombre: Platos de fondo
+          descripcion: Cocina criolla
+          orden: 2
+          activo: true
+  '400':
+    description: Datos inválidos, o JSON mal formado.
+    content:
+      application/json:
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/ErrorValidacion'
+          - $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          validacion:
+            value:
+              error: Datos inválidos
+              detalles:
+                activo:
+                - Not a valid boolean.
+          json_mal_formado:
+            value:
+              error: The browser (or proxy) sent a request that this server could not understand.
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '404':
+    description: No existe o es de otra sede.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          categoria:
+            value:
+              error: Categoría no encontrada.
+              codigo: CATEGORIA_NO_ENCONTRADA
+  '409':
+    description: Nombre repetido en la sede.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          duplicada:
+            value:
+              error: Ya existe una categoría con ese nombre en esta sede.
+              codigo: CATEGORIA_DUPLICADA
+              campo: nombre
+  '415':
+    $ref: '#/components/responses/CuerpoNoJson'
+  '422':
+    description: Nombre inválido.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          nombre:
+            value:
+              error: El nombre debe tener entre 2 y 100 caracteres.
+              codigo: NOMBRE_INVALIDO
+              campo: nombre

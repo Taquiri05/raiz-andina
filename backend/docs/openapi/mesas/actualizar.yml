@@ -1,0 +1,123 @@
+tags:
+- Mesas
+summary: Editar una mesa
+description: Requiere el rol SUPER_ADMIN o ADMIN_SEDE. Reducir la capacidad exige que no tenga cuenta abierta ni
+  reservas futuras.
+security:
+- BearerAuth: []
+parameters:
+- name: mesa_id
+  in: path
+  required: true
+  schema:
+    type: integer
+    minimum: 0
+  example: 12
+requestBody:
+  required: false
+  content:
+    application/json:
+      schema:
+        type: object
+        properties:
+          numero:
+            type: integer
+            minimum: 1
+            maximum: 999
+          capacidad:
+            type: integer
+            minimum: 1
+            maximum: 20
+          tipo_ocasion:
+            type: string
+            enum:
+            - familiar
+            - romantica
+            - reunion
+      example:
+        numero: 5
+        capacidad: 4
+        tipo_ocasion: familiar
+responses:
+  '200':
+    description: Mesa actualizada.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/Mesa'
+        example:
+          id: 5
+          sede_id: 1
+          numero: 5
+          capacidad: 4
+          tipo_ocasion: familiar
+          activo: true
+          estado: LIBRE
+  '400':
+    description: Datos inválidos, o JSON mal formado.
+    content:
+      application/json:
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/ErrorValidacion'
+          - $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          validacion:
+            value:
+              error: Datos inválidos
+              detalles:
+                capacidad:
+                - Not a valid integer.
+          json_mal_formado:
+            value:
+              error: The browser (or proxy) sent a request that this server could not understand.
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '404':
+    description: No existe o es de otra sede.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          mesa:
+            value:
+              error: Mesa no encontrada.
+  '409':
+    description: Número repetido o mesa comprometida.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          numero:
+            value:
+              error: Ya existe una mesa con ese número en la sede.
+              campo: numero
+          en_uso:
+            value:
+              error: 'No se puede desactivar la mesa 5: tiene una cuenta abierta o está ocupada. Ciérrala o libérala
+                primero.'
+              codigo: MESA_EN_USO
+              campo: mesa
+          reservas:
+            value:
+              error: 'No se puede desactivar la mesa 5: tiene 1 reserva(s) futura(s); la próxima es el 05/12/2026
+                a las 1:00 p. m. (RES-7K3M). Cancélalas o espera a que pasen.'
+              codigo: MESA_CON_RESERVAS
+              campo: mesa
+  '415':
+    $ref: '#/components/responses/CuerpoNoJson'
+  '422':
+    description: Capacidad fuera de rango.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          capacidad:
+            value:
+              error: La capacidad debe estar entre 1 y 20 personas.
+              campo: capacidad

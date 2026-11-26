@@ -1,0 +1,146 @@
+tags:
+- Atención en mesa
+summary: Tomar un pedido en la cuenta
+description: Requiere el rol MOZO. Sin pago previo; queda sin enviar a cocina. Un cuerpo que no sea JSON se trata
+  como vacío.
+security:
+- BearerAuth: []
+parameters:
+- name: cuenta_id
+  in: path
+  required: true
+  schema:
+    type: integer
+    minimum: 0
+  example: 12
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        properties:
+          items:
+            type: array
+            minItems: 1
+            maxItems: 50
+            items:
+              type: object
+              properties:
+                producto_id:
+                  type: integer
+                  minimum: 1
+                cantidad:
+                  type: integer
+                  minimum: 1
+                  maximum: 50
+                nota:
+                  type: string
+                  nullable: true
+                  maxLength: 150
+              required:
+              - producto_id
+              - cantidad
+          notas:
+            type: string
+            nullable: true
+            maxLength: 300
+        required:
+        - items
+      example:
+        items:
+        - producto_id: 7
+          cantidad: 2
+        notas: Para compartir
+responses:
+  '201':
+    description: Pedido creado.
+    content:
+      application/json:
+        schema:
+          allOf:
+          - $ref: '#/components/schemas/PedidoMesa'
+          - type: object
+            properties:
+              cuenta_id:
+                type: integer
+              total_cuenta:
+                type: number
+        example:
+          id: 45
+          codigo: RAIZ-7K3M9Q
+          estado: RECIBIDO
+          total: 57.0
+          enviado_cocina_at: '2026-11-26T13:05:00'
+          notas: Para compartir
+          items:
+          - nombre_producto: Lomo saltado
+            cantidad: 2
+            precio_unitario: 28.5
+            nota: Sin ají
+          cuenta_id: 8
+          total_cuenta: 57.0
+  '400':
+    description: Datos inválidos.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorValidacion'
+        examples:
+          validacion:
+            value:
+              error: Datos inválidos
+              detalles:
+                items:
+                - Missing data for required field.
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    description: 'Rol no permitido, o: La cuenta es de otro mozo.'
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          dueno:
+            value:
+              error: Solo el mozo que abrió la cuenta puede operarla.
+          rol_no_permitido:
+            value:
+              error: Acceso denegado
+  '404':
+    description: Cuenta inexistente o de otra sede.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          cuenta:
+            value:
+              error: Cuenta no encontrada.
+          otra_sede:
+            value:
+              error: Recurso no encontrado.
+  '409':
+    description: Cuenta cerrada.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          cerrada:
+            value:
+              error: La cuenta ya está cerrada.
+  '422':
+    description: Productos no disponibles.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          productos:
+            value:
+              error: Uno o más productos no están disponibles para el pedido.
+              detalles:
+              - producto_id: 7
+                motivo: No encontrado.

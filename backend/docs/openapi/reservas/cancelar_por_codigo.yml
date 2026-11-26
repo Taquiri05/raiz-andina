@@ -1,0 +1,90 @@
+tags:
+- Reservas
+summary: Cancelar por código de confirmación
+description: Las reservas antiguas sin dueño ni token se cancelan solo con el código; las demás exigen además JWT
+  del dueño o X-Reserva-Token. Limitado por IP.
+security:
+- {}
+- BearerAuth: []
+parameters:
+- name: X-Reserva-Token
+  in: header
+  required: false
+  schema:
+    type: string
+  example: token-de-reserva-ficticio
+  description: Token del invitado, entregado al crear la reserva.
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        properties:
+          codigo_confirmacion:
+            type: string
+            minLength: 5
+            maxLength: 20
+        required:
+        - codigo_confirmacion
+      example:
+        codigo_confirmacion: RES-7K3M
+responses:
+  '200':
+    description: Reserva cancelada.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            message:
+              type: string
+        example:
+          message: Reserva cancelada correctamente
+  '400':
+    description: Datos inválidos, o JSON mal formado.
+    content:
+      application/json:
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/ErrorValidacion'
+          - $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          validacion:
+            value:
+              error: Datos inválidos
+              detalles:
+                codigo_confirmacion:
+                - Missing data for required field.
+          json_mal_formado:
+            value:
+              error: The browser (or proxy) sent a request that this server could not understand.
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '404':
+    description: No existe o sin acceso.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          no_encontrada:
+            value:
+              error: Código de confirmación no encontrado.
+  '415':
+    $ref: '#/components/responses/CuerpoNoJson'
+  '422':
+    description: Estado o anticipación no permiten cancelar.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          estado:
+            value:
+              error: La reserva no puede ser cancelada en su estado actual.
+          plazo:
+            value:
+              error: La cancelación debe realizarse con al menos 1 hora(s) de anticipación.
+  '429':
+    $ref: '#/components/responses/DemasiadasSolicitudes'

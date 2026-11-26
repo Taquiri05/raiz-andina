@@ -1,54 +1,80 @@
 tags:
-  - Autenticación
+- Autenticación
 summary: Iniciar sesión
-description: >-
-  Autentica con correo y contraseña y devuelve el par de tokens JWT (acceso de 15 min y refresco de 7 días) junto con
-  los datos públicos del usuario. Está limitado por IP (por defecto 5 intentos por minuto).
+description: Autentica con correo y contraseña y devuelve el par de tokens JWT (acceso de 15 min y refresco de 7
+  días) junto con los datos públicos del usuario. Está limitado por IP (por defecto 5 intentos por minuto).
 requestBody:
   required: true
   content:
     application/json:
       schema:
         type: object
-        required: [email, password]
+        required:
+        - email
+        - password
         properties:
-          email: {type: string, format: email}
-          password: {type: string, format: password}
+          email:
+            type: string
+            format: email
+          password:
+            type: string
+            format: password
       example:
         email: ana@correo.pe
         password: ClaveSegura123
 responses:
-  "200":
+  '200':
     description: Sesión iniciada.
     content:
       application/json:
         schema:
           type: object
           properties:
-            access_token: {type: string}
-            refresh_token: {type: string}
-            usuario: {$ref: '#/components/schemas/Usuario'}
+            access_token:
+              type: string
+            refresh_token:
+              type: string
+            usuario:
+              $ref: '#/components/schemas/Usuario'
         example:
           access_token: eyJhbGciOiJIUzI1NiIs...
           refresh_token: eyJhbGciOiJIUzI1NiIs...
-          usuario: {id: 12, nombre: Ana Quispe, email: ana@correo.pe, telefono: "987654321", rol: CLIENTE, sede_id: null, activo: true}
-  "400":
+          usuario:
+            id: 12
+            nombre: Ana Quispe
+            email: ana@correo.pe
+            telefono: '987654321'
+            rol: CLIENTE
+            sede_id: null
+            activo: true
+  '400':
     description: Datos inválidos (correo mal formado o campos faltantes).
     content:
       application/json:
-        schema: {$ref: '#/components/schemas/ErrorValidacion'}
-        example: {error: Datos inválidos, detalles: {email: ["Not a valid email address."]}}
-  "401":
+        schema:
+          $ref: '#/components/schemas/ErrorValidacion'
+        example:
+          error: Datos inválidos
+          detalles:
+            email:
+            - Not a valid email address.
+  '401':
     description: Credenciales inválidas.
     content:
       application/json:
-        schema: {$ref: '#/components/schemas/Error'}
-        example: {error: Credenciales inválidas.}
-  "403":
+        schema:
+          $ref: '#/components/schemas/Error'
+        example:
+          error: Credenciales inválidas.
+  '403':
     description: Cuenta desactivada.
     content:
       application/json:
-        schema: {$ref: '#/components/schemas/Error'}
-        example: {error: Cuenta desactivada. Contacte al administrador.}
-  "429":
+        schema:
+          $ref: '#/components/schemas/Error'
+        example:
+          error: Cuenta desactivada. Contacte al administrador.
+  '415':
+    $ref: '#/components/responses/CuerpoNoJson'
+  '429':
     description: Se superó el límite de intentos de inicio de sesión por minuto.

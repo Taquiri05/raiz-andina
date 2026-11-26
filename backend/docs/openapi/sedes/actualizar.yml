@@ -1,0 +1,110 @@
+tags:
+- Sedes
+summary: Editar una sede
+description: Requiere el rol SUPER_ADMIN. Actualiza solo lo enviado.
+security:
+- BearerAuth: []
+parameters:
+- name: sede_id
+  in: path
+  required: true
+  schema:
+    type: integer
+    minimum: 0
+  example: 12
+requestBody:
+  required: false
+  content:
+    application/json:
+      schema:
+        type: object
+        properties:
+          nombre:
+            type: string
+            minLength: 2
+            maxLength: 80
+          direccion:
+            type: string
+            minLength: 2
+            maxLength: 200
+          telefono:
+            type: string
+            nullable: true
+            description: Teléfono peruano de sede; se valida y normaliza.
+          hora_apertura:
+            type: string
+            description: HH:MM
+          hora_cierre:
+            type: string
+            description: HH:MM
+      example:
+        nombre: Sede Ficticia
+        direccion: Jr. Ficticio 123
+        telefono: '066312345'
+        hora_apertura: '11:00'
+        hora_cierre: '22:00'
+responses:
+  '200':
+    description: Sede actualizada.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/Sede'
+        example:
+          id: 1
+          nombre: Sede Ficticia
+          direccion: Jr. Ficticio 123
+          telefono: '066312345'
+          hora_apertura: '11:00'
+          hora_cierre: '22:00'
+          activa: true
+          portadas:
+          - id: 2
+            url: https://ejemplo.invalid/portada.jpg
+            orden: 1
+          portada_url: https://ejemplo.invalid/portada.jpg
+  '400':
+    description: Datos inválidos, o JSON mal formado.
+    content:
+      application/json:
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/ErrorValidacion'
+          - $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          validacion:
+            value:
+              error: Datos inválidos
+              detalles:
+                hora_apertura:
+                - Not a valid time.
+          json_mal_formado:
+            value:
+              error: The browser (or proxy) sent a request that this server could not understand.
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '404':
+    description: No existe.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          sede:
+            value:
+              error: Sede no encontrada.
+  '409':
+    description: Nombre repetido.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          duplicada:
+            value:
+              error: Ya existe una sede con ese nombre.
+              campo: nombre
+  '415':
+    $ref: '#/components/responses/CuerpoNoJson'

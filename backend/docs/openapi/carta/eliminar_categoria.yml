@@ -1,0 +1,84 @@
+tags:
+- Carta
+summary: Eliminar una categoría
+description: Requiere el rol SUPER_ADMIN o ADMIN_SEDE. Disponible en /api/categorias/{categoria_id} y /api/admin/categorias/{categoria_id}.
+  Si tiene productos exige mover_a (otra categoría de la misma sede).
+security:
+- BearerAuth: []
+parameters:
+- name: categoria_id
+  in: path
+  required: true
+  schema:
+    type: integer
+    minimum: 0
+  example: 12
+- name: mover_a
+  in: query
+  required: false
+  schema:
+    type: integer
+  example: 4
+  description: Categoría destino de los productos.
+responses:
+  '200':
+    description: Categoría eliminada.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            message:
+              type: string
+            eliminada:
+              type: integer
+            productos_movidos:
+              type: integer
+            movidos_a:
+              type: integer
+              nullable: true
+        example:
+          message: Categoría eliminada
+          eliminada: 3
+          productos_movidos: 0
+          movidos_a: 4
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '404':
+    description: La categoría o el destino no existe en la sede.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          categoria:
+            value:
+              error: Categoría no encontrada.
+              codigo: CATEGORIA_NO_ENCONTRADA
+  '409':
+    description: Tiene productos y no se indicó destino.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          con_productos:
+            value:
+              error: La categoría tiene 2 producto(s). Muévelos a otra categoría para poder eliminarla.
+              codigo: CATEGORIA_CON_PRODUCTOS
+              detalles:
+              - total_productos: 2
+  '422':
+    description: El destino es la misma categoría.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          destino:
+            value:
+              error: Elige otra categoría para mover los productos.
+              codigo: DESTINO_INVALIDO
+              campo: mover_a

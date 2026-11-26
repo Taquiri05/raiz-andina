@@ -1,0 +1,108 @@
+tags:
+- Administración
+summary: Alertas de pedidos demorados de hoy
+description: Requiere el rol SUPER_ADMIN o ADMIN_SEDE. Sin page ni page_size responde {alertas, total}; con alguno
+  {items, total, page, page_size, pages}.
+security:
+- BearerAuth: []
+parameters:
+- name: sede_id
+  in: query
+  required: false
+  schema:
+    type: integer
+  example: 1
+  description: SUPER_ADMIN puede acotar por sede; ADMIN_SEDE queda en la suya.
+- name: page
+  in: query
+  required: false
+  schema:
+    type: integer
+  example: 1
+- name: page_size
+  in: query
+  required: false
+  schema:
+    type: integer
+  example: 20
+responses:
+  '200':
+    description: Alertas.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            alertas:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  pedido_id:
+                    type: integer
+                  codigo:
+                    type: string
+                  sede_id:
+                    type: integer
+                  estado:
+                    type: string
+                  umbral_min:
+                    type: integer
+                  alertado_at:
+                    type: string
+                    format: date-time
+            items:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  pedido_id:
+                    type: integer
+                  codigo:
+                    type: string
+                  sede_id:
+                    type: integer
+                  estado:
+                    type: string
+                  umbral_min:
+                    type: integer
+                  alertado_at:
+                    type: string
+                    format: date-time
+            total:
+              type: integer
+            page:
+              type: integer
+            page_size:
+              type: integer
+            pages:
+              type: integer
+        example:
+          alertas:
+          - id: 3
+            pedido_id: 45
+            codigo: RAIZ-7K3M9Q
+            sede_id: 1
+            estado: EN_PREPARACION
+            umbral_min: 30
+            alertado_at: '2026-11-26T12:40:00'
+          items:
+          - id: 3
+            pedido_id: 45
+            codigo: RAIZ-7K3M9Q
+            sede_id: 1
+            estado: EN_PREPARACION
+            umbral_min: 30
+            alertado_at: '2026-11-26T12:40:00'
+          total: 1
+          page: 1
+          page_size: 20
+          pages: 1
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'

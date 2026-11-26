@@ -1,0 +1,64 @@
+tags:
+- Atención en mesa
+summary: Liberar una mesa ocupada
+description: Requiere el rol MOZO o ADMIN_SEDE. Sin cuerpo. Solo sin cuenta abierta.
+security:
+- BearerAuth: []
+parameters:
+- name: mesa_id
+  in: path
+  required: true
+  schema:
+    type: integer
+    minimum: 0
+  example: 12
+responses:
+  '200':
+    description: Estado resultante.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            id:
+              type: integer
+            estado:
+              type: string
+              enum:
+              - LIBRE
+              - OCUPADA
+              - RESERVADA
+        example:
+          id: 5
+          estado: LIBRE
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '404':
+    description: No existe o es de otra sede.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          mesa:
+            value:
+              error: Mesa no encontrada.
+          otra_sede:
+            value:
+              error: Recurso no encontrado.
+  '409':
+    description: Tiene cuenta abierta o no está ocupada.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          con_cuenta:
+            value:
+              error: La mesa tiene una cuenta abierta; ciérrela antes de liberarla.
+              codigo: MESA_CON_CUENTA
+          libre:
+            value:
+              error: La mesa no está ocupada.

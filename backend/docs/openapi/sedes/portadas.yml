@@ -1,0 +1,42 @@
+tags:
+- Sedes
+summary: Listar la galería de una sede
+description: Requiere el rol SUPER_ADMIN o ADMIN_SEDE. ADMIN_SEDE solo su sede (otra responde 404).
+security:
+- BearerAuth: []
+parameters:
+- name: sede_id
+  in: path
+  required: true
+  schema:
+    type: integer
+    minimum: 0
+  example: 12
+responses:
+  '200':
+    description: Fotos en orden.
+    content:
+      application/json:
+        schema:
+          type: array
+          items:
+            $ref: '#/components/schemas/FotoPortada'
+        example:
+        - id: 2
+          url: https://ejemplo.invalid/portada.jpg
+          orden: 1
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '404':
+    description: No existe o es ajena.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          sede:
+            value:
+              error: Sede no encontrada.
+              codigo: SEDE_NO_ENCONTRADA

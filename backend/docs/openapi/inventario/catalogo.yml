@@ -1,0 +1,40 @@
+tags:
+- Inventario
+summary: Catálogo base de insumos
+description: Requiere el rol ADMIN_SEDE o SUPER_ADMIN. Constante del sistema, agrupada por categoría.
+security:
+- BearerAuth: []
+responses:
+  '200':
+    description: Catálogo.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            categorias:
+              type: array
+              items:
+                type: object
+                properties:
+                  nombre:
+                    type: string
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        nombre:
+                          type: string
+                        unidad:
+                          type: string
+        example:
+          categorias:
+          - nombre: Carnes y aves
+            items:
+            - nombre: Pollo
+              unidad: KG
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'

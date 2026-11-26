@@ -1,0 +1,97 @@
+tags:
+- Sedes
+summary: Crear una sede
+description: Requiere el rol SUPER_ADMIN. Crea además sus categorías iniciales de carta.
+security:
+- BearerAuth: []
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        properties:
+          nombre:
+            type: string
+            minLength: 2
+            maxLength: 80
+          direccion:
+            type: string
+            minLength: 2
+            maxLength: 200
+          hora_apertura:
+            type: string
+            description: HH:MM
+          hora_cierre:
+            type: string
+            description: HH:MM
+          telefono:
+            type: string
+            nullable: true
+            description: Teléfono peruano de sede; se valida y normaliza.
+        required:
+        - nombre
+        - direccion
+        - hora_apertura
+        - hora_cierre
+      example:
+        nombre: Sede Ficticia
+        direccion: Jr. Ficticio 123
+        hora_apertura: '11:00'
+        hora_cierre: '22:00'
+        telefono: '066312345'
+responses:
+  '201':
+    description: Sede creada.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/Sede'
+        example:
+          id: 1
+          nombre: Sede Ficticia
+          direccion: Jr. Ficticio 123
+          telefono: '066312345'
+          hora_apertura: '11:00'
+          hora_cierre: '22:00'
+          activa: true
+          portadas:
+          - id: 2
+            url: https://ejemplo.invalid/portada.jpg
+            orden: 1
+          portada_url: https://ejemplo.invalid/portada.jpg
+  '400':
+    description: Datos inválidos, o JSON mal formado.
+    content:
+      application/json:
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/ErrorValidacion'
+          - $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          validacion:
+            value:
+              error: Datos inválidos
+              detalles:
+                nombre:
+                - Missing data for required field.
+          json_mal_formado:
+            value:
+              error: The browser (or proxy) sent a request that this server could not understand.
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '409':
+    description: Nombre repetido.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          duplicada:
+            value:
+              error: Ya existe una sede con ese nombre.
+              campo: nombre
+  '415':
+    $ref: '#/components/responses/CuerpoNoJson'

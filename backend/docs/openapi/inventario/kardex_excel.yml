@@ -1,0 +1,94 @@
+tags:
+- Inventario
+summary: Descargar el kardex en Excel
+description: Requiere el rol ADMIN_SEDE. Libro .xlsx de la sede del administrador; periodo obligatorio de hasta
+  366 días.
+security:
+- BearerAuth: []
+parameters:
+- name: desde
+  in: query
+  required: true
+  schema:
+    type: string
+    format: date
+  example: '2026-11-01'
+- name: hasta
+  in: query
+  required: true
+  schema:
+    type: string
+    format: date
+  example: '2026-11-26'
+- name: insumo_id
+  in: query
+  required: false
+  schema:
+    type: integer
+  example: 4
+- name: tipo
+  in: query
+  required: false
+  schema:
+    type: string
+    enum:
+    - ENTRADA
+    - SALIDA_VENTA
+    - AJUSTE
+    - REVERSION
+  example: ENTRADA
+- name: incluir_desactivados
+  in: query
+  required: false
+  schema:
+    type: string
+  example: '1'
+  description: Se activa con 1, true, si o sí.
+responses:
+  '200':
+    description: Archivo adjunto.
+    content:
+      application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+        schema:
+          type: string
+          format: binary
+  '400':
+    description: Tipo, fechas o periodo inválidos.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          tipo:
+            value:
+              error: Tipo de movimiento inválido.
+          fecha:
+            value:
+              error: Las fechas deben tener formato ISO YYYY-MM-DD.
+          sin_periodo:
+            value:
+              error: Indica el periodo con las fechas «desde» y «hasta».
+              campo: desde
+          orden:
+            value:
+              error: La fecha «desde» no puede ser posterior a «hasta».
+              campo: desde
+          largo:
+            value:
+              error: El periodo no puede superar 366 días.
+              campo: hasta
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '404':
+    description: El insumo indicado no existe en la sede.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          insumo:
+            value:
+              error: Insumo no encontrado.
+              campo: insumo_id

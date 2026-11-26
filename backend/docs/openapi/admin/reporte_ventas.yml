@@ -1,0 +1,386 @@
+tags:
+- Administración
+summary: Reporte de ventas
+description: Requiere el rol SUPER_ADMIN o ADMIN_SEDE. Sin fechas usa los últimos 30 días. Los importes son textos
+  decimales. por_sede solo se incluye para SUPER_ADMIN. Sin caché.
+security:
+- BearerAuth: []
+parameters:
+- name: desde
+  in: query
+  required: false
+  schema:
+    type: string
+    format: date
+  example: '2026-10-28'
+- name: hasta
+  in: query
+  required: false
+  schema:
+    type: string
+    format: date
+  example: '2026-11-26'
+- name: sede_id
+  in: query
+  required: false
+  schema:
+    type: integer
+  example: 1
+  description: SUPER_ADMIN puede acotar por sede; ADMIN_SEDE queda en la suya.
+- name: orden
+  in: query
+  required: false
+  schema:
+    type: string
+    enum:
+    - monto
+    - unidades
+  example: monto
+  description: Orden de por_producto.
+responses:
+  '200':
+    description: Reporte.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            resumen:
+              type: object
+              properties:
+                ventas_netas:
+                  type: string
+                cantidad_ventas:
+                  type: integer
+                ticket_promedio:
+                  type: string
+                reembolsos:
+                  type: object
+                  properties:
+                    cantidad:
+                      type: integer
+                    monto:
+                      type: string
+                cancelados:
+                  type: object
+                  properties:
+                    cantidad:
+                      type: integer
+            por_dia:
+              type: array
+              items:
+                type: object
+                properties:
+                  fecha:
+                    type: string
+                    format: date
+                  cantidad:
+                    type: integer
+                  monto:
+                    type: string
+            por_metodo:
+              type: array
+              items:
+                type: object
+                properties:
+                  metodo:
+                    type: string
+                  cantidad:
+                    type: integer
+                  monto:
+                    type: string
+                  porcentaje:
+                    type: number
+            por_hora:
+              type: array
+              items:
+                type: object
+                properties:
+                  hora:
+                    type: integer
+                  cantidad:
+                    type: integer
+                  monto:
+                    type: string
+                  porcentaje:
+                    type: number
+            por_modalidad:
+              type: array
+              items:
+                type: object
+                properties:
+                  modalidad:
+                    type: string
+                  cantidad:
+                    type: integer
+                  monto:
+                    type: string
+                  porcentaje:
+                    type: number
+            por_producto:
+              type: array
+              items:
+                type: object
+                properties:
+                  producto_id:
+                    type: integer
+                    nullable: true
+                  nombre:
+                    type: string
+                  unidades:
+                    type: integer
+                  subtotal:
+                    type: string
+                  porcentaje:
+                    type: number
+            por_sede:
+              type: array
+              items:
+                type: object
+                properties:
+                  sede_id:
+                    type: integer
+                  nombre:
+                    type: string
+                  activa:
+                    type: boolean
+                  cantidad:
+                    type: integer
+                  monto:
+                    type: string
+                  ticket_promedio:
+                    type: string
+                  porcentaje:
+                    type: number
+            comparacion:
+              type: object
+              properties:
+                periodo_anterior:
+                  type: object
+                  properties:
+                    desde:
+                      type: string
+                      format: date
+                    hasta:
+                      type: string
+                      format: date
+                ventas_netas:
+                  type: object
+                  properties:
+                    actual: &id001
+                      anyOf:
+                      - type: string
+                      - type: integer
+                    anterior: &id002
+                      anyOf:
+                      - type: string
+                      - type: integer
+                    variacion_pct:
+                      type: number
+                      nullable: true
+                    direccion:
+                      type: string
+                      enum:
+                      - sube
+                      - baja
+                      - igual
+                      - null
+                      nullable: true
+                cantidad_ventas:
+                  type: object
+                  properties:
+                    actual: *id001
+                    anterior: *id002
+                    variacion_pct:
+                      type: number
+                      nullable: true
+                    direccion:
+                      type: string
+                      enum:
+                      - sube
+                      - baja
+                      - igual
+                      - null
+                      nullable: true
+                ticket_promedio:
+                  type: object
+                  properties:
+                    actual: *id001
+                    anterior: *id002
+                    variacion_pct:
+                      type: number
+                      nullable: true
+                    direccion:
+                      type: string
+                      enum:
+                      - sube
+                      - baja
+                      - igual
+                      - null
+                      nullable: true
+                reembolsos:
+                  type: object
+                  properties:
+                    actual: *id001
+                    anterior: *id002
+                    variacion_pct:
+                      type: number
+                      nullable: true
+                    direccion:
+                      type: string
+                      enum:
+                      - sube
+                      - baja
+                      - igual
+                      - null
+                      nullable: true
+                cancelados:
+                  type: object
+                  properties:
+                    actual: *id001
+                    anterior: *id002
+                    variacion_pct:
+                      type: number
+                      nullable: true
+                    direccion:
+                      type: string
+                      enum:
+                      - sube
+                      - baja
+                      - igual
+                      - null
+                      nullable: true
+            rango:
+              type: object
+              properties:
+                desde:
+                  type: string
+                  format: date
+                hasta:
+                  type: string
+                  format: date
+            generado_en:
+              type: string
+              format: date-time
+        example:
+          resumen:
+            ventas_netas: '1250.50'
+            cantidad_ventas: 25
+            ticket_promedio: '50.02'
+            reembolsos:
+              cantidad: 1
+              monto: '35.00'
+            cancelados:
+              cantidad: 2
+          por_dia:
+          - fecha: '2026-11-26'
+            cantidad: 12
+            monto: '1250.50'
+          por_metodo:
+          - metodo: TARJETA
+            cantidad: 12
+            monto: '1250.50'
+            porcentaje: 100.0
+          por_hora:
+          - hora: 13
+            cantidad: 12
+            monto: '1250.50'
+            porcentaje: 40.0
+          por_modalidad:
+          - modalidad: DELIVERY
+            cantidad: 12
+            monto: '1250.50'
+            porcentaje: 60.0
+          por_producto:
+          - producto_id: 7
+            nombre: Lomo saltado
+            unidades: 18
+            subtotal: '513.00'
+            porcentaje: 41.0
+          por_sede:
+          - sede_id: 1
+            nombre: Sede Ficticia
+            activa: true
+            cantidad: 12
+            monto: '1250.50'
+            ticket_promedio: '50.02'
+            porcentaje: 100.0
+          comparacion:
+            periodo_anterior:
+              desde: '2026-09-28'
+              hasta: '2026-10-27'
+            ventas_netas:
+              actual: '1250.50'
+              anterior: '980.00'
+              variacion_pct: 27.6
+              direccion: sube
+            cantidad_ventas:
+              actual: '1250.50'
+              anterior: '980.00'
+              variacion_pct: 27.6
+              direccion: sube
+            ticket_promedio:
+              actual: '1250.50'
+              anterior: '980.00'
+              variacion_pct: 27.6
+              direccion: sube
+            reembolsos:
+              actual: '1250.50'
+              anterior: '980.00'
+              variacion_pct: 27.6
+              direccion: sube
+            cancelados:
+              actual: '1250.50'
+              anterior: '980.00'
+              variacion_pct: 27.6
+              direccion: sube
+          rango:
+            desde: '2026-10-28'
+            hasta: '2026-11-26'
+          generado_en: '2026-11-26T09:00:00'
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '404':
+    description: Sede ajena a un ADMIN_SEDE.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          ajena:
+            value:
+              error: Recurso no encontrado.
+              codigo: RECURSO_NO_ENCONTRADO
+  '422':
+    description: Rango, sede u orden inválidos.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          incompleto:
+            value:
+              error: Debe indicar desde y hasta juntos.
+              codigo: RANGO_INCOMPLETO
+          formato_fecha:
+            value:
+              error: Las fechas deben tener formato AAAA-MM-DD.
+              codigo: FECHA_INVALIDA
+          invertido:
+            value:
+              error: La fecha desde no puede ser posterior a hasta.
+              codigo: RANGO_INVERTIDO
+          maximo:
+            value:
+              error: El rango máximo es de 366 días.
+              codigo: RANGO_MAXIMO_EXCEDIDO
+          sede:
+            value:
+              error: sede_id debe ser un número entero.
+              codigo: SEDE_INVALIDA
+          orden:
+            value:
+              error: El orden de productos debe ser monto o unidades.
+              codigo: ORDEN_INVALIDO

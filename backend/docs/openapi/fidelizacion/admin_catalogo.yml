@@ -1,0 +1,29 @@
+tags:
+- Fidelización (administración)
+summary: Listar el catálogo completo
+description: Requiere el rol SUPER_ADMIN. Incluye los desactivados.
+security:
+- BearerAuth: []
+responses:
+  '200':
+    description: Catálogo.
+    content:
+      application/json:
+        schema:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemCatalogoCupon'
+        example:
+        - id: 2
+          nombre: S/ 10 de descuento
+          puntos_requeridos: 100
+          tipo_descuento: MONTO
+          valor: 10.0
+          monto_minimo_pedido: 30.0
+          vigencia_dias: 30
+          nivel_minimo: BRONCE
+          activo: true
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'

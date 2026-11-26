@@ -1,0 +1,106 @@
+tags:
+- Fidelización
+summary: Previsualizar el descuento de un cupón
+description: Requiere el rol CLIENTE. No consume el cupón. Un cuerpo que no sea JSON se trata como vacío.
+security:
+- BearerAuth: []
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        properties:
+          codigo:
+            type: string
+            minLength: 3
+            maxLength: 20
+          subtotal:
+            type: number
+            minimum: 0
+        required:
+        - codigo
+        - subtotal
+      example:
+        codigo: CPFICTICIO
+        subtotal: 57.0
+responses:
+  '200':
+    description: Cupón válido.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            valido:
+              type: boolean
+            descuento:
+              type: number
+            cupon:
+              $ref: '#/components/schemas/Cupon'
+        example:
+          valido: true
+          descuento: 10.0
+          cupon:
+            id: 11
+            codigo: CPFICTICIO
+            estado: DISPONIBLE
+            vence_at: '2026-12-26T09:00:00'
+            nombre: S/ 10 de descuento
+            tipo_descuento: MONTO
+            valor: 10.0
+            monto_minimo_pedido: 30.0
+  '400':
+    description: Datos inválidos.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorValidacion'
+        examples:
+          validacion:
+            value:
+              error: Datos inválidos
+              detalles:
+                codigo:
+                - Missing data for required field.
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '404':
+    description: No existe o es de otro cliente.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          cupon:
+            value:
+              error: Cupón no encontrado.
+              campo: cupon_codigo
+  '409':
+    description: Usado o vencido.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          usado:
+            value:
+              error: Ese cupón ya fue usado.
+              campo: cupon_codigo
+          vencido:
+            value:
+              error: Ese cupón está vencido.
+              campo: cupon_codigo
+  '422':
+    description: Pedido por debajo del mínimo.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          minimo:
+            value:
+              error: Este cupón requiere un pedido de al menos S/ 30.00.
+              campo: cupon_codigo

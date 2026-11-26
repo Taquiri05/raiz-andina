@@ -1,0 +1,150 @@
+tags:
+- Atención en mesa
+summary: Abrir la cuenta de una mesa
+description: Requiere el rol MOZO. Si la mesa tiene una reserva próxima exige confirmar_aviso_reserva. Un cuerpo
+  que no sea JSON se trata como vacío.
+security:
+- BearerAuth: []
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        properties:
+          mesa_id:
+            type: integer
+            minimum: 1
+          reserva_id:
+            type: integer
+            minimum: 1
+            nullable: true
+          confirmar_aviso_reserva:
+            type: boolean
+        required:
+        - mesa_id
+      example:
+        mesa_id: 5
+        reserva_id: 21
+        confirmar_aviso_reserva: false
+responses:
+  '201':
+    description: Cuenta abierta.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/CuentaMesa'
+        example:
+          id: 8
+          sede_id: 1
+          mesa_id: 5
+          mesa_numero: 5
+          mozo_id: 4
+          reserva_id: 21
+          estado: ABIERTA
+          total: 57.0
+          abierta_at: '2026-11-26T13:00:00'
+          cerrada_at: '2026-11-26T14:00:00'
+          pedidos:
+          - id: 45
+            codigo: RAIZ-7K3M9Q
+            estado: RECIBIDO
+            total: 57.0
+            enviado_cocina_at: '2026-11-26T13:05:00'
+            notas: Para compartir
+            items:
+            - nombre_producto: Lomo saltado
+              cantidad: 2
+              precio_unitario: 28.5
+              nota: Sin ají
+  '400':
+    description: Datos inválidos.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorValidacion'
+        examples:
+          validacion:
+            value:
+              error: Datos inválidos
+              detalles:
+                mesa_id:
+                - Missing data for required field.
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '404':
+    description: Mesa o reserva inexistentes.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          mesa:
+            value:
+              error: Mesa no encontrada.
+          otra_sede:
+            value:
+              error: Recurso no encontrado.
+          reserva:
+            value:
+              error: Reserva no encontrada.
+              campo: reserva_id
+  '409':
+    description: Mesa no disponible, con cuenta, con reserva llegada o próxima, o reserva ya usada.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          con_cuenta:
+            value:
+              error: La mesa ya tiene una cuenta abierta.
+              codigo: MESA_CON_CUENTA
+              cuenta:
+                id: 8
+                sede_id: 1
+                mesa_id: 5
+                mesa_numero: 5
+                mozo_id: 4
+                reserva_id: 21
+                estado: ABIERTA
+                total: 57.0
+                abierta_at: '2026-11-26T13:00:00'
+                cerrada_at: '2026-11-26T14:00:00'
+          no_disponible:
+            value:
+              error: La mesa no está disponible.
+          reserva_llegada:
+            value:
+              error: La mesa tiene una reserva que ya llegó; abra la cuenta desde esa reserva.
+              codigo: RESERVA_PENDIENTE
+              reserva:
+                id: 21
+                cliente_nombre: Ana Quispe
+          aviso:
+            value:
+              error: La mesa tiene una reserva a las 3:00 p. m.. Confirme que el cliente terminará a tiempo para
+                continuar.
+              campo: confirmar_aviso_reserva
+              codigo: AVISO_RESERVA
+              requiere_confirmacion: true
+              reserva:
+                id: 22
+                hora: '15:00'
+          reserva_con_cuenta:
+            value:
+              error: Esa reserva ya tiene una cuenta.
+              campo: reserva_id
+  '422':
+    description: La reserva no está marcada como asistida.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          estado:
+            value:
+              error: La reserva debe estar marcada como Asistió.
+              campo: reserva_id

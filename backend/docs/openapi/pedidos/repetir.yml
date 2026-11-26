@@ -1,0 +1,103 @@
+tags:
+- Pedidos
+summary: Líneas para repetir un pedido
+description: Requiere el rol CLIENTE. Solo lectura; solo pedidos propios, en cualquier estado.
+security:
+- BearerAuth: []
+parameters:
+- name: pedido_id
+  in: path
+  required: true
+  schema:
+    type: integer
+    minimum: 0
+  example: 12
+responses:
+  '200':
+    description: Líneas.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            sede:
+              type: object
+              properties:
+                id:
+                  type: integer
+                nombre:
+                  type: string
+            items_agregables:
+              type: array
+              items:
+                type: object
+                properties:
+                  producto_id:
+                    type: integer
+                  nombre:
+                    type: string
+                  cantidad:
+                    type: integer
+                  nota:
+                    type: string
+                    nullable: true
+                  precio_original:
+                    type: number
+                  precio_actual:
+                    type: number
+                  imagen_url:
+                    type: string
+                    nullable: true
+            items_no_disponibles:
+              type: array
+              items:
+                type: object
+                properties:
+                  producto_id:
+                    type: integer
+                    nullable: true
+                  nombre:
+                    type: string
+                  motivo:
+                    type: string
+        example:
+          sede:
+            id: 1
+            nombre: Sede Ficticia
+          items_agregables:
+          - producto_id: 7
+            nombre: Lomo saltado
+            cantidad: 2
+            nota: Sin ají
+            precio_original: 27.0
+            precio_actual: 28.5
+            imagen_url: https://ejemplo.invalid/lomo.jpg
+          items_no_disponibles:
+          - producto_id: 8
+            nombre: Plato retirado
+            motivo: No disponible.
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '404':
+    description: No existe o es de otro cliente.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          pedido:
+            value:
+              error: Pedido no encontrado.
+  '409':
+    description: Sede desactivada.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          inactiva:
+            value:
+              error: Esa sede ya no está disponible.
+              codigo: SEDE_INACTIVA

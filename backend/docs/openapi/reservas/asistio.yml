@@ -1,0 +1,68 @@
+tags:
+- Reservas
+summary: Registrar la llegada del cliente
+description: Requiere el rol SUPER_ADMIN o ADMIN_SEDE o MOZO. Sin cuerpo. Solo el día de la reserva; la mesa pasa
+  a OCUPADA.
+security:
+- BearerAuth: []
+parameters:
+- name: reserva_id
+  in: path
+  required: true
+  schema:
+    type: integer
+    minimum: 0
+  example: 12
+responses:
+  '200':
+    description: Llegada registrada.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            id:
+              type: integer
+            estado:
+              type: string
+        example:
+          id: 21
+          estado: asistio
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '404':
+    description: No existe o es de otra sede.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          no_encontrada:
+            value:
+              error: Reserva no encontrada.
+  '409':
+    description: La mesa está ocupada.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          ocupada:
+            value:
+              error: La mesa de la reserva está ocupada; asigne otra mesa libre al cliente (RN-22).
+  '422':
+    description: Estado o fecha no permiten la llegada.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          transicion:
+            value:
+              error: 'Transición de estado inválida: cancelada → asistio.'
+          dia:
+            value:
+              error: Solo se puede registrar la llegada el día de la reserva.
+              campo: fecha

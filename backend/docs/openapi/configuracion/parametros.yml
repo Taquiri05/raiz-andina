@@ -1,0 +1,82 @@
+tags:
+- Configuración
+summary: Listar parámetros del sistema
+description: Requiere el rol SUPER_ADMIN. Con sus metadatos y la última modificación.
+security:
+- BearerAuth: []
+responses:
+  '200':
+    description: Parámetros.
+    content:
+      application/json:
+        schema:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+              sede_id:
+                type: integer
+                nullable: true
+              clave:
+                type: string
+              valor:
+                type: string
+              descripcion:
+                type: string
+              grupo:
+                type: string
+              nombre:
+                type: string
+              referencia:
+                type: string
+              unidad:
+                type: string
+                nullable: true
+              tipo:
+                type: string
+                enum:
+                - entero
+                - decimal
+                - soles
+                - texto
+              minimo:
+                type: string
+                nullable: true
+              maximo:
+                type: string
+                nullable: true
+              valor_defecto:
+                type: string
+                nullable: true
+              solo_lectura:
+                type: boolean
+              modificado_en:
+                type: string
+                format: date-time
+                nullable: true
+              modificado_por:
+                type: string
+                nullable: true
+        example:
+        - id: 1
+          sede_id: 1
+          clave: reserva_duracion_min
+          valor: '90'
+          descripcion: Duración de una reserva
+          grupo: Reservas
+          nombre: Duración de la reserva
+          referencia: ''
+          unidad: minutos
+          tipo: entero
+          minimo: '30'
+          maximo: '240'
+          valor_defecto: '90'
+          solo_lectura: false
+          modificado_en: '2026-11-20T10:00:00'
+          modificado_por: Admin Ficticio
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'

@@ -1,0 +1,72 @@
+tags:
+- Administración
+summary: Historial de pedidos
+description: Requiere el rol SUPER_ADMIN o ADMIN_SEDE. ADMIN_SEDE ve su sede; SUPER_ADMIN todas.
+security:
+- BearerAuth: []
+parameters:
+- name: fecha
+  in: query
+  required: false
+  schema:
+    type: string
+    format: date
+  example: '2026-11-26'
+- name: estado
+  in: query
+  required: false
+  schema:
+    type: string
+  example: ENTREGADO
+responses:
+  '200':
+    description: Pedidos.
+    content:
+      application/json:
+        schema:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+              invitado_nombre:
+                type: string
+                nullable: true
+              total:
+                type: number
+              estado:
+                type: string
+                enum:
+                - RECIBIDO
+                - EN_PREPARACION
+                - LISTO
+                - ENTREGADO
+                - CANCELADO
+              codigo:
+                type: string
+              created_at:
+                type: string
+                format: date-time
+        example:
+        - id: 45
+          invitado_nombre: Ana Quispe
+          total: 62.0
+          estado: RECIBIDO
+          codigo: RAIZ-7K3M9Q
+          created_at: '2026-11-26T12:00:00'
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '422':
+    description: Fecha mal formada.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          fecha:
+            value:
+              error: La fecha debe tener el formato AAAA-MM-DD.
+              codigo: FECHA_INVALIDA

@@ -1,0 +1,72 @@
+tags:
+- Atención en mesa
+summary: Consultar una cuenta
+description: Requiere el rol MOZO o ADMIN_SEDE. Incluye sus pedidos.
+security:
+- BearerAuth: []
+parameters:
+- name: cuenta_id
+  in: path
+  required: true
+  schema:
+    type: integer
+    minimum: 0
+  example: 12
+responses:
+  '200':
+    description: Cuenta.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/CuentaMesa'
+        example:
+          id: 8
+          sede_id: 1
+          mesa_id: 5
+          mesa_numero: 5
+          mozo_id: 4
+          reserva_id: 21
+          estado: ABIERTA
+          total: 57.0
+          abierta_at: '2026-11-26T13:00:00'
+          cerrada_at: '2026-11-26T14:00:00'
+          pedidos:
+          - id: 45
+            codigo: RAIZ-7K3M9Q
+            estado: RECIBIDO
+            total: 57.0
+            enviado_cocina_at: '2026-11-26T13:05:00'
+            notas: Para compartir
+            items:
+            - nombre_producto: Lomo saltado
+              cantidad: 2
+              precio_unitario: 28.5
+              nota: Sin ají
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    description: 'Rol no permitido, o: La cuenta es de otro mozo.'
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          dueno:
+            value:
+              error: Solo el mozo que abrió la cuenta puede operarla.
+          rol_no_permitido:
+            value:
+              error: Acceso denegado
+  '404':
+    description: No existe o es de otra sede.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          cuenta:
+            value:
+              error: Cuenta no encontrada.
+          otra_sede:
+            value:
+              error: Recurso no encontrado.

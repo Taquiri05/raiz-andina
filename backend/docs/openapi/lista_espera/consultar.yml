@@ -1,0 +1,56 @@
+tags:
+- Lista de espera
+summary: Consultar una entrada
+description: Dueño (JWT) o invitado con X-Reserva-Token. Limitado por IP.
+security:
+- {}
+- BearerAuth: []
+parameters:
+- name: entrada_id
+  in: path
+  required: true
+  schema:
+    type: integer
+    minimum: 0
+  example: 12
+- name: X-Reserva-Token
+  in: header
+  required: false
+  schema:
+    type: string
+  example: token-de-lista-ficticio
+  description: Token del invitado, entregado al inscribirse.
+responses:
+  '200':
+    description: Entrada.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/EntradaListaEspera'
+        example:
+          id: 6
+          sede_id: 1
+          fecha: '2026-12-05'
+          hora: '13:00:00'
+          num_personas: 4
+          tipo_ocasion: familiar
+          estado: ESPERANDO
+          posicion: 1
+          notificado_at: '2026-11-26T10:00:00'
+          vence_at: '2026-11-26T10:15:00'
+          created_at: '2026-11-26T09:00:00'
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '404':
+    description: No existe o sin acceso.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          entrada:
+            value:
+              error: Entrada de lista de espera no encontrada.
+              codigo: LISTA_ESPERA_NO_ENCONTRADA
+  '429':
+    $ref: '#/components/responses/DemasiadasSolicitudes'

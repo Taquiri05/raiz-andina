@@ -6,6 +6,8 @@ from marshmallow import ValidationError
 from app.modules.atencion_mesa.bootstrap import crear_servicio_atencion_mesa
 from app.modules.atencion_mesa.domain.reglas import Actor, ErrorAtencionMesa
 from app.utils.decorators import rol_requerido
+from flasgger import swag_from
+from app.core.presentation.openapi import ruta_openapi
 
 from .schemas import AbrirCuentaSchema, CierreCuentaSchema, PedidoMesaSchema
 
@@ -37,6 +39,7 @@ def _cargar(schema, datos):
 
 @bp.route("/mesas/salon", methods=["GET"])
 @rol_requerido(*SALON)
+@swag_from(ruta_openapi("salon/mesas.yml"))
 def listar_mesas_salon():
     try:
         return jsonify(crear_servicio_atencion_mesa().listar_mesas(_actor())), 200
@@ -46,6 +49,7 @@ def listar_mesas_salon():
 
 @bp.route("/mesas/<int:mesa_id>/liberar", methods=["POST"])
 @rol_requerido(*SALON)
+@swag_from(ruta_openapi("salon/liberar_mesa.yml"))
 def liberar_mesa(mesa_id):
     try:
         return jsonify(crear_servicio_atencion_mesa().liberar_mesa(_actor(), mesa_id)), 200
@@ -55,6 +59,7 @@ def liberar_mesa(mesa_id):
 
 @bp.route("/cuentas", methods=["POST"])
 @rol_requerido("MOZO")
+@swag_from(ruta_openapi("salon/abrir_cuenta.yml"))
 def abrir_cuenta():
     datos, error = _cargar(AbrirCuentaSchema(), request.get_json(silent=True))
     if error:
@@ -70,6 +75,7 @@ def abrir_cuenta():
 
 @bp.route("/cuentas", methods=["GET"])
 @rol_requerido(*SALON)
+@swag_from(ruta_openapi("salon/listar_cuentas.yml"))
 def listar_cuentas():
     try:
         return jsonify(
@@ -81,6 +87,7 @@ def listar_cuentas():
 
 @bp.route("/cuentas/<int:cuenta_id>", methods=["GET"])
 @rol_requerido(*SALON)
+@swag_from(ruta_openapi("salon/obtener_cuenta.yml"))
 def obtener_cuenta(cuenta_id):
     try:
         return jsonify(crear_servicio_atencion_mesa().obtener_cuenta(_actor(), cuenta_id)), 200
@@ -90,6 +97,7 @@ def obtener_cuenta(cuenta_id):
 
 @bp.route("/cuentas/<int:cuenta_id>/pedidos", methods=["POST"])
 @rol_requerido("MOZO")
+@swag_from(ruta_openapi("salon/tomar_pedido.yml"))
 def tomar_pedido(cuenta_id):
     datos, error = _cargar(PedidoMesaSchema(), request.get_json(silent=True))
     if error:
@@ -105,6 +113,7 @@ def tomar_pedido(cuenta_id):
 
 @bp.route("/cuentas/<int:cuenta_id>/cierre", methods=["POST"])
 @rol_requerido("MOZO")
+@swag_from(ruta_openapi("salon/cerrar_cuenta.yml"))
 def cerrar_cuenta(cuenta_id):
     datos, error = _cargar(CierreCuentaSchema(), request.get_json(silent=True))
     if error:
@@ -119,6 +128,7 @@ def cerrar_cuenta(cuenta_id):
 
 @bp.route("/pedidos/<int:pedido_id>/enviar-cocina", methods=["POST"])
 @rol_requerido("MOZO")
+@swag_from(ruta_openapi("salon/enviar_cocina.yml"))
 def enviar_a_cocina(pedido_id):
     try:
         return jsonify(crear_servicio_atencion_mesa().enviar_a_cocina(_actor(), pedido_id)), 200
@@ -128,6 +138,7 @@ def enviar_a_cocina(pedido_id):
 
 @bp.route("/pedidos/<int:pedido_id>/cancelar", methods=["POST"])
 @rol_requerido("MOZO")
+@swag_from(ruta_openapi("salon/cancelar_pedido.yml"))
 def cancelar_pedido(pedido_id):
     try:
         return jsonify(crear_servicio_atencion_mesa().cancelar_pedido(_actor(), pedido_id)), 200

@@ -1,0 +1,98 @@
+tags:
+- Fidelización
+summary: Canjear puntos por un cupón
+description: Requiere el rol CLIENTE. Un cuerpo que no sea JSON se trata como vacío.
+security:
+- BearerAuth: []
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        properties:
+          catalogo_id:
+            type: integer
+            minimum: 1
+        required:
+        - catalogo_id
+      example:
+        catalogo_id: 2
+responses:
+  '201':
+    description: Cupón emitido.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            cupon:
+              $ref: '#/components/schemas/Cupon'
+            saldo_puntos:
+              type: integer
+        example:
+          cupon:
+            id: 11
+            codigo: CPFICTICIO
+            estado: DISPONIBLE
+            vence_at: '2026-12-26T09:00:00'
+            nombre: S/ 10 de descuento
+            tipo_descuento: MONTO
+            valor: 10.0
+            monto_minimo_pedido: 30.0
+          saldo_puntos: 20
+  '400':
+    description: Datos inválidos.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorValidacion'
+        examples:
+          validacion:
+            value:
+              error: Datos inválidos
+              detalles:
+                catalogo_id:
+                - Missing data for required field.
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    description: 'Rol no permitido, o: Nivel insuficiente.'
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          nivel:
+            value:
+              error: Necesitas nivel Oro para canjear este cupón.
+              campo: catalogo_id
+          rol_no_permitido:
+            value:
+              error: Acceso denegado
+  '404':
+    description: No existe.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          catalogo:
+            value:
+              error: Cupón del catálogo no encontrado.
+              campo: catalogo_id
+  '409':
+    description: Cupón retirado o puntos insuficientes.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          retirado:
+            value:
+              error: Ese cupón ya no está disponible en el catálogo.
+              campo: catalogo_id
+          saldo:
+            value:
+              error: Te faltan 20 puntos para canjear este cupón.
+              campo: catalogo_id

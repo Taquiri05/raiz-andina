@@ -4,12 +4,15 @@ from flask import Blueprint, jsonify, request
 from app.core.domain.paginacion import paginacion_solicitada
 from app.modules.pedidos.bootstrap import crear_consulta_alertas_demora
 from app.utils.decorators import alcance_sede_actual, rol_requerido
+from flasgger import swag_from
+from app.core.presentation.openapi import ruta_openapi
 
 bp = Blueprint("alertas_demora", __name__, url_prefix="/api/admin")
 
 
 @bp.route("/alertas-demora", methods=["GET"])
 @rol_requerido("ADMIN_SEDE", "SUPER_ADMIN")
+@swag_from(ruta_openapi("admin/alertas_demora.yml"))
 def listar_alertas_demora():
     """Alertas del día. ADMIN_SEDE ve solo su sede; SUPER_ADMIN puede filtrar.
 

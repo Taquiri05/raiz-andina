@@ -1,0 +1,53 @@
+tags:
+- Carta
+summary: Listar favoritos en una sede
+description: Requiere el rol CLIENTE. Solo productos activos de la sede, ordenados por nombre.
+security:
+- BearerAuth: []
+parameters:
+- name: sede_id
+  in: query
+  required: true
+  schema:
+    type: integer
+  example: 1
+  description: Sede consultada.
+responses:
+  '200':
+    description: Favoritos.
+    content:
+      application/json:
+        schema:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlatilloCarta'
+        example:
+        - id: 1
+          nombre: texto
+          descripcion: null
+          precio: 1.5
+          imagen_url: null
+          activo: true
+          agotado_manual: true
+          agotado_auto: true
+          disponible: true
+          categoria_id: 1
+          etiquetas:
+          - texto
+          calificacion_promedio: 1.5
+          calificacion_total: 1
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '422':
+    description: Falta sede_id.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          sede_requerida:
+            value:
+              error: Indica la sede (sede_id).
+              codigo: SEDE_REQUERIDA

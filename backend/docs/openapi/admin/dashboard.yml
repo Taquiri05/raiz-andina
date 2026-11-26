@@ -1,0 +1,58 @@
+tags:
+- Administración
+summary: Métricas del día
+description: 'Requiere el rol SUPER_ADMIN o ADMIN_SEDE. Sin caché (Cache-Control: no-store).'
+security:
+- BearerAuth: []
+parameters:
+- name: sede_id
+  in: query
+  required: false
+  schema:
+    type: integer
+  example: 1
+  description: SUPER_ADMIN puede acotar por sede; ADMIN_SEDE queda en la suya.
+responses:
+  '200':
+    description: Resumen de hoy.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            reservas_hoy:
+              type: integer
+            pedidos_hoy:
+              type: integer
+            ingresos_estimados:
+              type: number
+            platillos_top:
+              type: array
+              items:
+                type: object
+                properties:
+                  nombre:
+                    type: string
+                  total_pedido:
+                    type: integer
+        example:
+          reservas_hoy: 4
+          pedidos_hoy: 12
+          ingresos_estimados: 640.5
+          platillos_top:
+          - nombre: Lomo saltado
+            total_pedido: 9
+  '400':
+    description: sede_id no es entero.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          sede:
+            value:
+              error: sede_id debe ser un número entero.
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'

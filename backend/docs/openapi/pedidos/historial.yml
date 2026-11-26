@@ -1,24 +1,30 @@
 tags:
-  - Pedidos
+- Pedidos
 summary: Historial de pedidos del cliente
-description: >-
-  Lista paginada (del más reciente al más antiguo) de los pedidos del cliente autenticado. El usuario sale siempre
-  del token; no se puede consultar el historial de otra persona. Solo rol CLIENTE.
+description: Lista paginada (del más reciente al más antiguo) de los pedidos del cliente autenticado. El usuario
+  sale siempre del token; no se puede consultar el historial de otra persona. Solo rol CLIENTE.
 security:
-  - BearerAuth: []
+- BearerAuth: []
 parameters:
-  - name: pagina
-    in: query
-    required: false
-    description: Número de página (desde 1). También se acepta el alias page.
-    schema: {type: integer, minimum: 1, default: 1}
-  - name: por_pagina
-    in: query
-    required: false
-    description: Pedidos por página (1 a 50). También se acepta el alias per_page.
-    schema: {type: integer, minimum: 1, maximum: 50, default: 10}
+- name: pagina
+  in: query
+  required: false
+  description: Número de página (desde 1). También se acepta el alias page.
+  schema:
+    type: integer
+    minimum: 1
+    default: 1
+- name: por_pagina
+  in: query
+  required: false
+  description: Pedidos por página (1 a 50). También se acepta el alias per_page.
+  schema:
+    type: integer
+    minimum: 1
+    maximum: 50
+    default: 10
 responses:
-  "200":
+  '200':
     description: Página de pedidos con su paginación.
     content:
       application/json:
@@ -30,40 +36,66 @@ responses:
               items:
                 type: object
                 properties:
-                  id: {type: integer}
-                  codigo: {type: string}
-                  sede_id: {type: integer}
-                  modalidad: {type: string}
-                  estado: {type: string}
-                  estado_pago: {type: string}
-                  total: {type: number, format: float}
-                  created_at: {type: string, format: date-time}
+                  id:
+                    type: integer
+                  codigo:
+                    type: string
+                  sede_id:
+                    type: integer
+                  modalidad:
+                    type: string
+                  estado:
+                    type: string
+                  estado_pago:
+                    type: string
+                  total:
+                    type: number
+                    format: float
+                  created_at:
+                    type: string
+                    format: date-time
             paginacion:
               type: object
               properties:
-                pagina: {type: integer}
-                por_pagina: {type: integer}
-                total: {type: integer}
-                total_paginas: {type: integer}
+                pagina:
+                  type: integer
+                por_pagina:
+                  type: integer
+                total:
+                  type: integer
+                total_paginas:
+                  type: integer
         example:
           pedidos:
-            - {id: 45, codigo: RAIZ-7K3M9Q, sede_id: 1, modalidad: DELIVERY, estado: ENTREGADO, estado_pago: CONFIRMADO, total: 62.0, created_at: "2026-01-15T12:30:00"}
-          paginacion: {pagina: 1, por_pagina: 10, total: 1, total_paginas: 1}
-  "400":
+          - id: 45
+            codigo: RAIZ-7K3M9Q
+            sede_id: 1
+            modalidad: DELIVERY
+            estado: ENTREGADO
+            estado_pago: CONFIRMADO
+            total: 62.0
+            created_at: '2026-01-15T12:30:00'
+          paginacion:
+            pagina: 1
+            por_pagina: 10
+            total: 1
+            total_paginas: 1
+  '400':
     description: Parámetros de paginación inválidos.
     content:
       application/json:
-        schema: {$ref: '#/components/schemas/Error'}
-        example: {error: Los parámetros de paginación son inválidos. pagina debe ser mayor que cero y por_pagina debe estar entre 1 y 50.}
-  "401":
-    description: Token ausente, inválido o expirado.
-    content:
-      application/json:
-        schema: {$ref: '#/components/schemas/Error'}
-        example: {error: "Se requiere autenticación: Missing Authorization Header"}
-  "403":
+        schema:
+          $ref: '#/components/schemas/Error'
+        example:
+          error: Los parámetros de paginación son inválidos. pagina debe ser mayor que cero y por_pagina debe estar
+            entre 1 y 50.
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
     description: El usuario autenticado no tiene rol CLIENTE.
     content:
       application/json:
-        schema: {$ref: '#/components/schemas/Error'}
-        example: {error: Acceso denegado}
+        schema:
+          $ref: '#/components/schemas/Error'
+        example:
+          error: Acceso denegado

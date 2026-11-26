@@ -1,0 +1,88 @@
+tags:
+- Administración
+summary: Detalle de un pedido
+description: Requiere el rol SUPER_ADMIN o ADMIN_SEDE. Incluye historial de estados, datos del cliente registrado
+  y el pago en línea.
+security:
+- BearerAuth: []
+parameters:
+- name: pedido_id
+  in: path
+  required: true
+  schema:
+    type: integer
+    minimum: 0
+  example: 12
+responses:
+  '200':
+    description: Detalle.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/PedidoDetalleAdmin'
+        example:
+          id: 45
+          codigo: RAIZ-7K3M9Q
+          sede_id: 1
+          usuario_id: 12
+          invitado_nombre: null
+          invitado_telefono: null
+          invitado_email: null
+          modalidad: DELIVERY
+          direccion_entrega: Jr. Lima 450, Ayacucho
+          referencia: Frente al parque
+          notas: null
+          estado: RECIBIDO
+          estado_pago: PENDIENTE
+          subtotal: 57.0
+          descuento: 0.0
+          costo_delivery: 5.0
+          total: 62.0
+          tiempo_estimado_min: 35
+          estado_cambiado_at: null
+          entregado_at: null
+          cancelado_motivo: null
+          created_at: '2026-11-02T13:30:00-05:00'
+          items:
+          - id: 31
+            producto_id: 7
+            nombre_producto: Lomo saltado
+            cantidad: 2
+            precio_unitario: 28.5
+            subtotal: 57.0
+            nota: Sin ají
+          historial_estados:
+          - id: 1
+            pedido_id: 45
+            estado_anterior: RECIBIDO
+            estado_nuevo: EN_PREPARACION
+            usuario_id: 3
+            created_at: '2026-11-26T12:05:00'
+          usuario: null
+          pago:
+            id: 9
+            estado: CONFIRMADO
+            metodo: TARJETA
+            monto: 62.0
+            reembolsado_at: '2026-11-26T13:00:00'
+            manual: false
+            por_devolver: false
+            devolucion_manual_disponible: false
+            reembolsable: true
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '404':
+    description: No existe o es de otra sede.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          pedido:
+            value:
+              error: Pedido no encontrado.
+          otra_sede:
+            value:
+              error: Recurso no encontrado.

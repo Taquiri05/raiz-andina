@@ -1,0 +1,109 @@
+tags:
+- Inventario
+summary: Ajustar el stock
+description: Requiere el rol ADMIN_SEDE o SUPER_ADMIN. Fija el stock al valor indicado y registra un movimiento
+  AJUSTE con la diferencia.
+security:
+- BearerAuth: []
+parameters:
+- name: insumo_id
+  in: path
+  required: true
+  schema:
+    type: integer
+    minimum: 0
+  example: 12
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        properties:
+          stock_actual:
+            type: number
+            minimum: 0
+          motivo:
+            type: string
+            minLength: 3
+            maxLength: 200
+        required:
+        - stock_actual
+        - motivo
+      example:
+        stock_actual: 30.0
+        motivo: Conteo físico
+responses:
+  '201':
+    description: Ajuste registrado.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            insumo:
+              $ref: '#/components/schemas/Insumo'
+            movimiento:
+              $ref: '#/components/schemas/MovimientoInventario'
+        example:
+          insumo:
+            id: 4
+            sede_id: 1
+            nombre: Arroz ficticio
+            unidad: KG
+            stock_actual: 25.0
+            stock_minimo: 5.0
+            activo: true
+            categoria: Carnes y aves
+            bajo_minimo: false
+            created_at: '2026-11-02T09:00:00'
+            updated_at: '2026-11-02T09:00:00'
+          movimiento:
+            id: 90
+            insumo_id: 4
+            insumo: Arroz ficticio
+            tipo: ENTRADA
+            cantidad: 10.0
+            stock_resultante: 35.0
+            pedido_id: 45
+            usuario_id: 3
+            motivo: Reposición manual
+            costo_unitario: 3.5
+            created_at: '2026-11-02T09:30:00'
+  '400':
+    description: Datos inválidos, o JSON mal formado.
+    content:
+      application/json:
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/ErrorValidacion'
+          - $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          validacion:
+            value:
+              error: Datos inválidos
+              detalles:
+                motivo:
+                - Missing data for required field.
+          json_mal_formado:
+            value:
+              error: The browser (or proxy) sent a request that this server could not understand.
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '404':
+    description: No existe o es de otra sede.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          insumo:
+            value:
+              error: Insumo no encontrado.
+          otra_sede:
+            value:
+              error: Recurso no encontrado.
+  '415':
+    $ref: '#/components/responses/CuerpoNoJson'

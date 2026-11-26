@@ -1,0 +1,105 @@
+tags:
+- Pedidos
+summary: Cancelar mi pedido
+description: Cliente dueño (JWT) o invitado con X-Seguimiento-Token; solo en RECIBIDO y no en mesa. Con pago en
+  línea confirmado reembolsa antes de cancelar. Sin cuerpo.
+security:
+- {}
+- BearerAuth: []
+parameters:
+- name: pedido_id
+  in: path
+  required: true
+  schema:
+    type: integer
+    minimum: 0
+  example: 12
+- name: X-Seguimiento-Token
+  in: header
+  required: false
+  schema:
+    type: string
+  example: token-de-seguimiento-ficticio
+  description: Token de seguimiento de un pedido de invitado.
+responses:
+  '200':
+    description: Cancelado. pedido solo viene cuando hubo reembolso.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            id:
+              type: integer
+            estado:
+              type: string
+            reembolsado:
+              type: boolean
+            pedido:
+              type: object
+              properties:
+                id:
+                  type: integer
+                codigo:
+                  type: string
+                estado:
+                  type: string
+                estado_pago:
+                  type: string
+        example:
+          id: 45
+          estado: CANCELADO
+          reembolsado: true
+          pedido:
+            id: 45
+            codigo: RAIZ-7K3M9Q
+            estado: CANCELADO
+            estado_pago: REEMBOLSADO
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '404':
+    description: No existe, sin acceso o de mesa.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          pedido:
+            value:
+              error: Pedido no encontrado.
+  '409':
+    description: El pago cambió o la pasarela no permite reembolsar.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          ya:
+            value:
+              error: Este pedido ya fue cancelado y su pago reembolsado.
+              codigo: YA_REEMBOLSADO
+  '422':
+    description: Estado o pago no permiten cancelar.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          estado:
+            value:
+              error: Solo se puede cancelar un pedido en estado 'RECIBIDO'.
+          rechazado:
+            value:
+              error: Mercado Pago rechazó el reembolso.
+              codigo: REEMBOLSO_RECHAZADO
+  '502':
+    description: Fallo de la pasarela.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          pasarela:
+            value:
+              error: No se pudo completar el reembolso con la pasarela de pago.
+              codigo: ERROR_PASARELA

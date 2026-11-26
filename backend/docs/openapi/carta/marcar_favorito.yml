@@ -1,0 +1,44 @@
+tags:
+- Carta
+summary: Marcar un favorito
+description: Requiere el rol CLIENTE. Idempotente. No exige que el producto esté activo.
+security:
+- BearerAuth: []
+parameters:
+- name: producto_id
+  in: path
+  required: true
+  schema:
+    type: integer
+    minimum: 0
+  example: 12
+responses:
+  '200':
+    description: Marcado.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            producto_id:
+              type: integer
+            favorito:
+              type: boolean
+        example:
+          producto_id: 7
+          favorito: true
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '404':
+    description: El producto no existe.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          platillo:
+            value:
+              error: Platillo no encontrado.
+              codigo: PLATILLO_NO_ENCONTRADO

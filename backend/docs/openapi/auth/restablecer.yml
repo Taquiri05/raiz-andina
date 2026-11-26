@@ -1,0 +1,31 @@
+tags:
+  - Autenticación
+summary: Restablecer la contraseña con el enlace
+description: >-
+  Cambia la contraseña usando el token del enlace de recuperación, que solo se puede usar una vez. Es público. Un cuerpo que no sea JSON se trata como vacío (400). No cierra las sesiones ya abiertas.
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        required: [token, nueva_contraseña]
+        properties:
+          token: {type: string, minLength: 1, maxLength: 200}
+          nueva_contraseña: {type: string, format: password, minLength: 8, maxLength: 128}
+      example: {token: token-ficticio-del-enlace, nueva_contraseña: ClaveFicticia456}
+responses:
+  "200":
+    description: Contraseña cambiada.
+    content:
+      application/json:
+        schema: {$ref: '#/components/schemas/Mensaje'}
+        example: {message: Contraseña restablecida. Ya puedes iniciar sesión.}
+  "400":
+    description: Datos inválidos, o enlace no válido, usado o vencido.
+    content:
+      application/json:
+        schema: {anyOf: [{$ref: '#/components/schemas/ErrorValidacion'}, {$ref: '#/components/schemas/ErrorNegocio'}]}
+        examples:
+          validacion: {value: {error: Datos inválidos, detalles: {token: ["Missing data for required field."]}}}
+          enlace: {value: {error: El enlace no es válido o ya venció. Solicita uno nuevo., campo: token}}

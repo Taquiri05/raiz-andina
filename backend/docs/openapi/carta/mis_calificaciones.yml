@@ -1,0 +1,52 @@
+tags:
+- Carta
+summary: Mis calificaciones en una sede
+description: 'Requiere el rol CLIENTE. Productos que puede calificar y las estrellas ya dadas (clave: id del producto
+  como texto).'
+security:
+- BearerAuth: []
+parameters:
+- name: sede_id
+  in: query
+  required: true
+  schema:
+    type: integer
+  example: 1
+  description: Sede consultada.
+responses:
+  '200':
+    description: Calificables y propias.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            calificables:
+              type: array
+              items:
+                type: integer
+            mias:
+              type: object
+              additionalProperties:
+                type: integer
+        example:
+          calificables:
+          - 7
+          - 9
+          mias:
+            '7': 5
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '422':
+    description: Falta sede_id.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          sede_requerida:
+            value:
+              error: Indica la sede (sede_id).
+              codigo: SEDE_REQUERIDA

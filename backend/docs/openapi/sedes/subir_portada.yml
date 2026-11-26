@@ -1,0 +1,88 @@
+tags:
+- Sedes
+summary: Agregar una foto a la galería
+description: Requiere el rol SUPER_ADMIN o ADMIN_SEDE. Multipart, campo imagen (JPG, PNG o WebP, hasta 5 MB); máximo
+  5 fotos. Devuelve la galería.
+security:
+- BearerAuth: []
+parameters:
+- name: sede_id
+  in: path
+  required: true
+  schema:
+    type: integer
+    minimum: 0
+  example: 12
+requestBody:
+  required: true
+  content:
+    multipart/form-data:
+      schema:
+        type: object
+        properties:
+          imagen:
+            type: string
+            format: binary
+        required:
+        - imagen
+responses:
+  '201':
+    description: Galería actualizada.
+    content:
+      application/json:
+        schema:
+          type: array
+          items:
+            $ref: '#/components/schemas/FotoPortada'
+        example:
+        - id: 2
+          url: https://ejemplo.invalid/portada.jpg
+          orden: 1
+  '400':
+    description: Imagen ausente o no válida.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          imagen:
+            value:
+              error: Debe adjuntar una imagen.
+              codigo: IMAGEN_INVALIDA
+              campo: imagen
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '404':
+    description: No existe o es ajena.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          sede:
+            value:
+              error: Sede no encontrada.
+              codigo: SEDE_NO_ENCONTRADA
+  '409':
+    description: Galería llena.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          limite:
+            value:
+              error: La galería admite como máximo 5 fotos. Quita una para subir otra.
+              codigo: LIMITE_PORTADAS
+  '500':
+    description: Cloudinary falló o no está configurado.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          interno:
+            value:
+              error: Error interno del servidor

@@ -1,0 +1,53 @@
+tags:
+- Administración
+summary: Estado de una solicitud de reporte
+description: Requiere el rol SUPER_ADMIN o ADMIN_SEDE. Solo quien la creó.
+security:
+- BearerAuth: []
+parameters:
+- name: solicitud_id
+  in: path
+  required: true
+  schema:
+    type: string
+  example: identificador-ficticio
+responses:
+  '200':
+    description: Estado.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            id:
+              type: string
+            estado:
+              type: string
+            formato:
+              type: string
+              enum:
+              - xlsx
+              - pdf
+            mensaje:
+              type: string
+              nullable: true
+        example:
+          id: 3f0c2a8e-0000-4000-8000-000000000001
+          estado: LISTO
+          formato: xlsx
+          mensaje: En proceso
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '404':
+    description: No existe, expiró o es de otro usuario.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          expirado:
+            value:
+              error: El reporte no existe o ya expiró.
+              codigo: REPORTE_EXPIRADO

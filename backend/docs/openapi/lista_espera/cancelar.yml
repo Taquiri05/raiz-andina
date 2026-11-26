@@ -1,0 +1,63 @@
+tags:
+- Lista de espera
+summary: Salir de la lista de espera
+description: Dueño (JWT) o invitado con X-Reserva-Token. Sin cuerpo. Limitado por IP.
+security:
+- {}
+- BearerAuth: []
+parameters:
+- name: entrada_id
+  in: path
+  required: true
+  schema:
+    type: integer
+    minimum: 0
+  example: 12
+- name: X-Reserva-Token
+  in: header
+  required: false
+  schema:
+    type: string
+  example: token-de-lista-ficticio
+  description: Token del invitado, entregado al inscribirse.
+responses:
+  '200':
+    description: Cancelada.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            id:
+              type: integer
+            estado:
+              type: string
+        example:
+          id: 6
+          estado: CANCELADA
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '404':
+    description: No existe o sin acceso.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          entrada:
+            value:
+              error: Entrada de lista de espera no encontrada.
+              codigo: LISTA_ESPERA_NO_ENCONTRADA
+  '422':
+    description: La entrada ya no está activa.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          estado:
+            value:
+              error: Esta entrada ya no está activa en la lista de espera.
+              codigo: ESTADO_NO_CANCELABLE
+  '429':
+    $ref: '#/components/responses/DemasiadasSolicitudes'

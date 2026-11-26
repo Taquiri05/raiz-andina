@@ -1,0 +1,35 @@
+tags:
+- Mesas
+summary: Listar mesas
+description: Requiere el rol SUPER_ADMIN o ADMIN_SEDE. ADMIN_SEDE ve su sede; SUPER_ADMIN todas.
+security:
+- BearerAuth: []
+parameters:
+- name: todas
+  in: query
+  required: false
+  schema:
+    type: string
+  example: '1'
+  description: Con 1 o true incluye las desactivadas.
+responses:
+  '200':
+    description: Mesas.
+    content:
+      application/json:
+        schema:
+          type: array
+          items:
+            $ref: '#/components/schemas/Mesa'
+        example:
+        - id: 5
+          sede_id: 1
+          numero: 5
+          capacidad: 4
+          tipo_ocasion: familiar
+          activo: true
+          estado: LIBRE
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'

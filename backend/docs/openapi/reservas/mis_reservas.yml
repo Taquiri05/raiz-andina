@@ -1,0 +1,58 @@
+tags:
+- Reservas
+summary: Mis reservas
+description: Requiere el rol CLIENTE. Del día más reciente al más antiguo.
+security:
+- BearerAuth: []
+parameters:
+- name: pagina
+  in: query
+  required: false
+  schema:
+    type: integer
+  example: 1
+- name: por_pagina
+  in: query
+  required: false
+  schema:
+    type: integer
+  example: 10
+  description: Se limita entre 1 y 50.
+responses:
+  '200':
+    description: Página.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            reservas:
+              type: array
+              items:
+                $ref: '#/components/schemas/ReservaPublica'
+            pagina:
+              type: integer
+            por_pagina:
+              type: integer
+            total:
+              type: integer
+        example:
+          reservas:
+          - id: 21
+            codigo_confirmacion: RES-7K3M
+            estado: pendiente
+            fecha: '2026-12-05'
+            hora: '13:00:00'
+            num_personas: 4
+            tipo_ocasion: familiar
+            sede_id: 1
+            mesa_numero: 5
+            cliente_nombre: Ana Quispe
+            cliente_contacto: '987654321'
+          pagina: 1
+          por_pagina: 10
+          total: 1
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'

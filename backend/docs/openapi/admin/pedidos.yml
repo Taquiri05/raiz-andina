@@ -1,0 +1,99 @@
+tags:
+- Administración
+summary: Listar pedidos
+description: Requiere el rol SUPER_ADMIN o ADMIN_SEDE. Sin page ni page_size responde la lista completa; con alguno,
+  un objeto paginado (20 por defecto, máximo 100).
+security:
+- BearerAuth: []
+parameters:
+- name: estado
+  in: query
+  required: false
+  schema:
+    type: string
+    enum:
+    - RECIBIDO
+    - EN_PREPARACION
+    - LISTO
+    - ENTREGADO
+    - CANCELADO
+  example: RECIBIDO
+- name: estado_pago
+  in: query
+  required: false
+  schema:
+    type: string
+  example: CONFIRMADO
+- name: fecha_desde
+  in: query
+  required: false
+  schema:
+    type: string
+    format: date
+  example: '2026-11-01'
+- name: fecha_hasta
+  in: query
+  required: false
+  schema:
+    type: string
+    format: date
+  example: '2026-11-26'
+- name: sede_id
+  in: query
+  required: false
+  schema:
+    type: integer
+  example: 1
+  description: SUPER_ADMIN puede acotar por sede; ADMIN_SEDE queda en la suya.
+- name: page
+  in: query
+  required: false
+  schema:
+    type: integer
+  example: 1
+- name: page_size
+  in: query
+  required: false
+  schema:
+    type: integer
+  example: 20
+responses:
+  '200':
+    description: Lista o página.
+    content:
+      application/json:
+        schema:
+          anyOf:
+          - &id001
+            type: array
+            items:
+              $ref: '#/components/schemas/PedidoResumenAdmin'
+          - type: object
+            required:
+            - items
+            properties:
+              items: *id001
+              total:
+                type: integer
+              page:
+                type: integer
+              page_size:
+                type: integer
+              pages:
+                type: integer
+        example: []
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '422':
+    description: Fecha mal formada.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          fecha:
+            value:
+              error: La fecha debe tener el formato AAAA-MM-DD.
+              codigo: FECHA_INVALIDA

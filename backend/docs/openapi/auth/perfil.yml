@@ -18,11 +18,7 @@ responses:
             rol: {type: string, enum: [CLIENTE, COCINA, ADMIN_SEDE, SUPER_ADMIN, MOZO]}
         example: {id: 12, nombre: Ana Quispe, email: ana@correo.pe, rol: CLIENTE}
   "401":
-    description: Token ausente, inválido, expirado o revocado.
-    content:
-      application/json:
-        schema: {$ref: '#/components/schemas/Error'}
-        example: {error: "Se requiere autenticación: Missing Authorization Header"}
+    $ref: '#/components/responses/NoAutenticado'
   "404":
     description: El usuario del token ya no existe.
     content:

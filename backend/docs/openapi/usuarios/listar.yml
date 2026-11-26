@@ -1,0 +1,18 @@
+tags:
+  - Usuarios
+summary: Listar cuentas
+description: >-
+  Requiere el rol SUPER_ADMIN. Devuelve todas las cuentas ordenadas por identificador, sin paginación ni filtros.
+security:
+  - BearerAuth: []
+responses:
+  "200":
+    description: Lista de cuentas.
+    content:
+      application/json:
+        schema: {type: array, items: {$ref: '#/components/schemas/UsuarioListado'}}
+        example: [{id: 12, nombre: Ana Quispe, email: ana@correo.pe, telefono: "987654321", rol: CLIENTE, sede_id: null, activo: true, created_at: "2026-11-02T09:15:00", ultimo_acceso: null}]
+  "401":
+    $ref: '#/components/responses/NoAutenticado'
+  "403":
+    $ref: '#/components/responses/SoloSuperAdmin'

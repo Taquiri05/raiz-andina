@@ -1,0 +1,76 @@
+tags:
+- Carta
+summary: Mostrar u ocultar un platillo
+description: Requiere el rol SUPER_ADMIN o ADMIN_SEDE. Cambia la visibilidad del platillo en la carta.
+security:
+- BearerAuth: []
+parameters:
+- name: platillo_id
+  in: path
+  required: true
+  schema:
+    type: integer
+    minimum: 0
+  example: 12
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        properties:
+          activo:
+            type: boolean
+        required:
+        - activo
+      example:
+        activo: false
+responses:
+  '200':
+    description: Visibilidad cambiada.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            message:
+              type: string
+        example:
+          message: Visibilidad actualizada
+  '400':
+    description: Datos inválidos, o JSON mal formado.
+    content:
+      application/json:
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/ErrorValidacion'
+          - $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          validacion:
+            value:
+              error: Datos inválidos
+              detalles:
+                activo:
+                - Missing data for required field.
+          json_mal_formado:
+            value:
+              error: The browser (or proxy) sent a request that this server could not understand.
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    $ref: '#/components/responses/AccesoDenegado'
+  '404':
+    description: No existe o es de otra sede.
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/ErrorNegocio'
+        examples:
+          platillo:
+            value:
+              error: Platillo no encontrado.
+          otra_sede:
+            value:
+              error: Recurso no encontrado.
+  '415':
+    $ref: '#/components/responses/CuerpoNoJson'
