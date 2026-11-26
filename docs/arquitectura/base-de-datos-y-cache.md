@@ -248,10 +248,12 @@ El aviso se registra una vez por caída (`backend/app/extensions.py:73`) y la re
 
 ## 6. Limitaciones y trabajo futuro
 
-- **Carga:** no hay resultados de pruebas de carga registrados; ESC-02 y ESC-04 figuran como pendientes (`.kiro/specs/quality-scenarios.md:81`). **No se ha medido con 2,000 usuarios.** El pico definido en ESC-04 es de 200 a 1,000 usuarios (`.kiro/specs/quality-scenarios.md:156`) y los perfiles sugeridos llegan a 1000 (`loadtests/README.md:56`).
-- **Escenarios de Locust:** existen para carta, pedido y cocina en `loadtests/locustfile.py`, sin Socket.IO.
-- **Carta:** faltan el p95 y la tasa de acierto bajo carga; las metas de ESC-01 (p95 ≤ 500 ms y acierto ≥ 90 %) no están demostradas (`.kiro/specs/quality-scenarios.md:80`).
-- **Modo degradado:** falta medir el p95 con Redis caído (ESC-07).
+- **Carga (entorno local, una laptop, una repetición por etapa):** resultados, condiciones y evidencia en [`docs/evidencias/carga/RESUMEN.md`](../evidencias/carga/RESUMEN.md). No demuestran el comportamiento en producción.
+  - **Caché de la carta:** acierto entre 99.91 % y 99.96 % en E1–E4 y E3-B (ESC-01 pide ≥ 90 %).
+  - **ESC-01 y ESC-02 con 1 000 usuarios:** con la configuración desplegada (A, 1 worker × 8 hilos) **no cumplen** (p95 de la carta 1.8 s y de crear pedido 1.9 s); con B (4 workers, no desplegada) **cumplen** (25 ms y 180 ms; sin pagos). 0 pedidos perdidos y 0 % de error en ambas. La corrida A usó batería y la B corriente, así que la diferencia no se atribuye solo a los workers. ESC-04: A no cumple; B parcial (sin autoescalado).
+  - **ESC-07 (Redis detenido unos 5 minutos):** antes del cortocircuito, 5.08 % de errores en la corrida, con tiempos de espera de 30 s; después, 0 errores, 570 de 570 pedidos y p95 móvil de la carta de 0.6 s como máximo (meta ≤ 2 s). Quedan respuestas aisladas de hasta ~8 s sin causa determinada.
+  - **Estrés (E4, solo A):** hasta 2 000 usuarios sin errores, con la latencia degradada (p95 de la carta 7.4 s). El pico de ESC-04 es de 200 a 1 000.
+- **Escenarios de Locust:** carta, pedidos, seguimiento y cocina en `loadtests/locustfile.py`, y límite de login en `loadtests/locustfile_login.py`; sin Socket.IO ni pagos.
 - **Tiempos de consultas:** fuera de la medición de reportes citada en 3.4, no hay tiempos registrados en las fuentes revisadas. El `EXPLAIN` usó datos sintéticos; el índice del KDS queda por revisar con datos reales.
 - **Concurrencia:** ejecutar ESC-14 y ESC-15 en una base aislada y repetir allí los demás.
 - **Caché:** revisar la invalidación previa al commit descrita en 5.2 y reproducirla con una prueba antes de cambiarla.
@@ -269,4 +271,4 @@ El aviso se registra una vez por caída (`backend/app/extensions.py:73`) y la re
 | Puntos | Bloqueo de cuenta y unicidad | `backend/app/modules/fidelizacion/infrastructure/repositories.py` | ESC-13: cumple en desarrollo; falta base aislada |
 | Caché de carta | Por sede, TTL de 300 s e invalidación | `backend/app/modules/menu/infrastructure/carta_cache.py` | `backend/tests/unit/test_cache_carta.py` |
 | Redis caído | Degradación por función | `backend/app/extensions.py` | `backend/tests/integration/test_redis_degradado.py` |
-| Carga | Pendiente de medir | `loadtests/locustfile.py` | Sin resultados registrados |
+| Carga | Medida en entorno local; con 1 000 usuarios la configuración desplegada no cumple ESC-01 ni ESC-02 | `loadtests/locustfile.py` | `docs/evidencias/carga/RESUMEN.md` |

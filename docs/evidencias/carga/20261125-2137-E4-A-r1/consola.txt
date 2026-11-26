@@ -1,0 +1,26 @@
+[2026-11-25 21:40:27,619] <equipo>/INFO/locust.main: Starting Locust 2.44.4
+[2026-11-25 21:40:27,703] <equipo>/INFO/locust.runners: <equipo>_1bff1cd0338a438aaba0d94fde116237 (index 0) reported as ready. 1 workers connected.
+[2026-11-25 21:40:28,109] <equipo>/INFO/locust.runners: <equipo>_121d5e58509b47308ec5fcff10fe5a72 (index 1) reported as ready. 2 workers connected.
+[2026-11-25 21:40:28,667] <equipo>/INFO/locust.runners: Shape test starting.
+[2026-11-25 21:40:28,668] <equipo>/INFO/locust.runners: Shape worker starting
+[2026-11-25 21:40:28,668] <equipo>/INFO/locust.runners: Shape test updating to 1000 users at 10.00 spawn rate
+[2026-11-25 21:40:28,668] <equipo>/INFO/locust.runners: Sending spawn jobs of 1000 users at 10.00 spawn rate to 2 ready workers
+[2026-11-25 21:42:08,411] <equipo>/INFO/locust.runners: All users spawned: {"ClientePedido": 10, "Visitante": 990} (1000 total users)
+[2026-11-25 21:47:09,149] <equipo>/INFO/locust.runners: Shape test updating to 1250 users at 10.00 spawn rate
+[2026-11-25 21:47:09,150] <equipo>/INFO/locust.runners: Sending spawn jobs of 1250 users at 10.00 spawn rate to 2 ready workers
+[2026-11-25 21:47:33,348] <equipo>/INFO/locust.runners: All users spawned: {"ClientePedido": 10, "Visitante": 1240} (1250 total users)
+[2026-11-25 21:52:34,103] <equipo>/INFO/locust.runners: Shape test updating to 1500 users at 10.00 spawn rate
+[2026-11-25 21:52:34,104] <equipo>/INFO/locust.runners: Sending spawn jobs of 1500 users at 10.00 spawn rate to 2 ready workers
+[2026-11-25 21:52:58,269] <equipo>/INFO/locust.runners: All users spawned: {"ClientePedido": 10, "Visitante": 1490} (1500 total users)
+[2026-11-25 21:57:59,272] <equipo>/INFO/locust.runners: Shape test updating to 1750 users at 10.00 spawn rate
+[2026-11-25 21:57:59,272] <equipo>/INFO/locust.runners: Sending spawn jobs of 1750 users at 10.00 spawn rate to 2 ready workers
+[2026-11-25 21:58:23,491] <equipo>/INFO/locust.runners: All users spawned: {"ClientePedido": 10, "Visitante": 1740} (1750 total users)
+[2026-11-25 22:03:24,519] <equipo>/INFO/locust.runners: Shape test updating to 2000 users at 10.00 spawn rate
+[2026-11-25 22:03:24,519] <equipo>/INFO/locust.runners: Sending spawn jobs of 2000 users at 10.00 spawn rate to 2 ready workers
+[2026-11-25 22:03:48,731] <equipo>/INFO/locust.runners: All users spawned: {"ClientePedido": 10, "Visitante": 1990} (2000 total users)
+[2026-11-25 22:08:49,596] <equipo>/INFO/locust.runners: Shape test stopping
+[2026-11-25 22:08:50,085] <equipo>/INFO/locust.runners: Worker '<equipo>_121d5e58509b47308ec5fcff10fe5a72' (index 1) quit. 0 workers ready.
+[2026-11-25 22:08:50,087] <equipo>/INFO/locust.runners: Worker '<equipo>_1bff1cd0338a438aaba0d94fde116237' (index 0) quit. 0 workers ready.
+[2026-11-25 22:08:50,087] <equipo>/INFO/locust.runners: The last worker quit, stopping test.
+[2026-11-25 22:08:50,107] <equipo>/INFO/locust.main: Shape test completed, shutting down
+[2026-11-25 22:08:51,183] <equipo>/INFO/locust.main: Shutting down (exit code 0)

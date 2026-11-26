@@ -72,21 +72,25 @@ Este estado distingue la cobertura verificable en código y pruebas de la valida
 |--------|------------|
 | **CUMPLE con pruebas** | ESC-08, ESC-09, ESC-10, ESC-11, ESC-12, ESC-16, ESC-17 |
 | **CUMPLE, validado en MySQL de desarrollo con filas propias; falta repetir en una base aislada** | ESC-13, ESC-22 |
-| **PARCIAL** | ESC-01, ESC-03, ESC-05, ESC-06, ESC-07, ESC-18, ESC-19 |
-| **PENDIENTE** | ESC-02, ESC-04, ESC-14, ESC-15, ESC-20, ESC-21 |
+| **CUMPLE en carga local** | ESC-07 |
+| **NO CUMPLE en carga local con la configuración desplegada (A)**; con B (4 workers) ESC-01 y ESC-02 cumplen y ESC-04 queda parcial | ESC-01, ESC-02, ESC-04 |
+| **PARCIAL** | ESC-03, ESC-05, ESC-06, ESC-18, ESC-19 |
+| **PENDIENTE** | ESC-14, ESC-15, ESC-20, ESC-21 |
+
+**Actualización del 26/11/2026 (solo ESC-01, 02, 04, 07 y 10):** corridas de carga en entorno local (una laptop, `development`, configuración A y, solo en E3, también B; una repetición, con cambios sin commit; E3-A corrió con batería). Detalle y evidencia en `docs/evidencias/carga/RESUMEN.md`. No demuestran el comportamiento en producción.
 
 | ESC | Estado | Evidencia real | Lo que falta |
 |-----|--------|----------------|--------------|
-| ESC-01 | Parcial | `backend/tests/unit/test_cache_carta.py` (caché por sede, TTL, invalidación, contadores de aciertos/fallos; `GET /api/carta/cache-metricas`) | Medir p95 ≤ 500 ms y tasa de acierto ≥ 90 % bajo carga |
-| ESC-02 | Pendiente | Ninguna prueba de carga | Pruebas de carga (Locust), Fase 4 |
+| ESC-01 | En carga local: A no cumple; B cumple | `backend/tests/unit/test_cache_carta.py`; E3 (`docs/evidencias/carga/RESUMEN.md`), 1 000 usuarios, meta p95 ≤ 500 ms: A (1 worker, con batería) p95 1.8 s; B (4 workers, no desplegada) p95 25 ms; acierto de caché 99.94 % y 99.95 % | Decidir la configuración de despliegue; repetir A y B en iguales condiciones (3 corridas) |
+| ESC-02 | En carga local: A no cumple; B cumple (sin pagos) | E3 (`docs/evidencias/carga/RESUMEN.md`), meta p95 ≤ 1.5 s: `pedidos/crear` A 1.9 s, B 180 ms; en ambas 0 pedidos perdidos de 1 290 y 0 % de error | Repetir y medir con pagos |
 | ESC-03 | Parcial | `test_cocina_socketio.py`, `test_pedido_socketio.py`, `test_atencion_mesa_socketio.py`; E2E `paso12-kds-cocina` | Medir ≤ 2 s (p95) con carga |
-| ESC-04 | Pendiente | — | Autoescalado y prueba de pico, Fase 4 |
+| ESC-04 | En carga local: A no cumple; B parcial | E3, 200 → 1 000 en 10 min (`docs/evidencias/carga/RESUMEN.md`), 0 % de error en ambas: en A no se mantienen ESC-01 y ESC-02; en B sí | Autoescalado y prueba de pico en un entorno de producción |
 | ESC-05 | Parcial | `backend/tests/unit/test_socketio_config.py` (message queue configurable); `backend/scripts/verificar_socketio_multireplica.py` y perfil `socketio-multireplica` de `docker-compose.yml` (procedimiento en `docs/ci-docker.md`) | **No hay evidencia en el repositorio de que el script se haya ejecutado** (ni su salida `OK`); ejecutarlo con dos réplicas y registrar el resultado |
 | ESC-06 | Parcial | Reconexión y resincronización del cliente (commit `aa701bd`); E2E `recarga-pedido.spec.js` | Prueba real de caída de una réplica con ≥ 2 réplicas; medir reconexión ≤ 10 s |
-| ESC-07 | Parcial | `backend/tests/integration/test_redis_degradado.py` (carta desde MySQL, JWT *fail-open*, límite local) | La reconstrucción de la cola desde MySQL no aplica hoy: el KDS ya lee MySQL (no existe la cola en Redis, `architecture.md` §8.3). Medir p95 en modo degradado |
+| ESC-07 | Cumple en carga local (la medida) | R1 r2 (`docs/evidencias/carga/RESUMEN.md`): 570 de 570 pedidos, 0 errores y p95 móvil de la carta ≤ 0.6 s sin Redis; antes del cortocircuito (R1 r1) no cumplía (`docs/notas-divergencias-specs.md` §36.2); `test_redis_degradado.py`, `test_cortocircuito_redis.py` | Pagos, Socket.IO y límite de login sin Redis bajo carga; repetir. La reconstrucción de la cola no aplica: el KDS lee MySQL (`architecture.md` §8.3) |
 | ESC-08 | Cumple con pruebas | `backend/tests/unit/test_pago_jobs.py` (conciliación periódica idempotente) | — |
 | ESC-09 | Cumple con pruebas | `test_rbac_sede.py`, `test_aislamiento_reservas_sede.py`, `test_seguimiento_autorizacion.py`, `test_pedido_socketio.py`, `test_cocina_socketio.py`, `test_carta_service.py`, `test_pedido_service.py`, `test_reservas_invitado_registrado.py` (un invitado o un cliente no ve ni cancela la reserva de otro; token inválido = 404 idéntico), `test_reservas_socketio.py` (salas de reserva por dueño y por sede) | — |
-| ESC-10 | Cumple con pruebas | `backend/tests/integration/test_rate_limiting.py`; IP real solo desde proxy confiable (Clean, commit `8a8e826`) | — |
+| ESC-10 | Cumple con pruebas; parcial en carga local | `backend/tests/integration/test_rate_limiting.py`; IP real solo desde proxy confiable (Clean, commit `8a8e826`); L1 (`docs/evidencias/carga/RESUMEN.md`): 100 intentos/min, 5 validados por minuto y el resto 429 | En carga, comprobar que otras IP no se ven afectadas |
 | ESC-11 | Cumple con pruebas | `backend/tests/unit/test_pago_service.py` (firma y confirmación contra la pasarela), `backend/tests/integration/test_pago_routes.py` | El webhook real de Mercado Pago solo se prueba en los E2E `@mp` opcionales |
 | ESC-12 | Cumple con pruebas | `backend/tests/integration/test_auth_routes.py` (`test_token_revocado_no_sirve_tras_logout`, `test_refresh_con_token_revocado_falla`); `test_autenticacion_application.py`; en modo degradado, `test_redis_degradado.py` (*fail-open*) | — |
 | ESC-13 | Cumple; validado en MySQL de desarrollo con filas propias; falta repetir en base aislada | Pagos: `test_pago_service.py`, `test_pago_jobs.py`; stock: `test_inventario_pagos.py`; puntos: `backend/scripts/verificar_puntos_concurrentes.py` (MySQL de desarrollo, 4 corridas limpias tras corregir un deadlock) | Repetir el script en una base aislada `_test` |

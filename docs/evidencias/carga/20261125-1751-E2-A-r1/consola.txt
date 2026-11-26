@@ -1,0 +1,6 @@
+[2026-11-25 17:53:46,430] <equipo>/INFO/locust.main: Starting Locust 2.44.4
+[2026-11-25 17:53:46,432] <equipo>/INFO/locust.main: Run time limit set to 700 seconds
+[2026-11-25 17:53:46,452] <equipo>/INFO/locust.runners: Ramping to 500 users at a rate of 5.00 per second
+[2026-11-25 17:55:25,882] <equipo>/INFO/locust.runners: All users spawned: {"ClientePedido": 10, "Visitante": 490} (500 total users)
+[2026-11-25 18:05:25,725] <equipo>/INFO/locust.main: --run-time limit reached, shutting down
+[2026-11-25 18:05:25,930] <equipo>/INFO/locust.main: Shutting down (exit code 0)

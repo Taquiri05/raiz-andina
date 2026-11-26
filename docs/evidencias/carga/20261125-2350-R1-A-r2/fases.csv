@@ -1,0 +1,8 @@
+﻿marca,segundo,fase
+2026-11-25 11:53:38 PM -05:00,0,inicio de Locust (rampa)
+2026-11-25 11:53:59 PM -05:00,21,normal (100 usuarios)
+2026-11-25 11:56:59 PM -05:00,201,orden de detener Redis
+2026-11-25 11:56:59 PM -05:00,202,Redis detenido
+2026-11-26 12:02:00 AM -05:00,502,orden de iniciar Redis
+2026-11-26 12:02:00 AM -05:00,503,recuperacion (Redis iniciado)
+2026-11-26 12:05:00 AM -05:00,682,fin de Locust

@@ -1,0 +1,904 @@
+marca,origen,nombre,cpu_pct,memoria
+2026-11-25T23:53:38-05:00,equipo,laptop,0.0,11.37GiB de 15.40GiB
+2026-11-25T23:53:38-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:53:38-05:00,locust,local-27072,0.0,24MiB
+2026-11-25T23:53:38-05:00,contenedor,raiz-andina-carga-backend-1,0.03,134.8MiB / 7.463GiB
+2026-11-25T23:53:38-05:00,contenedor,raiz-andina-carga-worker-1,0.07,28.11MiB / 7.463GiB
+2026-11-25T23:53:38-05:00,contenedor,raiz-andina-carga-redis-1,0.44,8.961MiB / 7.463GiB
+2026-11-25T23:53:38-05:00,contenedor,raiz-andina-carga-mysql-1,0.82,427.8MiB / 7.463GiB
+2026-11-25T23:53:43-05:00,equipo,laptop,13.3,11.44GiB de 15.40GiB
+2026-11-25T23:53:43-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:53:43-05:00,locust,local-27072,25.7,57MiB
+2026-11-25T23:53:43-05:00,contenedor,raiz-andina-carga-backend-1,2.75,138.5MiB / 7.463GiB
+2026-11-25T23:53:43-05:00,contenedor,raiz-andina-carga-worker-1,0.07,28.11MiB / 7.463GiB
+2026-11-25T23:53:43-05:00,contenedor,raiz-andina-carga-redis-1,0.53,9.211MiB / 7.463GiB
+2026-11-25T23:53:43-05:00,contenedor,raiz-andina-carga-mysql-1,1.22,429.3MiB / 7.463GiB
+2026-11-25T23:53:48-05:00,equipo,laptop,6.1,11.44GiB de 15.40GiB
+2026-11-25T23:53:48-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:53:48-05:00,locust,local-27072,2.2,58MiB
+2026-11-25T23:53:48-05:00,contenedor,raiz-andina-carga-backend-1,7.80,139.2MiB / 7.463GiB
+2026-11-25T23:53:48-05:00,contenedor,raiz-andina-carga-worker-1,0.08,28.11MiB / 7.463GiB
+2026-11-25T23:53:48-05:00,contenedor,raiz-andina-carga-redis-1,0.59,9.219MiB / 7.463GiB
+2026-11-25T23:53:48-05:00,contenedor,raiz-andina-carga-mysql-1,2.59,429.8MiB / 7.463GiB
+2026-11-25T23:53:53-05:00,equipo,laptop,9.7,11.44GiB de 15.40GiB
+2026-11-25T23:53:53-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:53:53-05:00,locust,local-27072,4.7,59MiB
+2026-11-25T23:53:53-05:00,contenedor,raiz-andina-carga-backend-1,15.41,142.1MiB / 7.463GiB
+2026-11-25T23:53:53-05:00,contenedor,raiz-andina-carga-worker-1,0.07,28.11MiB / 7.463GiB
+2026-11-25T23:53:53-05:00,contenedor,raiz-andina-carga-redis-1,0.79,9.141MiB / 7.463GiB
+2026-11-25T23:53:53-05:00,contenedor,raiz-andina-carga-mysql-1,2.12,432.9MiB / 7.463GiB
+2026-11-25T23:53:58-05:00,equipo,laptop,8.5,11.45GiB de 15.40GiB
+2026-11-25T23:53:58-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:53:58-05:00,locust,local-27072,7.8,60MiB
+2026-11-25T23:53:58-05:00,contenedor,raiz-andina-carga-backend-1,16.24,142.2MiB / 7.463GiB
+2026-11-25T23:53:58-05:00,contenedor,raiz-andina-carga-worker-1,0.06,28.11MiB / 7.463GiB
+2026-11-25T23:53:58-05:00,contenedor,raiz-andina-carga-redis-1,0.97,9.07MiB / 7.463GiB
+2026-11-25T23:53:58-05:00,contenedor,raiz-andina-carga-mysql-1,3.00,433.1MiB / 7.463GiB
+2026-11-25T23:54:03-05:00,equipo,laptop,14.7,11.47GiB de 15.40GiB
+2026-11-25T23:54:03-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:54:03-05:00,locust,local-27072,9.1,60MiB
+2026-11-25T23:54:03-05:00,contenedor,raiz-andina-carga-backend-1,23.41,142.3MiB / 7.463GiB
+2026-11-25T23:54:03-05:00,contenedor,raiz-andina-carga-worker-1,0.05,28.11MiB / 7.463GiB
+2026-11-25T23:54:03-05:00,contenedor,raiz-andina-carga-redis-1,0.84,9.016MiB / 7.463GiB
+2026-11-25T23:54:03-05:00,contenedor,raiz-andina-carga-mysql-1,4.25,434.2MiB / 7.463GiB
+2026-11-25T23:54:08-05:00,equipo,laptop,10.6,11.47GiB de 15.40GiB
+2026-11-25T23:54:08-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:54:08-05:00,locust,local-27072,8.1,60MiB
+2026-11-25T23:54:08-05:00,contenedor,raiz-andina-carga-backend-1,18.55,143MiB / 7.463GiB
+2026-11-25T23:54:08-05:00,contenedor,raiz-andina-carga-worker-1,0.07,28.11MiB / 7.463GiB
+2026-11-25T23:54:08-05:00,contenedor,raiz-andina-carga-redis-1,0.99,9.145MiB / 7.463GiB
+2026-11-25T23:54:08-05:00,contenedor,raiz-andina-carga-mysql-1,2.12,434MiB / 7.463GiB
+2026-11-25T23:54:13-05:00,equipo,laptop,12.8,11.48GiB de 15.40GiB
+2026-11-25T23:54:13-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:54:13-05:00,locust,local-27072,7.2,60MiB
+2026-11-25T23:54:13-05:00,contenedor,raiz-andina-carga-backend-1,11.30,142.8MiB / 7.463GiB
+2026-11-25T23:54:13-05:00,contenedor,raiz-andina-carga-worker-1,0.06,28.11MiB / 7.463GiB
+2026-11-25T23:54:13-05:00,contenedor,raiz-andina-carga-redis-1,0.89,9.188MiB / 7.463GiB
+2026-11-25T23:54:13-05:00,contenedor,raiz-andina-carga-mysql-1,1.82,433.8MiB / 7.463GiB
+2026-11-25T23:54:18-05:00,equipo,laptop,9.5,11.48GiB de 15.40GiB
+2026-11-25T23:54:18-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:54:18-05:00,locust,local-27072,8.1,60MiB
+2026-11-25T23:54:18-05:00,contenedor,raiz-andina-carga-backend-1,13.67,143.1MiB / 7.463GiB
+2026-11-25T23:54:18-05:00,contenedor,raiz-andina-carga-worker-1,0.06,28.11MiB / 7.463GiB
+2026-11-25T23:54:18-05:00,contenedor,raiz-andina-carga-redis-1,0.98,8.98MiB / 7.463GiB
+2026-11-25T23:54:18-05:00,contenedor,raiz-andina-carga-mysql-1,2.12,434.3MiB / 7.463GiB
+2026-11-25T23:54:23-05:00,equipo,laptop,10.0,11.49GiB de 15.40GiB
+2026-11-25T23:54:23-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:54:23-05:00,locust,local-27072,6.6,60MiB
+2026-11-25T23:54:23-05:00,contenedor,raiz-andina-carga-backend-1,16.69,143.3MiB / 7.463GiB
+2026-11-25T23:54:23-05:00,contenedor,raiz-andina-carga-worker-1,0.05,28.11MiB / 7.463GiB
+2026-11-25T23:54:23-05:00,contenedor,raiz-andina-carga-redis-1,0.89,8.988MiB / 7.463GiB
+2026-11-25T23:54:23-05:00,contenedor,raiz-andina-carga-mysql-1,1.91,434.1MiB / 7.463GiB
+2026-11-25T23:54:28-05:00,equipo,laptop,12.9,11.50GiB de 15.40GiB
+2026-11-25T23:54:28-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:54:28-05:00,locust,local-27072,10.3,60MiB
+2026-11-25T23:54:28-05:00,contenedor,raiz-andina-carga-backend-1,10.34,143.3MiB / 7.463GiB
+2026-11-25T23:54:28-05:00,contenedor,raiz-andina-carga-worker-1,0.06,28.11MiB / 7.463GiB
+2026-11-25T23:54:28-05:00,contenedor,raiz-andina-carga-redis-1,0.89,8.977MiB / 7.463GiB
+2026-11-25T23:54:28-05:00,contenedor,raiz-andina-carga-mysql-1,4.21,434.4MiB / 7.463GiB
+2026-11-25T23:54:33-05:00,equipo,laptop,12.2,11.51GiB de 15.40GiB
+2026-11-25T23:54:33-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:54:33-05:00,locust,local-27072,11.3,60MiB
+2026-11-25T23:54:33-05:00,contenedor,raiz-andina-carga-backend-1,16.15,143.5MiB / 7.463GiB
+2026-11-25T23:54:33-05:00,contenedor,raiz-andina-carga-worker-1,0.07,28.11MiB / 7.463GiB
+2026-11-25T23:54:33-05:00,contenedor,raiz-andina-carga-redis-1,1.07,8.977MiB / 7.463GiB
+2026-11-25T23:54:33-05:00,contenedor,raiz-andina-carga-mysql-1,2.24,434.2MiB / 7.463GiB
+2026-11-25T23:54:38-05:00,equipo,laptop,9.5,11.50GiB de 15.40GiB
+2026-11-25T23:54:38-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:54:38-05:00,locust,local-27072,5.0,60MiB
+2026-11-25T23:54:38-05:00,contenedor,raiz-andina-carga-backend-1,23.97,143.2MiB / 7.463GiB
+2026-11-25T23:54:38-05:00,contenedor,raiz-andina-carga-worker-1,0.05,28.11MiB / 7.463GiB
+2026-11-25T23:54:38-05:00,contenedor,raiz-andina-carga-redis-1,0.95,9.219MiB / 7.463GiB
+2026-11-25T23:54:38-05:00,contenedor,raiz-andina-carga-mysql-1,4.04,434.4MiB / 7.463GiB
+2026-11-25T23:54:43-05:00,equipo,laptop,11.5,11.51GiB de 15.40GiB
+2026-11-25T23:54:43-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:54:43-05:00,locust,local-27072,6.9,60MiB
+2026-11-25T23:54:43-05:00,contenedor,raiz-andina-carga-backend-1,18.66,143.6MiB / 7.463GiB
+2026-11-25T23:54:43-05:00,contenedor,raiz-andina-carga-worker-1,0.05,28.11MiB / 7.463GiB
+2026-11-25T23:54:43-05:00,contenedor,raiz-andina-carga-redis-1,1.16,8.973MiB / 7.463GiB
+2026-11-25T23:54:43-05:00,contenedor,raiz-andina-carga-mysql-1,2.50,434.4MiB / 7.463GiB
+2026-11-25T23:54:48-05:00,equipo,laptop,10.4,11.50GiB de 15.40GiB
+2026-11-25T23:54:48-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:54:48-05:00,locust,local-27072,12.8,60MiB
+2026-11-25T23:54:48-05:00,contenedor,raiz-andina-carga-backend-1,8.63,143.5MiB / 7.463GiB
+2026-11-25T23:54:48-05:00,contenedor,raiz-andina-carga-worker-1,0.05,28.11MiB / 7.463GiB
+2026-11-25T23:54:48-05:00,contenedor,raiz-andina-carga-redis-1,0.90,9.125MiB / 7.463GiB
+2026-11-25T23:54:48-05:00,contenedor,raiz-andina-carga-mysql-1,1.47,434.5MiB / 7.463GiB
+2026-11-25T23:54:53-05:00,equipo,laptop,14.7,11.52GiB de 15.40GiB
+2026-11-25T23:54:53-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:54:53-05:00,locust,local-27072,9.1,60MiB
+2026-11-25T23:54:53-05:00,contenedor,raiz-andina-carga-backend-1,30.66,143.5MiB / 7.463GiB
+2026-11-25T23:54:53-05:00,contenedor,raiz-andina-carga-worker-1,0.05,28.11MiB / 7.463GiB
+2026-11-25T23:54:53-05:00,contenedor,raiz-andina-carga-redis-1,0.94,9MiB / 7.463GiB
+2026-11-25T23:54:53-05:00,contenedor,raiz-andina-carga-mysql-1,2.38,435MiB / 7.463GiB
+2026-11-25T23:54:58-05:00,equipo,laptop,8.4,11.51GiB de 15.40GiB
+2026-11-25T23:54:58-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:54:58-05:00,locust,local-27072,10.0,60MiB
+2026-11-25T23:54:58-05:00,contenedor,raiz-andina-carga-backend-1,13.79,143.9MiB / 7.463GiB
+2026-11-25T23:54:58-05:00,contenedor,raiz-andina-carga-worker-1,0.08,28.11MiB / 7.463GiB
+2026-11-25T23:54:58-05:00,contenedor,raiz-andina-carga-redis-1,1.05,9.012MiB / 7.463GiB
+2026-11-25T23:54:58-05:00,contenedor,raiz-andina-carga-mysql-1,2.10,435MiB / 7.463GiB
+2026-11-25T23:55:03-05:00,equipo,laptop,9.6,11.53GiB de 15.40GiB
+2026-11-25T23:55:03-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:55:03-05:00,locust,local-27072,4.1,60MiB
+2026-11-25T23:55:03-05:00,contenedor,raiz-andina-carga-backend-1,22.82,143.4MiB / 7.463GiB
+2026-11-25T23:55:03-05:00,contenedor,raiz-andina-carga-worker-1,0.05,28.11MiB / 7.463GiB
+2026-11-25T23:55:03-05:00,contenedor,raiz-andina-carga-redis-1,0.76,9.008MiB / 7.463GiB
+2026-11-25T23:55:03-05:00,contenedor,raiz-andina-carga-mysql-1,4.15,435.3MiB / 7.463GiB
+2026-11-25T23:55:08-05:00,equipo,laptop,11.6,11.53GiB de 15.40GiB
+2026-11-25T23:55:08-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:55:08-05:00,locust,local-27072,8.8,60MiB
+2026-11-25T23:55:08-05:00,contenedor,raiz-andina-carga-backend-1,16.51,144MiB / 7.463GiB
+2026-11-25T23:55:08-05:00,contenedor,raiz-andina-carga-worker-1,0.05,28.11MiB / 7.463GiB
+2026-11-25T23:55:08-05:00,contenedor,raiz-andina-carga-redis-1,1.03,9.133MiB / 7.463GiB
+2026-11-25T23:55:08-05:00,contenedor,raiz-andina-carga-mysql-1,2.36,435MiB / 7.463GiB
+2026-11-25T23:55:13-05:00,equipo,laptop,11.1,11.53GiB de 15.40GiB
+2026-11-25T23:55:13-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:55:13-05:00,locust,local-27072,4.7,60MiB
+2026-11-25T23:55:13-05:00,contenedor,raiz-andina-carga-backend-1,16.48,143.7MiB / 7.463GiB
+2026-11-25T23:55:13-05:00,contenedor,raiz-andina-carga-worker-1,0.07,28.11MiB / 7.463GiB
+2026-11-25T23:55:13-05:00,contenedor,raiz-andina-carga-redis-1,0.95,9.133MiB / 7.463GiB
+2026-11-25T23:55:13-05:00,contenedor,raiz-andina-carga-mysql-1,2.24,435.4MiB / 7.463GiB
+2026-11-25T23:55:18-05:00,equipo,laptop,12.8,11.71GiB de 15.40GiB
+2026-11-25T23:55:18-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:55:18-05:00,locust,local-27072,5.6,60MiB
+2026-11-25T23:55:18-05:00,contenedor,raiz-andina-carga-backend-1,19.58,143.6MiB / 7.463GiB
+2026-11-25T23:55:18-05:00,contenedor,raiz-andina-carga-worker-1,0.07,28.11MiB / 7.463GiB
+2026-11-25T23:55:18-05:00,contenedor,raiz-andina-carga-redis-1,1.06,8.988MiB / 7.463GiB
+2026-11-25T23:55:18-05:00,contenedor,raiz-andina-carga-mysql-1,3.10,435.8MiB / 7.463GiB
+2026-11-25T23:55:23-05:00,equipo,laptop,29.1,11.90GiB de 15.40GiB
+2026-11-25T23:55:23-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:55:23-05:00,locust,local-27072,6.9,60MiB
+2026-11-25T23:55:23-05:00,contenedor,raiz-andina-carga-backend-1,14.54,143.3MiB / 7.463GiB
+2026-11-25T23:55:23-05:00,contenedor,raiz-andina-carga-worker-1,0.06,28.11MiB / 7.463GiB
+2026-11-25T23:55:23-05:00,contenedor,raiz-andina-carga-redis-1,0.91,9.016MiB / 7.463GiB
+2026-11-25T23:55:23-05:00,contenedor,raiz-andina-carga-mysql-1,2.18,435.8MiB / 7.463GiB
+2026-11-25T23:55:28-05:00,equipo,laptop,9.9,11.87GiB de 15.40GiB
+2026-11-25T23:55:28-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:55:28-05:00,locust,local-27072,8.8,60MiB
+2026-11-25T23:55:28-05:00,contenedor,raiz-andina-carga-backend-1,23.19,143.5MiB / 7.463GiB
+2026-11-25T23:55:28-05:00,contenedor,raiz-andina-carga-worker-1,0.07,28.11MiB / 7.463GiB
+2026-11-25T23:55:28-05:00,contenedor,raiz-andina-carga-redis-1,1.04,9.133MiB / 7.463GiB
+2026-11-25T23:55:28-05:00,contenedor,raiz-andina-carga-mysql-1,2.03,436.1MiB / 7.463GiB
+2026-11-25T23:55:33-05:00,equipo,laptop,9.3,11.87GiB de 15.40GiB
+2026-11-25T23:55:33-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:55:33-05:00,locust,local-27072,4.4,60MiB
+2026-11-25T23:55:33-05:00,contenedor,raiz-andina-carga-backend-1,14.59,143.8MiB / 7.463GiB
+2026-11-25T23:55:33-05:00,contenedor,raiz-andina-carga-worker-1,0.06,28.11MiB / 7.463GiB
+2026-11-25T23:55:33-05:00,contenedor,raiz-andina-carga-redis-1,0.83,9.152MiB / 7.463GiB
+2026-11-25T23:55:33-05:00,contenedor,raiz-andina-carga-mysql-1,1.84,436.2MiB / 7.463GiB
+2026-11-25T23:55:38-05:00,equipo,laptop,8.2,11.86GiB de 15.40GiB
+2026-11-25T23:55:38-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:55:38-05:00,locust,local-27072,7.8,60MiB
+2026-11-25T23:55:38-05:00,contenedor,raiz-andina-carga-backend-1,21.47,144MiB / 7.463GiB
+2026-11-25T23:55:38-05:00,contenedor,raiz-andina-carga-worker-1,0.06,28.11MiB / 7.463GiB
+2026-11-25T23:55:38-05:00,contenedor,raiz-andina-carga-redis-1,0.92,8.914MiB / 7.463GiB
+2026-11-25T23:55:38-05:00,contenedor,raiz-andina-carga-mysql-1,3.92,436.1MiB / 7.463GiB
+2026-11-25T23:55:43-05:00,equipo,laptop,10.4,11.89GiB de 15.40GiB
+2026-11-25T23:55:43-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:55:43-05:00,locust,local-27072,7.2,61MiB
+2026-11-25T23:55:43-05:00,contenedor,raiz-andina-carga-backend-1,10.63,143.7MiB / 7.463GiB
+2026-11-25T23:55:43-05:00,contenedor,raiz-andina-carga-worker-1,0.07,28.11MiB / 7.463GiB
+2026-11-25T23:55:43-05:00,contenedor,raiz-andina-carga-redis-1,0.72,9.047MiB / 7.463GiB
+2026-11-25T23:55:43-05:00,contenedor,raiz-andina-carga-mysql-1,1.72,439.4MiB / 7.463GiB
+2026-11-25T23:55:48-05:00,equipo,laptop,16.2,11.19GiB de 15.40GiB
+2026-11-25T23:55:48-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:55:48-05:00,locust,local-27072,7.5,60MiB
+2026-11-25T23:55:48-05:00,contenedor,raiz-andina-carga-backend-1,12.67,143.9MiB / 7.463GiB
+2026-11-25T23:55:48-05:00,contenedor,raiz-andina-carga-worker-1,0.07,28.11MiB / 7.463GiB
+2026-11-25T23:55:48-05:00,contenedor,raiz-andina-carga-redis-1,0.94,9.031MiB / 7.463GiB
+2026-11-25T23:55:48-05:00,contenedor,raiz-andina-carga-mysql-1,1.90,439.1MiB / 7.463GiB
+2026-11-25T23:55:53-05:00,equipo,laptop,13.6,11.28GiB de 15.40GiB
+2026-11-25T23:55:53-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:55:53-05:00,locust,local-27072,5.9,60MiB
+2026-11-25T23:55:53-05:00,contenedor,raiz-andina-carga-backend-1,12.84,143.7MiB / 7.463GiB
+2026-11-25T23:55:53-05:00,contenedor,raiz-andina-carga-worker-1,0.06,28.11MiB / 7.463GiB
+2026-11-25T23:55:53-05:00,contenedor,raiz-andina-carga-redis-1,0.98,8.934MiB / 7.463GiB
+2026-11-25T23:55:53-05:00,contenedor,raiz-andina-carga-mysql-1,2.02,445.7MiB / 7.463GiB
+2026-11-25T23:55:58-05:00,equipo,laptop,14.0,11.33GiB de 15.40GiB
+2026-11-25T23:55:58-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:55:58-05:00,locust,local-27072,11.6,60MiB
+2026-11-25T23:55:58-05:00,contenedor,raiz-andina-carga-backend-1,14.42,143.7MiB / 7.463GiB
+2026-11-25T23:55:58-05:00,contenedor,raiz-andina-carga-worker-1,0.06,28.11MiB / 7.463GiB
+2026-11-25T23:55:58-05:00,contenedor,raiz-andina-carga-redis-1,1.04,9.168MiB / 7.463GiB
+2026-11-25T23:55:58-05:00,contenedor,raiz-andina-carga-mysql-1,1.93,445.5MiB / 7.463GiB
+2026-11-25T23:56:03-05:00,equipo,laptop,12.4,11.33GiB de 15.40GiB
+2026-11-25T23:56:03-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:56:03-05:00,locust,local-27072,6.2,60MiB
+2026-11-25T23:56:03-05:00,contenedor,raiz-andina-carga-backend-1,27.94,143.8MiB / 7.463GiB
+2026-11-25T23:56:03-05:00,contenedor,raiz-andina-carga-worker-1,0.07,28.11MiB / 7.463GiB
+2026-11-25T23:56:03-05:00,contenedor,raiz-andina-carga-redis-1,1.04,9.016MiB / 7.463GiB
+2026-11-25T23:56:03-05:00,contenedor,raiz-andina-carga-mysql-1,4.20,447.7MiB / 7.463GiB
+2026-11-25T23:56:08-05:00,equipo,laptop,8.4,11.36GiB de 15.40GiB
+2026-11-25T23:56:08-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:56:08-05:00,locust,local-27072,6.6,60MiB
+2026-11-25T23:56:08-05:00,contenedor,raiz-andina-carga-backend-1,11.91,144MiB / 7.463GiB
+2026-11-25T23:56:08-05:00,contenedor,raiz-andina-carga-worker-1,0.06,28.11MiB / 7.463GiB
+2026-11-25T23:56:08-05:00,contenedor,raiz-andina-carga-redis-1,0.83,9.137MiB / 7.463GiB
+2026-11-25T23:56:08-05:00,contenedor,raiz-andina-carga-mysql-1,1.82,447.6MiB / 7.463GiB
+2026-11-25T23:56:13-05:00,equipo,laptop,13.3,11.37GiB de 15.40GiB
+2026-11-25T23:56:13-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:56:13-05:00,locust,local-27072,5.9,60MiB
+2026-11-25T23:56:13-05:00,contenedor,raiz-andina-carga-backend-1,14.11,144MiB / 7.463GiB
+2026-11-25T23:56:13-05:00,contenedor,raiz-andina-carga-worker-1,0.07,28.11MiB / 7.463GiB
+2026-11-25T23:56:13-05:00,contenedor,raiz-andina-carga-redis-1,0.90,9.117MiB / 7.463GiB
+2026-11-25T23:56:13-05:00,contenedor,raiz-andina-carga-mysql-1,2.04,447.6MiB / 7.463GiB
+2026-11-25T23:56:18-05:00,equipo,laptop,9.0,11.36GiB de 15.40GiB
+2026-11-25T23:56:18-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:56:18-05:00,locust,local-27072,10.3,60MiB
+2026-11-25T23:56:18-05:00,contenedor,raiz-andina-carga-backend-1,15.15,143.6MiB / 7.463GiB
+2026-11-25T23:56:18-05:00,contenedor,raiz-andina-carga-worker-1,0.07,28.11MiB / 7.463GiB
+2026-11-25T23:56:18-05:00,contenedor,raiz-andina-carga-redis-1,1.02,8.898MiB / 7.463GiB
+2026-11-25T23:56:18-05:00,contenedor,raiz-andina-carga-mysql-1,2.41,447.8MiB / 7.463GiB
+2026-11-25T23:56:23-05:00,equipo,laptop,11.3,11.37GiB de 15.40GiB
+2026-11-25T23:56:23-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:56:23-05:00,locust,local-27072,8.8,60MiB
+2026-11-25T23:56:23-05:00,contenedor,raiz-andina-carga-backend-1,10.92,143.9MiB / 7.463GiB
+2026-11-25T23:56:23-05:00,contenedor,raiz-andina-carga-worker-1,0.09,28.11MiB / 7.463GiB
+2026-11-25T23:56:23-05:00,contenedor,raiz-andina-carga-redis-1,0.94,9.02MiB / 7.463GiB
+2026-11-25T23:56:23-05:00,contenedor,raiz-andina-carga-mysql-1,1.83,450.7MiB / 7.463GiB
+2026-11-25T23:56:28-05:00,equipo,laptop,9.2,11.39GiB de 15.40GiB
+2026-11-25T23:56:28-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:56:28-05:00,locust,local-27072,8.4,60MiB
+2026-11-25T23:56:28-05:00,contenedor,raiz-andina-carga-backend-1,15.16,143.9MiB / 7.463GiB
+2026-11-25T23:56:28-05:00,contenedor,raiz-andina-carga-worker-1,0.06,28.11MiB / 7.463GiB
+2026-11-25T23:56:28-05:00,contenedor,raiz-andina-carga-redis-1,0.98,9.668MiB / 7.463GiB
+2026-11-25T23:56:28-05:00,contenedor,raiz-andina-carga-mysql-1,2.33,450.6MiB / 7.463GiB
+2026-11-25T23:56:33-05:00,equipo,laptop,8.9,11.39GiB de 15.40GiB
+2026-11-25T23:56:33-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:56:33-05:00,locust,local-27072,6.9,60MiB
+2026-11-25T23:56:33-05:00,contenedor,raiz-andina-carga-backend-1,12.44,144MiB / 7.463GiB
+2026-11-25T23:56:33-05:00,contenedor,raiz-andina-carga-worker-1,0.06,28.11MiB / 7.463GiB
+2026-11-25T23:56:33-05:00,contenedor,raiz-andina-carga-redis-1,1.00,9.637MiB / 7.463GiB
+2026-11-25T23:56:33-05:00,contenedor,raiz-andina-carga-mysql-1,1.74,451.9MiB / 7.463GiB
+2026-11-25T23:56:38-05:00,equipo,laptop,7.1,11.41GiB de 15.40GiB
+2026-11-25T23:56:38-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:56:38-05:00,locust,local-27072,7.5,60MiB
+2026-11-25T23:56:38-05:00,contenedor,raiz-andina-carga-backend-1,24.71,143.8MiB / 7.463GiB
+2026-11-25T23:56:38-05:00,contenedor,raiz-andina-carga-worker-1,0.06,28.11MiB / 7.463GiB
+2026-11-25T23:56:38-05:00,contenedor,raiz-andina-carga-redis-1,0.82,9.5MiB / 7.463GiB
+2026-11-25T23:56:38-05:00,contenedor,raiz-andina-carga-mysql-1,4.19,452MiB / 7.463GiB
+2026-11-25T23:56:43-05:00,equipo,laptop,10.7,11.40GiB de 15.40GiB
+2026-11-25T23:56:43-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:56:43-05:00,locust,local-27072,9.4,60MiB
+2026-11-25T23:56:43-05:00,contenedor,raiz-andina-carga-backend-1,14.14,143.6MiB / 7.463GiB
+2026-11-25T23:56:43-05:00,contenedor,raiz-andina-carga-worker-1,0.06,28.11MiB / 7.463GiB
+2026-11-25T23:56:43-05:00,contenedor,raiz-andina-carga-redis-1,1.06,9.523MiB / 7.463GiB
+2026-11-25T23:56:43-05:00,contenedor,raiz-andina-carga-mysql-1,2.10,452.7MiB / 7.463GiB
+2026-11-25T23:56:48-05:00,equipo,laptop,9.1,11.39GiB de 15.40GiB
+2026-11-25T23:56:48-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:56:48-05:00,locust,local-27072,9.7,60MiB
+2026-11-25T23:56:48-05:00,contenedor,raiz-andina-carga-backend-1,12.90,144MiB / 7.463GiB
+2026-11-25T23:56:48-05:00,contenedor,raiz-andina-carga-worker-1,0.05,28.11MiB / 7.463GiB
+2026-11-25T23:56:48-05:00,contenedor,raiz-andina-carga-redis-1,0.91,9.551MiB / 7.463GiB
+2026-11-25T23:56:48-05:00,contenedor,raiz-andina-carga-mysql-1,2.05,452.4MiB / 7.463GiB
+2026-11-25T23:56:53-05:00,equipo,laptop,10.5,11.40GiB de 15.40GiB
+2026-11-25T23:56:53-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:56:53-05:00,locust,local-27072,8.8,60MiB
+2026-11-25T23:56:53-05:00,contenedor,raiz-andina-carga-backend-1,14.35,143.7MiB / 7.463GiB
+2026-11-25T23:56:53-05:00,contenedor,raiz-andina-carga-worker-1,0.07,28.11MiB / 7.463GiB
+2026-11-25T23:56:53-05:00,contenedor,raiz-andina-carga-redis-1,1.12,9.539MiB / 7.463GiB
+2026-11-25T23:56:53-05:00,contenedor,raiz-andina-carga-mysql-1,2.55,452.6MiB / 7.463GiB
+2026-11-25T23:56:58-05:00,equipo,laptop,6.8,11.41GiB de 15.40GiB
+2026-11-25T23:56:58-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:56:58-05:00,locust,local-27072,7.2,60MiB
+2026-11-25T23:56:58-05:00,contenedor,raiz-andina-carga-backend-1,57.83,144.4MiB / 7.463GiB
+2026-11-25T23:56:58-05:00,contenedor,raiz-andina-carga-worker-1,0.06,28.11MiB / 7.463GiB
+2026-11-25T23:56:58-05:00,contenedor,raiz-andina-carga-mysql-1,10.62,452.4MiB / 7.463GiB
+2026-11-25T23:57:03-05:00,equipo,laptop,15.3,11.43GiB de 15.40GiB
+2026-11-25T23:57:03-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:57:03-05:00,locust,local-27072,4.7,60MiB
+2026-11-25T23:57:03-05:00,contenedor,raiz-andina-carga-backend-1,78.30,144.6MiB / 7.463GiB
+2026-11-25T23:57:03-05:00,contenedor,raiz-andina-carga-worker-1,0.00,28.13MiB / 7.463GiB
+2026-11-25T23:57:03-05:00,contenedor,raiz-andina-carga-mysql-1,12.84,453.2MiB / 7.463GiB
+2026-11-25T23:57:08-05:00,equipo,laptop,15.7,11.45GiB de 15.40GiB
+2026-11-25T23:57:08-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:57:08-05:00,locust,local-27072,11.9,60MiB
+2026-11-25T23:57:08-05:00,contenedor,raiz-andina-carga-backend-1,115.68,144.7MiB / 7.463GiB
+2026-11-25T23:57:08-05:00,contenedor,raiz-andina-carga-worker-1,0.03,28.14MiB / 7.463GiB
+2026-11-25T23:57:08-05:00,contenedor,raiz-andina-carga-mysql-1,19.75,453.2MiB / 7.463GiB
+2026-11-25T23:57:13-05:00,equipo,laptop,21.5,11.39GiB de 15.40GiB
+2026-11-25T23:57:13-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:57:13-05:00,locust,local-27072,4.4,60MiB
+2026-11-25T23:57:13-05:00,contenedor,raiz-andina-carga-backend-1,102.86,144.4MiB / 7.463GiB
+2026-11-25T23:57:13-05:00,contenedor,raiz-andina-carga-worker-1,0.02,28.26MiB / 7.463GiB
+2026-11-25T23:57:13-05:00,contenedor,raiz-andina-carga-mysql-1,14.38,453.4MiB / 7.463GiB
+2026-11-25T23:57:18-05:00,equipo,laptop,15.7,11.39GiB de 15.40GiB
+2026-11-25T23:57:18-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:57:18-05:00,locust,local-27072,5.9,60MiB
+2026-11-25T23:57:18-05:00,contenedor,raiz-andina-carga-backend-1,54.03,145MiB / 7.463GiB
+2026-11-25T23:57:18-05:00,contenedor,raiz-andina-carga-worker-1,0.05,28.26MiB / 7.463GiB
+2026-11-25T23:57:18-05:00,contenedor,raiz-andina-carga-mysql-1,10.44,453.3MiB / 7.463GiB
+2026-11-25T23:57:23-05:00,equipo,laptop,19.6,11.42GiB de 15.40GiB
+2026-11-25T23:57:23-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:57:23-05:00,locust,local-27072,6.9,60MiB
+2026-11-25T23:57:23-05:00,contenedor,raiz-andina-carga-backend-1,100.26,144.9MiB / 7.463GiB
+2026-11-25T23:57:23-05:00,contenedor,raiz-andina-carga-worker-1,0.03,28.14MiB / 7.463GiB
+2026-11-25T23:57:23-05:00,contenedor,raiz-andina-carga-mysql-1,12.92,453.6MiB / 7.463GiB
+2026-11-25T23:57:28-05:00,equipo,laptop,11.3,11.43GiB de 15.40GiB
+2026-11-25T23:57:28-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:57:28-05:00,locust,local-27072,6.2,60MiB
+2026-11-25T23:57:28-05:00,contenedor,raiz-andina-carga-backend-1,123.05,145.4MiB / 7.463GiB
+2026-11-25T23:57:28-05:00,contenedor,raiz-andina-carga-worker-1,0.02,28.14MiB / 7.463GiB
+2026-11-25T23:57:28-05:00,contenedor,raiz-andina-carga-mysql-1,15.72,453.3MiB / 7.463GiB
+2026-11-25T23:57:33-05:00,equipo,laptop,23.0,10.85GiB de 15.40GiB
+2026-11-25T23:57:33-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:57:33-05:00,locust,local-27072,12.2,61MiB
+2026-11-25T23:57:33-05:00,contenedor,raiz-andina-carga-backend-1,85.40,145.6MiB / 7.463GiB
+2026-11-25T23:57:33-05:00,contenedor,raiz-andina-carga-worker-1,0.01,28.14MiB / 7.463GiB
+2026-11-25T23:57:33-05:00,contenedor,raiz-andina-carga-mysql-1,14.47,453.6MiB / 7.463GiB
+2026-11-25T23:57:38-05:00,equipo,laptop,16.6,10.59GiB de 15.40GiB
+2026-11-25T23:57:38-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:57:38-05:00,locust,local-27072,4.1,61MiB
+2026-11-25T23:57:38-05:00,contenedor,raiz-andina-carga-backend-1,144.44,145MiB / 7.463GiB
+2026-11-25T23:57:38-05:00,contenedor,raiz-andina-carga-worker-1,0.00,28.14MiB / 7.463GiB
+2026-11-25T23:57:38-05:00,contenedor,raiz-andina-carga-mysql-1,15.85,453.5MiB / 7.463GiB
+2026-11-25T23:57:43-05:00,equipo,laptop,18.1,10.61GiB de 15.40GiB
+2026-11-25T23:57:43-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:57:43-05:00,locust,local-27072,5.6,61MiB
+2026-11-25T23:57:43-05:00,contenedor,raiz-andina-carga-backend-1,34.55,145.1MiB / 7.463GiB
+2026-11-25T23:57:43-05:00,contenedor,raiz-andina-carga-worker-1,0.00,28.14MiB / 7.463GiB
+2026-11-25T23:57:43-05:00,contenedor,raiz-andina-carga-mysql-1,11.10,453.6MiB / 7.463GiB
+2026-11-25T23:57:48-05:00,equipo,laptop,11.7,10.61GiB de 15.40GiB
+2026-11-25T23:57:48-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:57:48-05:00,locust,local-27072,7.2,61MiB
+2026-11-25T23:57:48-05:00,contenedor,raiz-andina-carga-backend-1,129.23,145.1MiB / 7.463GiB
+2026-11-25T23:57:48-05:00,contenedor,raiz-andina-carga-worker-1,0.00,28.14MiB / 7.463GiB
+2026-11-25T23:57:48-05:00,contenedor,raiz-andina-carga-mysql-1,11.17,453.5MiB / 7.463GiB
+2026-11-25T23:57:53-05:00,equipo,laptop,16.9,10.62GiB de 15.40GiB
+2026-11-25T23:57:53-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:57:53-05:00,locust,local-27072,10.3,61MiB
+2026-11-25T23:57:53-05:00,contenedor,raiz-andina-carga-backend-1,100.22,145.3MiB / 7.463GiB
+2026-11-25T23:57:53-05:00,contenedor,raiz-andina-carga-worker-1,0.00,28.14MiB / 7.463GiB
+2026-11-25T23:57:53-05:00,contenedor,raiz-andina-carga-mysql-1,12.54,453.8MiB / 7.463GiB
+2026-11-25T23:57:58-05:00,equipo,laptop,11.3,10.62GiB de 15.40GiB
+2026-11-25T23:57:58-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:57:58-05:00,locust,local-27072,4.4,61MiB
+2026-11-25T23:57:58-05:00,contenedor,raiz-andina-carga-backend-1,121.63,145.5MiB / 7.463GiB
+2026-11-25T23:57:58-05:00,contenedor,raiz-andina-carga-worker-1,0.03,28.14MiB / 7.463GiB
+2026-11-25T23:57:58-05:00,contenedor,raiz-andina-carga-mysql-1,14.21,453.6MiB / 7.463GiB
+2026-11-25T23:58:03-05:00,equipo,laptop,16.5,10.62GiB de 15.40GiB
+2026-11-25T23:58:03-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:58:03-05:00,locust,local-27072,5.3,61MiB
+2026-11-25T23:58:03-05:00,contenedor,raiz-andina-carga-backend-1,122.04,145.4MiB / 7.463GiB
+2026-11-25T23:58:03-05:00,contenedor,raiz-andina-carga-worker-1,0.04,28.14MiB / 7.463GiB
+2026-11-25T23:58:03-05:00,contenedor,raiz-andina-carga-mysql-1,14.94,453.8MiB / 7.463GiB
+2026-11-25T23:58:08-05:00,equipo,laptop,14.2,10.63GiB de 15.40GiB
+2026-11-25T23:58:08-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:58:08-05:00,locust,local-27072,5.3,61MiB
+2026-11-25T23:58:08-05:00,contenedor,raiz-andina-carga-backend-1,51.47,145MiB / 7.463GiB
+2026-11-25T23:58:08-05:00,contenedor,raiz-andina-carga-worker-1,0.01,28.14MiB / 7.463GiB
+2026-11-25T23:58:08-05:00,contenedor,raiz-andina-carga-mysql-1,11.89,453.8MiB / 7.463GiB
+2026-11-25T23:58:13-05:00,equipo,laptop,17.6,10.63GiB de 15.40GiB
+2026-11-25T23:58:13-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:58:13-05:00,locust,local-27072,14.1,61MiB
+2026-11-25T23:58:13-05:00,contenedor,raiz-andina-carga-backend-1,75.96,145.3MiB / 7.463GiB
+2026-11-25T23:58:13-05:00,contenedor,raiz-andina-carga-worker-1,0.00,28.14MiB / 7.463GiB
+2026-11-25T23:58:13-05:00,contenedor,raiz-andina-carga-mysql-1,15.75,453.6MiB / 7.463GiB
+2026-11-25T23:58:18-05:00,equipo,laptop,19.7,10.63GiB de 15.40GiB
+2026-11-25T23:58:18-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:58:18-05:00,locust,local-27072,9.1,61MiB
+2026-11-25T23:58:18-05:00,contenedor,raiz-andina-carga-backend-1,92.12,145.5MiB / 7.463GiB
+2026-11-25T23:58:18-05:00,contenedor,raiz-andina-carga-worker-1,0.00,28.14MiB / 7.463GiB
+2026-11-25T23:58:18-05:00,contenedor,raiz-andina-carga-mysql-1,13.49,453.5MiB / 7.463GiB
+2026-11-25T23:58:23-05:00,equipo,laptop,17.1,10.65GiB de 15.40GiB
+2026-11-25T23:58:23-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:58:23-05:00,locust,local-27072,4.1,61MiB
+2026-11-25T23:58:23-05:00,contenedor,raiz-andina-carga-backend-1,75.02,145.3MiB / 7.463GiB
+2026-11-25T23:58:23-05:00,contenedor,raiz-andina-carga-worker-1,0.03,28.14MiB / 7.463GiB
+2026-11-25T23:58:23-05:00,contenedor,raiz-andina-carga-mysql-1,10.63,453.7MiB / 7.463GiB
+2026-11-25T23:58:28-05:00,equipo,laptop,16.0,10.66GiB de 15.40GiB
+2026-11-25T23:58:28-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:58:28-05:00,locust,local-27072,6.9,61MiB
+2026-11-25T23:58:28-05:00,contenedor,raiz-andina-carga-backend-1,68.86,158.4MiB / 7.463GiB
+2026-11-25T23:58:28-05:00,contenedor,raiz-andina-carga-worker-1,0.00,28.14MiB / 7.463GiB
+2026-11-25T23:58:28-05:00,contenedor,raiz-andina-carga-mysql-1,9.94,453.5MiB / 7.463GiB
+2026-11-25T23:58:33-05:00,equipo,laptop,18.9,10.68GiB de 15.40GiB
+2026-11-25T23:58:33-05:00,locust,local-15836,0.0,4MiB
+2026-11-25T23:58:33-05:00,locust,local-27072,11.9,61MiB
+2026-11-25T23:58:33-05:00,contenedor,raiz-andina-carga-backend-1,75.11,145.1MiB / 7.463GiB
+2026-11-25T23:58:33-05:00,contenedor,raiz-andina-carga-worker-1,0.00,28.14MiB / 7.463GiB
+2026-11-25T23:58:33-05:00,contenedor,raiz-andina-carga-mysql-1,15.09,453.7MiB / 7.463GiB
+2026-11-25T23:58:38-05:00,equipo,laptop,15.7,10.68GiB de 15.40GiB
+2026-11-25T23:58:38-05:00,locust,local-15836,0.0,5MiB
+2026-11-25T23:58:38-05:00,locust,local-27072,9.4,61MiB
+2026-11-25T23:58:38-05:00,contenedor,raiz-andina-carga-backend-1,88.52,145.5MiB / 7.463GiB
+2026-11-25T23:58:38-05:00,contenedor,raiz-andina-carga-worker-1,0.03,28.14MiB / 7.463GiB
+2026-11-25T23:58:38-05:00,contenedor,raiz-andina-carga-mysql-1,14.10,453.5MiB / 7.463GiB
+2026-11-25T23:58:43-05:00,equipo,laptop,16.5,10.67GiB de 15.40GiB
+2026-11-25T23:58:43-05:00,locust,local-15836,0.0,5MiB
+2026-11-25T23:58:43-05:00,locust,local-27072,7.2,61MiB
+2026-11-25T23:58:43-05:00,contenedor,raiz-andina-carga-backend-1,82.59,145.6MiB / 7.463GiB
+2026-11-25T23:58:43-05:00,contenedor,raiz-andina-carga-worker-1,0.00,28.14MiB / 7.463GiB
+2026-11-25T23:58:43-05:00,contenedor,raiz-andina-carga-mysql-1,12.63,453.7MiB / 7.463GiB
+2026-11-25T23:58:48-05:00,equipo,laptop,9.9,10.68GiB de 15.40GiB
+2026-11-25T23:58:48-05:00,locust,local-15836,0.0,5MiB
+2026-11-25T23:58:48-05:00,locust,local-27072,4.1,61MiB
+2026-11-25T23:58:48-05:00,contenedor,raiz-andina-carga-backend-1,90.68,145.3MiB / 7.463GiB
+2026-11-25T23:58:48-05:00,contenedor,raiz-andina-carga-worker-1,0.00,28.14MiB / 7.463GiB
+2026-11-25T23:58:48-05:00,contenedor,raiz-andina-carga-mysql-1,14.13,454MiB / 7.463GiB
+2026-11-25T23:58:53-05:00,equipo,laptop,17.7,10.76GiB de 15.40GiB
+2026-11-25T23:58:53-05:00,locust,local-15836,0.0,5MiB
+2026-11-25T23:58:53-05:00,locust,local-27072,7.2,61MiB
+2026-11-25T23:58:53-05:00,contenedor,raiz-andina-carga-backend-1,53.80,145.4MiB / 7.463GiB
+2026-11-25T23:58:53-05:00,contenedor,raiz-andina-carga-worker-1,0.00,28.14MiB / 7.463GiB
+2026-11-25T23:58:53-05:00,contenedor,raiz-andina-carga-mysql-1,10.86,453.9MiB / 7.463GiB
+2026-11-25T23:58:58-05:00,equipo,laptop,16.0,10.79GiB de 15.40GiB
+2026-11-25T23:58:58-05:00,locust,local-15836,0.0,5MiB
+2026-11-25T23:58:58-05:00,locust,local-27072,9.1,61MiB
+2026-11-25T23:58:58-05:00,contenedor,raiz-andina-carga-backend-1,71.26,145.8MiB / 7.463GiB
+2026-11-25T23:58:58-05:00,contenedor,raiz-andina-carga-worker-1,0.00,28.34MiB / 7.463GiB
+2026-11-25T23:58:58-05:00,contenedor,raiz-andina-carga-mysql-1,12.81,453.8MiB / 7.463GiB
+2026-11-25T23:59:03-05:00,equipo,laptop,15.4,10.80GiB de 15.40GiB
+2026-11-25T23:59:03-05:00,locust,local-15836,0.0,5MiB
+2026-11-25T23:59:03-05:00,locust,local-27072,7.8,61MiB
+2026-11-25T23:59:03-05:00,contenedor,raiz-andina-carga-backend-1,124.41,145.8MiB / 7.463GiB
+2026-11-25T23:59:03-05:00,contenedor,raiz-andina-carga-worker-1,0.02,28.34MiB / 7.463GiB
+2026-11-25T23:59:03-05:00,contenedor,raiz-andina-carga-mysql-1,16.95,453.8MiB / 7.463GiB
+2026-11-25T23:59:08-05:00,equipo,laptop,16.1,10.80GiB de 15.40GiB
+2026-11-25T23:59:08-05:00,locust,local-15836,0.0,5MiB
+2026-11-25T23:59:08-05:00,locust,local-27072,7.2,61MiB
+2026-11-25T23:59:08-05:00,contenedor,raiz-andina-carga-backend-1,120.17,145.5MiB / 7.463GiB
+2026-11-25T23:59:08-05:00,contenedor,raiz-andina-carga-worker-1,0.00,28.34MiB / 7.463GiB
+2026-11-25T23:59:08-05:00,contenedor,raiz-andina-carga-mysql-1,11.11,453.8MiB / 7.463GiB
+2026-11-25T23:59:13-05:00,equipo,laptop,17.4,10.84GiB de 15.40GiB
+2026-11-25T23:59:13-05:00,locust,local-15836,0.0,5MiB
+2026-11-25T23:59:13-05:00,locust,local-27072,4.7,61MiB
+2026-11-25T23:59:13-05:00,contenedor,raiz-andina-carga-backend-1,109.54,145.8MiB / 7.463GiB
+2026-11-25T23:59:13-05:00,contenedor,raiz-andina-carga-worker-1,0.00,28.34MiB / 7.463GiB
+2026-11-25T23:59:13-05:00,contenedor,raiz-andina-carga-mysql-1,12.73,453.8MiB / 7.463GiB
+2026-11-25T23:59:18-05:00,equipo,laptop,17.2,10.82GiB de 15.40GiB
+2026-11-25T23:59:18-05:00,locust,local-15836,0.0,5MiB
+2026-11-25T23:59:18-05:00,locust,local-27072,11.9,61MiB
+2026-11-25T23:59:18-05:00,contenedor,raiz-andina-carga-backend-1,79.75,145.9MiB / 7.463GiB
+2026-11-25T23:59:18-05:00,contenedor,raiz-andina-carga-worker-1,0.00,28.34MiB / 7.463GiB
+2026-11-25T23:59:18-05:00,contenedor,raiz-andina-carga-mysql-1,15.87,453.9MiB / 7.463GiB
+2026-11-25T23:59:23-05:00,equipo,laptop,19.7,10.87GiB de 15.40GiB
+2026-11-25T23:59:23-05:00,locust,local-15836,0.0,5MiB
+2026-11-25T23:59:23-05:00,locust,local-27072,4.1,61MiB
+2026-11-25T23:59:23-05:00,contenedor,raiz-andina-carga-backend-1,57.20,145.9MiB / 7.463GiB
+2026-11-25T23:59:23-05:00,contenedor,raiz-andina-carga-worker-1,0.00,28.34MiB / 7.463GiB
+2026-11-25T23:59:23-05:00,contenedor,raiz-andina-carga-mysql-1,13.22,453.9MiB / 7.463GiB
+2026-11-25T23:59:28-05:00,equipo,laptop,15.0,10.85GiB de 15.40GiB
+2026-11-25T23:59:28-05:00,locust,local-15836,0.0,5MiB
+2026-11-25T23:59:28-05:00,locust,local-27072,6.9,61MiB
+2026-11-25T23:59:28-05:00,contenedor,raiz-andina-carga-backend-1,125.20,146MiB / 7.463GiB
+2026-11-25T23:59:28-05:00,contenedor,raiz-andina-carga-worker-1,0.00,28.34MiB / 7.463GiB
+2026-11-25T23:59:28-05:00,contenedor,raiz-andina-carga-mysql-1,15.27,454.3MiB / 7.463GiB
+2026-11-25T23:59:33-05:00,equipo,laptop,15.3,10.85GiB de 15.40GiB
+2026-11-25T23:59:33-05:00,locust,local-15836,0.0,5MiB
+2026-11-25T23:59:33-05:00,locust,local-27072,6.3,61MiB
+2026-11-25T23:59:33-05:00,contenedor,raiz-andina-carga-backend-1,94.87,146.4MiB / 7.463GiB
+2026-11-25T23:59:33-05:00,contenedor,raiz-andina-carga-worker-1,0.00,28.34MiB / 7.463GiB
+2026-11-25T23:59:33-05:00,contenedor,raiz-andina-carga-mysql-1,14.11,454MiB / 7.463GiB
+2026-11-25T23:59:38-05:00,equipo,laptop,12.6,10.80GiB de 15.40GiB
+2026-11-25T23:59:38-05:00,locust,local-15836,0.0,5MiB
+2026-11-25T23:59:38-05:00,locust,local-27072,4.7,61MiB
+2026-11-25T23:59:38-05:00,contenedor,raiz-andina-carga-backend-1,83.18,146.8MiB / 7.463GiB
+2026-11-25T23:59:38-05:00,contenedor,raiz-andina-carga-worker-1,0.00,28.34MiB / 7.463GiB
+2026-11-25T23:59:38-05:00,contenedor,raiz-andina-carga-mysql-1,15.53,454.3MiB / 7.463GiB
+2026-11-25T23:59:43-05:00,equipo,laptop,15.0,10.81GiB de 15.40GiB
+2026-11-25T23:59:43-05:00,locust,local-15836,0.0,5MiB
+2026-11-25T23:59:43-05:00,locust,local-27072,5.3,61MiB
+2026-11-25T23:59:43-05:00,contenedor,raiz-andina-carga-backend-1,108.11,146.3MiB / 7.463GiB
+2026-11-25T23:59:43-05:00,contenedor,raiz-andina-carga-worker-1,0.00,28.34MiB / 7.463GiB
+2026-11-25T23:59:43-05:00,contenedor,raiz-andina-carga-mysql-1,15.20,454MiB / 7.463GiB
+2026-11-25T23:59:48-05:00,equipo,laptop,11.6,10.78GiB de 15.40GiB
+2026-11-25T23:59:48-05:00,locust,local-15836,0.0,5MiB
+2026-11-25T23:59:48-05:00,locust,local-27072,3.1,60MiB
+2026-11-25T23:59:48-05:00,contenedor,raiz-andina-carga-backend-1,59.85,148.4MiB / 7.463GiB
+2026-11-25T23:59:48-05:00,contenedor,raiz-andina-carga-worker-1,0.00,28.34MiB / 7.463GiB
+2026-11-25T23:59:48-05:00,contenedor,raiz-andina-carga-mysql-1,16.39,454.1MiB / 7.463GiB
+2026-11-25T23:59:53-05:00,equipo,laptop,15.4,10.79GiB de 15.40GiB
+2026-11-25T23:59:53-05:00,locust,local-15836,0.0,5MiB
+2026-11-25T23:59:53-05:00,locust,local-27072,5.9,61MiB
+2026-11-25T23:59:53-05:00,contenedor,raiz-andina-carga-backend-1,72.80,148.4MiB / 7.463GiB
+2026-11-25T23:59:53-05:00,contenedor,raiz-andina-carga-worker-1,0.04,28.34MiB / 7.463GiB
+2026-11-25T23:59:53-05:00,contenedor,raiz-andina-carga-mysql-1,13.86,454.1MiB / 7.463GiB
+2026-11-25T23:59:58-05:00,equipo,laptop,16.0,10.78GiB de 15.40GiB
+2026-11-25T23:59:58-05:00,locust,local-15836,0.0,5MiB
+2026-11-25T23:59:58-05:00,locust,local-27072,12.5,61MiB
+2026-11-25T23:59:58-05:00,contenedor,raiz-andina-carga-backend-1,99.77,148.6MiB / 7.463GiB
+2026-11-25T23:59:58-05:00,contenedor,raiz-andina-carga-worker-1,0.00,28.34MiB / 7.463GiB
+2026-11-25T23:59:58-05:00,contenedor,raiz-andina-carga-mysql-1,15.12,454.2MiB / 7.463GiB
+2026-11-26T00:00:03-05:00,equipo,laptop,19.8,10.88GiB de 15.40GiB
+2026-11-26T00:00:03-05:00,locust,local-15836,0.0,5MiB
+2026-11-26T00:00:03-05:00,locust,local-27072,5.6,61MiB
+2026-11-26T00:00:03-05:00,contenedor,raiz-andina-carga-backend-1,78.42,148.3MiB / 7.463GiB
+2026-11-26T00:00:03-05:00,contenedor,raiz-andina-carga-worker-1,0.00,28.34MiB / 7.463GiB
+2026-11-26T00:00:03-05:00,contenedor,raiz-andina-carga-mysql-1,14.34,454.1MiB / 7.463GiB
+2026-11-26T00:00:08-05:00,equipo,laptop,15.2,10.86GiB de 15.40GiB
+2026-11-26T00:00:08-05:00,locust,local-15836,0.0,5MiB
+2026-11-26T00:00:08-05:00,locust,local-27072,5.9,61MiB
+2026-11-26T00:00:08-05:00,contenedor,raiz-andina-carga-backend-1,62.58,149.6MiB / 7.463GiB
+2026-11-26T00:00:08-05:00,contenedor,raiz-andina-carga-worker-1,0.00,28.34MiB / 7.463GiB
+2026-11-26T00:00:08-05:00,contenedor,raiz-andina-carga-mysql-1,14.34,454.6MiB / 7.463GiB
+2026-11-26T00:00:13-05:00,equipo,laptop,17.5,10.87GiB de 15.40GiB
+2026-11-26T00:00:13-05:00,locust,local-15836,0.0,5MiB
+2026-11-26T00:00:13-05:00,locust,local-27072,8.4,61MiB
+2026-11-26T00:00:13-05:00,contenedor,raiz-andina-carga-backend-1,91.21,149.8MiB / 7.463GiB
+2026-11-26T00:00:13-05:00,contenedor,raiz-andina-carga-worker-1,0.00,28.34MiB / 7.463GiB
+2026-11-26T00:00:13-05:00,contenedor,raiz-andina-carga-mysql-1,13.13,454.4MiB / 7.463GiB
+2026-11-26T00:00:18-05:00,equipo,laptop,16.4,10.86GiB de 15.40GiB
+2026-11-26T00:00:18-05:00,locust,local-15836,0.0,5MiB
+2026-11-26T00:00:18-05:00,locust,local-27072,7.8,61MiB
+2026-11-26T00:00:18-05:00,contenedor,raiz-andina-carga-backend-1,113.61,150.5MiB / 7.463GiB
+2026-11-26T00:00:18-05:00,contenedor,raiz-andina-carga-worker-1,0.03,28.34MiB / 7.463GiB
+2026-11-26T00:00:18-05:00,contenedor,raiz-andina-carga-mysql-1,15.46,454.3MiB / 7.463GiB
+2026-11-26T00:00:23-05:00,equipo,laptop,22.4,10.90GiB de 15.40GiB
+2026-11-26T00:00:23-05:00,locust,local-15836,0.0,5MiB
+2026-11-26T00:00:23-05:00,locust,local-27072,5.6,62MiB
+2026-11-26T00:00:23-05:00,contenedor,raiz-andina-carga-backend-1,58.49,150.1MiB / 7.463GiB
+2026-11-26T00:00:23-05:00,contenedor,raiz-andina-carga-worker-1,0.01,28.34MiB / 7.463GiB
+2026-11-26T00:00:23-05:00,contenedor,raiz-andina-carga-mysql-1,13.54,454.3MiB / 7.463GiB
+2026-11-26T00:00:28-05:00,equipo,laptop,22.3,10.88GiB de 15.40GiB
+2026-11-26T00:00:28-05:00,locust,local-15836,0.0,5MiB
+2026-11-26T00:00:28-05:00,locust,local-27072,8.8,62MiB
+2026-11-26T00:00:28-05:00,contenedor,raiz-andina-carga-backend-1,117.73,149.9MiB / 7.463GiB
+2026-11-26T00:00:28-05:00,contenedor,raiz-andina-carga-worker-1,0.00,28.34MiB / 7.463GiB
+2026-11-26T00:00:28-05:00,contenedor,raiz-andina-carga-mysql-1,10.56,454.9MiB / 7.463GiB
+2026-11-26T00:00:33-05:00,equipo,laptop,19.8,10.95GiB de 15.40GiB
+2026-11-26T00:00:33-05:00,locust,local-15836,0.0,5MiB
+2026-11-26T00:00:33-05:00,locust,local-27072,4.7,62MiB
+2026-11-26T00:00:33-05:00,contenedor,raiz-andina-carga-backend-1,82.79,149.9MiB / 7.463GiB
+2026-11-26T00:00:33-05:00,contenedor,raiz-andina-carga-worker-1,0.01,28.34MiB / 7.463GiB
+2026-11-26T00:00:33-05:00,contenedor,raiz-andina-carga-mysql-1,15.23,454.4MiB / 7.463GiB
+2026-11-26T00:00:38-05:00,equipo,laptop,13.6,10.92GiB de 15.40GiB
+2026-11-26T00:00:38-05:00,locust,local-15836,0.0,5MiB
+2026-11-26T00:00:38-05:00,locust,local-27072,5.6,62MiB
+2026-11-26T00:00:38-05:00,contenedor,raiz-andina-carga-backend-1,90.87,150.2MiB / 7.463GiB
+2026-11-26T00:00:38-05:00,contenedor,raiz-andina-carga-worker-1,0.00,28.34MiB / 7.463GiB
+2026-11-26T00:00:38-05:00,contenedor,raiz-andina-carga-mysql-1,15.20,454.5MiB / 7.463GiB
+2026-11-26T00:00:43-05:00,equipo,laptop,16.6,10.94GiB de 15.40GiB
+2026-11-26T00:00:43-05:00,locust,local-15836,0.0,5MiB
+2026-11-26T00:00:43-05:00,locust,local-27072,8.1,62MiB
+2026-11-26T00:00:43-05:00,contenedor,raiz-andina-carga-backend-1,111.09,150.1MiB / 7.463GiB
+2026-11-26T00:00:43-05:00,contenedor,raiz-andina-carga-worker-1,0.00,28.34MiB / 7.463GiB
+2026-11-26T00:00:43-05:00,contenedor,raiz-andina-carga-mysql-1,10.76,454.2MiB / 7.463GiB
+2026-11-26T00:00:48-05:00,equipo,laptop,14.4,10.88GiB de 15.40GiB
+2026-11-26T00:00:48-05:00,locust,local-15836,0.0,5MiB
+2026-11-26T00:00:48-05:00,locust,local-27072,7.8,62MiB
+2026-11-26T00:00:48-05:00,contenedor,raiz-andina-carga-backend-1,44.14,150.4MiB / 7.463GiB
+2026-11-26T00:00:48-05:00,contenedor,raiz-andina-carga-worker-1,0.00,28.34MiB / 7.463GiB
+2026-11-26T00:00:48-05:00,contenedor,raiz-andina-carga-mysql-1,15.70,454.2MiB / 7.463GiB
+2026-11-26T00:00:53-05:00,equipo,laptop,23.7,10.89GiB de 15.40GiB
+2026-11-26T00:00:53-05:00,locust,local-15836,0.0,5MiB
+2026-11-26T00:00:53-05:00,locust,local-27072,6.6,62MiB
+2026-11-26T00:00:53-05:00,contenedor,raiz-andina-carga-backend-1,92.92,150.1MiB / 7.463GiB
+2026-11-26T00:00:53-05:00,contenedor,raiz-andina-carga-worker-1,0.04,28.34MiB / 7.463GiB
+2026-11-26T00:00:53-05:00,contenedor,raiz-andina-carga-mysql-1,15.79,454.3MiB / 7.463GiB
+2026-11-26T00:00:58-05:00,equipo,laptop,14.5,10.91GiB de 15.40GiB
+2026-11-26T00:00:58-05:00,locust,local-15836,0.0,5MiB
+2026-11-26T00:00:58-05:00,locust,local-27072,5.3,62MiB
+2026-11-26T00:00:58-05:00,contenedor,raiz-andina-carga-backend-1,81.57,150.1MiB / 7.463GiB
+2026-11-26T00:00:58-05:00,contenedor,raiz-andina-carga-worker-1,0.02,28.34MiB / 7.463GiB
+2026-11-26T00:00:58-05:00,contenedor,raiz-andina-carga-mysql-1,12.16,454.3MiB / 7.463GiB
+2026-11-26T00:01:03-05:00,equipo,laptop,15.7,10.93GiB de 15.40GiB
+2026-11-26T00:01:03-05:00,locust,local-15836,0.0,5MiB
+2026-11-26T00:01:03-05:00,locust,local-27072,4.4,62MiB
+2026-11-26T00:01:03-05:00,contenedor,raiz-andina-carga-backend-1,140.31,150MiB / 7.463GiB
+2026-11-26T00:01:03-05:00,contenedor,raiz-andina-carga-worker-1,0.04,28.34MiB / 7.463GiB
+2026-11-26T00:01:03-05:00,contenedor,raiz-andina-carga-mysql-1,17.79,454.4MiB / 7.463GiB
+2026-11-26T00:01:08-05:00,equipo,laptop,15.5,10.93GiB de 15.40GiB
+2026-11-26T00:01:08-05:00,locust,local-15836,0.0,5MiB
+2026-11-26T00:01:08-05:00,locust,local-27072,7.2,62MiB
+2026-11-26T00:01:08-05:00,contenedor,raiz-andina-carga-backend-1,93.93,150.4MiB / 7.463GiB
+2026-11-26T00:01:08-05:00,contenedor,raiz-andina-carga-worker-1,0.00,28.34MiB / 7.463GiB
+2026-11-26T00:01:08-05:00,contenedor,raiz-andina-carga-mysql-1,11.99,454.5MiB / 7.463GiB
+2026-11-26T00:01:13-05:00,equipo,laptop,17.5,10.93GiB de 15.40GiB
+2026-11-26T00:01:13-05:00,locust,local-15836,0.0,5MiB
+2026-11-26T00:01:13-05:00,locust,local-27072,7.8,62MiB
+2026-11-26T00:01:13-05:00,contenedor,raiz-andina-carga-backend-1,141.48,150.1MiB / 7.463GiB
+2026-11-26T00:01:13-05:00,contenedor,raiz-andina-carga-worker-1,0.03,28.34MiB / 7.463GiB
+2026-11-26T00:01:13-05:00,contenedor,raiz-andina-carga-mysql-1,16.38,454.5MiB / 7.463GiB
+2026-11-26T00:01:18-05:00,equipo,laptop,14.5,10.91GiB de 15.40GiB
+2026-11-26T00:01:18-05:00,locust,local-15836,0.0,5MiB
+2026-11-26T00:01:18-05:00,locust,local-27072,5.3,62MiB
+2026-11-26T00:01:18-05:00,contenedor,raiz-andina-carga-backend-1,76.34,150.5MiB / 7.463GiB
+2026-11-26T00:01:18-05:00,contenedor,raiz-andina-carga-worker-1,0.00,28.34MiB / 7.463GiB
+2026-11-26T00:01:18-05:00,contenedor,raiz-andina-carga-mysql-1,14.97,454.6MiB / 7.463GiB
+2026-11-26T00:01:23-05:00,equipo,laptop,13.2,10.91GiB de 15.40GiB
+2026-11-26T00:01:23-05:00,locust,local-15836,0.0,5MiB
+2026-11-26T00:01:23-05:00,locust,local-27072,4.4,62MiB
+2026-11-26T00:01:23-05:00,contenedor,raiz-andina-carga-backend-1,130.05,150.1MiB / 7.463GiB
+2026-11-26T00:01:23-05:00,contenedor,raiz-andina-carga-worker-1,0.02,28.34MiB / 7.463GiB
+2026-11-26T00:01:23-05:00,contenedor,raiz-andina-carga-mysql-1,16.71,454.6MiB / 7.463GiB
+2026-11-26T00:01:28-05:00,equipo,laptop,18.8,10.91GiB de 15.40GiB
+2026-11-26T00:01:28-05:00,locust,local-15836,0.0,5MiB
+2026-11-26T00:01:28-05:00,locust,local-27072,10.6,62MiB
+2026-11-26T00:01:28-05:00,contenedor,raiz-andina-carga-backend-1,119.62,150.7MiB / 7.463GiB
+2026-11-26T00:01:28-05:00,contenedor,raiz-andina-carga-worker-1,0.00,28.34MiB / 7.463GiB
+2026-11-26T00:01:28-05:00,contenedor,raiz-andina-carga-mysql-1,11.78,454.4MiB / 7.463GiB
+2026-11-26T00:01:33-05:00,equipo,laptop,20.7,10.92GiB de 15.40GiB
+2026-11-26T00:01:33-05:00,locust,local-15836,0.0,5MiB
+2026-11-26T00:01:33-05:00,locust,local-27072,16.6,62MiB
+2026-11-26T00:01:33-05:00,contenedor,raiz-andina-carga-backend-1,87.47,151MiB / 7.463GiB
+2026-11-26T00:01:33-05:00,contenedor,raiz-andina-carga-worker-1,0.00,28.34MiB / 7.463GiB
+2026-11-26T00:01:33-05:00,contenedor,raiz-andina-carga-mysql-1,15.73,454.5MiB / 7.463GiB
+2026-11-26T00:01:38-05:00,equipo,laptop,15.4,10.91GiB de 15.40GiB
+2026-11-26T00:01:38-05:00,locust,local-15836,0.0,5MiB
+2026-11-26T00:01:38-05:00,locust,local-27072,9.7,62MiB
+2026-11-26T00:01:38-05:00,contenedor,raiz-andina-carga-backend-1,117.60,150.2MiB / 7.463GiB
+2026-11-26T00:01:38-05:00,contenedor,raiz-andina-carga-worker-1,0.00,28.34MiB / 7.463GiB
+2026-11-26T00:01:38-05:00,contenedor,raiz-andina-carga-mysql-1,13.84,454.5MiB / 7.463GiB
+2026-11-26T00:01:43-05:00,equipo,laptop,14.4,10.92GiB de 15.40GiB
+2026-11-26T00:01:43-05:00,locust,local-15836,0.0,5MiB
+2026-11-26T00:01:43-05:00,locust,local-27072,5.6,62MiB
+2026-11-26T00:01:43-05:00,contenedor,raiz-andina-carga-backend-1,69.99,150.3MiB / 7.463GiB
+2026-11-26T00:01:43-05:00,contenedor,raiz-andina-carga-worker-1,0.00,28.34MiB / 7.463GiB
+2026-11-26T00:01:43-05:00,contenedor,raiz-andina-carga-mysql-1,15.65,454.7MiB / 7.463GiB
+2026-11-26T00:01:48-05:00,equipo,laptop,14.6,10.91GiB de 15.40GiB
+2026-11-26T00:01:48-05:00,locust,local-15836,0.0,5MiB
+2026-11-26T00:01:48-05:00,locust,local-27072,10.0,62MiB
+2026-11-26T00:01:48-05:00,contenedor,raiz-andina-carga-backend-1,45.49,150.3MiB / 7.463GiB
+2026-11-26T00:01:48-05:00,contenedor,raiz-andina-carga-worker-1,0.04,28.34MiB / 7.463GiB
+2026-11-26T00:01:48-05:00,contenedor,raiz-andina-carga-mysql-1,12.95,454.8MiB / 7.463GiB
+2026-11-26T00:01:53-05:00,equipo,laptop,17.1,10.91GiB de 15.40GiB
+2026-11-26T00:01:53-05:00,locust,local-15836,0.0,5MiB
+2026-11-26T00:01:53-05:00,locust,local-27072,7.5,62MiB
+2026-11-26T00:01:53-05:00,contenedor,raiz-andina-carga-backend-1,37.32,150MiB / 7.463GiB
+2026-11-26T00:01:53-05:00,contenedor,raiz-andina-carga-worker-1,0.00,28.34MiB / 7.463GiB
+2026-11-26T00:01:53-05:00,contenedor,raiz-andina-carga-mysql-1,9.64,454.8MiB / 7.463GiB
+2026-11-26T00:01:58-05:00,equipo,laptop,10.5,10.90GiB de 15.40GiB
+2026-11-26T00:01:58-05:00,locust,local-15836,0.0,5MiB
+2026-11-26T00:01:58-05:00,locust,local-27072,3.1,62MiB
+2026-11-26T00:01:58-05:00,contenedor,raiz-andina-carga-backend-1,117.36,150.6MiB / 7.463GiB
+2026-11-26T00:01:58-05:00,contenedor,raiz-andina-carga-worker-1,0.03,28.34MiB / 7.463GiB
+2026-11-26T00:01:58-05:00,contenedor,raiz-andina-carga-mysql-1,16.28,454.6MiB / 7.463GiB
+2026-11-26T00:02:03-05:00,equipo,laptop,16.1,10.93GiB de 15.40GiB
+2026-11-26T00:02:03-05:00,locust,local-15836,0.0,5MiB
+2026-11-26T00:02:03-05:00,locust,local-27072,5.9,62MiB
+2026-11-26T00:02:03-05:00,contenedor,raiz-andina-carga-backend-1,89.63,150.5MiB / 7.463GiB
+2026-11-26T00:02:03-05:00,contenedor,raiz-andina-carga-worker-1,0.06,28.35MiB / 7.463GiB
+2026-11-26T00:02:03-05:00,contenedor,raiz-andina-carga-redis-1,1.21,8.426MiB / 7.463GiB
+2026-11-26T00:02:03-05:00,contenedor,raiz-andina-carga-mysql-1,11.59,455.2MiB / 7.463GiB
+2026-11-26T00:02:08-05:00,equipo,laptop,11.6,10.91GiB de 15.40GiB
+2026-11-26T00:02:08-05:00,locust,local-15836,0.0,5MiB
+2026-11-26T00:02:08-05:00,locust,local-27072,6.9,62MiB
+2026-11-26T00:02:08-05:00,contenedor,raiz-andina-carga-backend-1,12.59,149.9MiB / 7.463GiB
+2026-11-26T00:02:08-05:00,contenedor,raiz-andina-carga-worker-1,0.07,28.35MiB / 7.463GiB
+2026-11-26T00:02:08-05:00,contenedor,raiz-andina-carga-redis-1,0.83,8.461MiB / 7.463GiB
+2026-11-26T00:02:08-05:00,contenedor,raiz-andina-carga-mysql-1,3.49,455.3MiB / 7.463GiB
+2026-11-26T00:02:13-05:00,equipo,laptop,9.7,10.92GiB de 15.40GiB
+2026-11-26T00:02:13-05:00,locust,local-15836,0.0,5MiB
+2026-11-26T00:02:13-05:00,locust,local-27072,7.8,62MiB
+2026-11-26T00:02:13-05:00,contenedor,raiz-andina-carga-backend-1,12.68,150.7MiB / 7.463GiB
+2026-11-26T00:02:13-05:00,contenedor,raiz-andina-carga-worker-1,0.06,28.35MiB / 7.463GiB
+2026-11-26T00:02:13-05:00,contenedor,raiz-andina-carga-redis-1,0.80,8.32MiB / 7.463GiB
+2026-11-26T00:02:13-05:00,contenedor,raiz-andina-carga-mysql-1,2.97,455.5MiB / 7.463GiB
+2026-11-26T00:02:18-05:00,equipo,laptop,6.9,10.92GiB de 15.40GiB
+2026-11-26T00:02:18-05:00,locust,local-15836,0.0,5MiB
+2026-11-26T00:02:18-05:00,locust,local-27072,5.0,62MiB
+2026-11-26T00:02:18-05:00,contenedor,raiz-andina-carga-backend-1,14.34,150.5MiB / 7.463GiB
+2026-11-26T00:02:18-05:00,contenedor,raiz-andina-carga-worker-1,0.08,28.35MiB / 7.463GiB
+2026-11-26T00:02:18-05:00,contenedor,raiz-andina-carga-redis-1,1.01,8.445MiB / 7.463GiB
+2026-11-26T00:02:18-05:00,contenedor,raiz-andina-carga-mysql-1,2.35,454.4MiB / 7.463GiB
+2026-11-26T00:02:23-05:00,equipo,laptop,9.4,10.92GiB de 15.40GiB
+2026-11-26T00:02:23-05:00,locust,local-15836,0.0,5MiB
+2026-11-26T00:02:23-05:00,locust,local-27072,8.1,62MiB
+2026-11-26T00:02:23-05:00,contenedor,raiz-andina-carga-backend-1,15.24,150.5MiB / 7.463GiB
+2026-11-26T00:02:23-05:00,contenedor,raiz-andina-carga-worker-1,0.07,28.35MiB / 7.463GiB
+2026-11-26T00:02:23-05:00,contenedor,raiz-andina-carga-redis-1,1.00,8.57MiB / 7.463GiB
+2026-11-26T00:02:23-05:00,contenedor,raiz-andina-carga-mysql-1,2.31,454.4MiB / 7.463GiB
+2026-11-26T00:02:28-05:00,equipo,laptop,8.8,10.92GiB de 15.40GiB
+2026-11-26T00:02:28-05:00,locust,local-15836,0.0,5MiB
+2026-11-26T00:02:28-05:00,locust,local-27072,4.4,62MiB
+2026-11-26T00:02:28-05:00,contenedor,raiz-andina-carga-backend-1,7.79,150.3MiB / 7.463GiB
+2026-11-26T00:02:28-05:00,contenedor,raiz-andina-carga-worker-1,0.05,28.35MiB / 7.463GiB
+2026-11-26T00:02:28-05:00,contenedor,raiz-andina-carga-redis-1,0.62,8.438MiB / 7.463GiB
+2026-11-26T00:02:28-05:00,contenedor,raiz-andina-carga-mysql-1,1.39,454.6MiB / 7.463GiB
+2026-11-26T00:02:33-05:00,equipo,laptop,13.9,10.59GiB de 15.40GiB
+2026-11-26T00:02:33-05:00,locust,local-15836,0.0,4MiB
+2026-11-26T00:02:33-05:00,locust,local-27072,7.5,37MiB
+2026-11-26T00:02:33-05:00,contenedor,raiz-andina-carga-backend-1,15.01,150.2MiB / 7.463GiB
+2026-11-26T00:02:33-05:00,contenedor,raiz-andina-carga-worker-1,0.05,28.35MiB / 7.463GiB
+2026-11-26T00:02:33-05:00,contenedor,raiz-andina-carga-redis-1,0.87,8.539MiB / 7.463GiB
+2026-11-26T00:02:33-05:00,contenedor,raiz-andina-carga-mysql-1,2.13,454.5MiB / 7.463GiB
+2026-11-26T00:02:38-05:00,equipo,laptop,12.1,10.31GiB de 15.40GiB
+2026-11-26T00:02:38-05:00,locust,local-15836,0.0,4MiB
+2026-11-26T00:02:38-05:00,locust,local-27072,5.6,37MiB
+2026-11-26T00:02:38-05:00,contenedor,raiz-andina-carga-backend-1,21.24,149.9MiB / 7.463GiB
+2026-11-26T00:02:38-05:00,contenedor,raiz-andina-carga-worker-1,0.06,28.35MiB / 7.463GiB
+2026-11-26T00:02:38-05:00,contenedor,raiz-andina-carga-redis-1,0.86,8.449MiB / 7.463GiB
+2026-11-26T00:02:38-05:00,contenedor,raiz-andina-carga-mysql-1,4.67,454.5MiB / 7.463GiB
+2026-11-26T00:02:43-05:00,equipo,laptop,9.0,10.34GiB de 15.40GiB
+2026-11-26T00:02:43-05:00,locust,local-15836,0.0,4MiB
+2026-11-26T00:02:43-05:00,locust,local-27072,9.4,37MiB
+2026-11-26T00:02:43-05:00,contenedor,raiz-andina-carga-backend-1,13.86,150.2MiB / 7.463GiB
+2026-11-26T00:02:43-05:00,contenedor,raiz-andina-carga-worker-1,0.06,28.35MiB / 7.463GiB
+2026-11-26T00:02:43-05:00,contenedor,raiz-andina-carga-redis-1,0.99,8.59MiB / 7.463GiB
+2026-11-26T00:02:43-05:00,contenedor,raiz-andina-carga-mysql-1,1.99,454.4MiB / 7.463GiB
+2026-11-26T00:02:48-05:00,equipo,laptop,10.1,10.33GiB de 15.40GiB
+2026-11-26T00:02:48-05:00,locust,local-15836,0.0,4MiB
+2026-11-26T00:02:48-05:00,locust,local-27072,9.1,37MiB
+2026-11-26T00:02:48-05:00,contenedor,raiz-andina-carga-backend-1,13.09,150.2MiB / 7.463GiB
+2026-11-26T00:02:48-05:00,contenedor,raiz-andina-carga-worker-1,0.05,28.35MiB / 7.463GiB
+2026-11-26T00:02:48-05:00,contenedor,raiz-andina-carga-redis-1,1.02,8.602MiB / 7.463GiB
+2026-11-26T00:02:48-05:00,contenedor,raiz-andina-carga-mysql-1,2.30,454.4MiB / 7.463GiB
+2026-11-26T00:02:53-05:00,equipo,laptop,12.2,10.32GiB de 15.40GiB
+2026-11-26T00:02:53-05:00,locust,local-15836,0.0,4MiB
+2026-11-26T00:02:53-05:00,locust,local-27072,13.4,37MiB
+2026-11-26T00:02:53-05:00,contenedor,raiz-andina-carga-backend-1,11.73,150MiB / 7.463GiB
+2026-11-26T00:02:53-05:00,contenedor,raiz-andina-carga-worker-1,0.11,28.35MiB / 7.463GiB
+2026-11-26T00:02:53-05:00,contenedor,raiz-andina-carga-redis-1,0.96,8.461MiB / 7.463GiB
+2026-11-26T00:02:53-05:00,contenedor,raiz-andina-carga-mysql-1,1.99,454.5MiB / 7.463GiB
+2026-11-26T00:02:58-05:00,equipo,laptop,8.7,10.35GiB de 15.40GiB
+2026-11-26T00:02:58-05:00,locust,local-15836,0.0,4MiB
+2026-11-26T00:02:58-05:00,locust,local-27072,9.4,37MiB
+2026-11-26T00:02:58-05:00,contenedor,raiz-andina-carga-backend-1,14.29,150.1MiB / 7.463GiB
+2026-11-26T00:02:58-05:00,contenedor,raiz-andina-carga-worker-1,0.06,28.35MiB / 7.463GiB
+2026-11-26T00:02:58-05:00,contenedor,raiz-andina-carga-redis-1,1.07,8.559MiB / 7.463GiB
+2026-11-26T00:02:58-05:00,contenedor,raiz-andina-carga-mysql-1,2.15,454.6MiB / 7.463GiB
+2026-11-26T00:03:03-05:00,equipo,laptop,12.3,10.33GiB de 15.40GiB
+2026-11-26T00:03:03-05:00,locust,local-15836,0.0,4MiB
+2026-11-26T00:03:03-05:00,locust,local-27072,7.5,37MiB
+2026-11-26T00:03:03-05:00,contenedor,raiz-andina-carga-backend-1,21.93,150.4MiB / 7.463GiB
+2026-11-26T00:03:03-05:00,contenedor,raiz-andina-carga-worker-1,0.07,28.35MiB / 7.463GiB
+2026-11-26T00:03:03-05:00,contenedor,raiz-andina-carga-redis-1,0.85,8.59MiB / 7.463GiB
+2026-11-26T00:03:03-05:00,contenedor,raiz-andina-carga-mysql-1,3.74,454.7MiB / 7.463GiB
+2026-11-26T00:03:08-05:00,equipo,laptop,7.7,10.35GiB de 15.40GiB
+2026-11-26T00:03:08-05:00,locust,local-15836,0.0,4MiB
+2026-11-26T00:03:08-05:00,locust,local-27072,8.7,37MiB
+2026-11-26T00:03:08-05:00,contenedor,raiz-andina-carga-backend-1,15.16,149.9MiB / 7.463GiB
+2026-11-26T00:03:08-05:00,contenedor,raiz-andina-carga-worker-1,0.08,28.35MiB / 7.463GiB
+2026-11-26T00:03:08-05:00,contenedor,raiz-andina-carga-redis-1,1.04,8.461MiB / 7.463GiB
+2026-11-26T00:03:08-05:00,contenedor,raiz-andina-carga-mysql-1,2.10,454.6MiB / 7.463GiB
+2026-11-26T00:03:13-05:00,equipo,laptop,13.1,10.35GiB de 15.40GiB
+2026-11-26T00:03:13-05:00,locust,local-15836,0.0,4MiB
+2026-11-26T00:03:13-05:00,locust,local-27072,8.4,37MiB
+2026-11-26T00:03:13-05:00,contenedor,raiz-andina-carga-backend-1,16.12,150.4MiB / 7.463GiB
+2026-11-26T00:03:13-05:00,contenedor,raiz-andina-carga-worker-1,0.07,28.35MiB / 7.463GiB
+2026-11-26T00:03:13-05:00,contenedor,raiz-andina-carga-redis-1,1.03,8.504MiB / 7.463GiB
+2026-11-26T00:03:13-05:00,contenedor,raiz-andina-carga-mysql-1,2.14,454.7MiB / 7.463GiB
+2026-11-26T00:03:18-05:00,equipo,laptop,8.0,10.36GiB de 15.40GiB
+2026-11-26T00:03:18-05:00,locust,local-15836,0.0,4MiB
+2026-11-26T00:03:18-05:00,locust,local-27072,5.9,37MiB
+2026-11-26T00:03:18-05:00,contenedor,raiz-andina-carga-backend-1,14.67,150.3MiB / 7.463GiB
+2026-11-26T00:03:18-05:00,contenedor,raiz-andina-carga-worker-1,0.06,28.35MiB / 7.463GiB
+2026-11-26T00:03:18-05:00,contenedor,raiz-andina-carga-redis-1,0.94,8.582MiB / 7.463GiB
+2026-11-26T00:03:18-05:00,contenedor,raiz-andina-carga-mysql-1,2.28,454.5MiB / 7.463GiB
+2026-11-26T00:03:23-05:00,equipo,laptop,13.9,10.46GiB de 15.40GiB
+2026-11-26T00:03:23-05:00,locust,local-15836,0.0,4MiB
+2026-11-26T00:03:23-05:00,locust,local-27072,6.9,37MiB
+2026-11-26T00:03:23-05:00,contenedor,raiz-andina-carga-backend-1,11.84,150.1MiB / 7.463GiB
+2026-11-26T00:03:23-05:00,contenedor,raiz-andina-carga-worker-1,0.06,28.35MiB / 7.463GiB
+2026-11-26T00:03:23-05:00,contenedor,raiz-andina-carga-redis-1,0.90,8.523MiB / 7.463GiB
+2026-11-26T00:03:23-05:00,contenedor,raiz-andina-carga-mysql-1,2.20,454.5MiB / 7.463GiB
+2026-11-26T00:03:28-05:00,equipo,laptop,13.5,10.45GiB de 15.40GiB
+2026-11-26T00:03:28-05:00,locust,local-15836,0.0,4MiB
+2026-11-26T00:03:28-05:00,locust,local-27072,5.0,37MiB
+2026-11-26T00:03:28-05:00,contenedor,raiz-andina-carga-backend-1,30.05,150MiB / 7.463GiB
+2026-11-26T00:03:28-05:00,contenedor,raiz-andina-carga-worker-1,0.05,28.35MiB / 7.463GiB
+2026-11-26T00:03:28-05:00,contenedor,raiz-andina-carga-redis-1,0.89,8.48MiB / 7.463GiB
+2026-11-26T00:03:28-05:00,contenedor,raiz-andina-carga-mysql-1,2.33,454.7MiB / 7.463GiB
+2026-11-26T00:03:33-05:00,equipo,laptop,18.1,10.49GiB de 15.40GiB
+2026-11-26T00:03:33-05:00,locust,local-15836,0.0,4MiB
+2026-11-26T00:03:33-05:00,locust,local-27072,10.6,37MiB
+2026-11-26T00:03:33-05:00,contenedor,raiz-andina-carga-backend-1,12.44,150.4MiB / 7.463GiB
+2026-11-26T00:03:33-05:00,contenedor,raiz-andina-carga-worker-1,0.06,28.35MiB / 7.463GiB
+2026-11-26T00:03:33-05:00,contenedor,raiz-andina-carga-redis-1,0.79,8.785MiB / 7.463GiB
+2026-11-26T00:03:33-05:00,contenedor,raiz-andina-carga-mysql-1,2.12,454.7MiB / 7.463GiB
+2026-11-26T00:03:38-05:00,equipo,laptop,11.0,10.54GiB de 15.40GiB
+2026-11-26T00:03:38-05:00,locust,local-15836,0.0,4MiB
+2026-11-26T00:03:38-05:00,locust,local-27072,10.3,37MiB
+2026-11-26T00:03:38-05:00,contenedor,raiz-andina-carga-backend-1,26.82,150.4MiB / 7.463GiB
+2026-11-26T00:03:38-05:00,contenedor,raiz-andina-carga-worker-1,0.06,28.35MiB / 7.463GiB
+2026-11-26T00:03:38-05:00,contenedor,raiz-andina-carga-redis-1,0.75,8.5MiB / 7.463GiB
+2026-11-26T00:03:38-05:00,contenedor,raiz-andina-carga-mysql-1,4.02,454.7MiB / 7.463GiB
+2026-11-26T00:03:43-05:00,equipo,laptop,12.6,10.54GiB de 15.40GiB
+2026-11-26T00:03:43-05:00,locust,local-15836,0.0,4MiB
+2026-11-26T00:03:43-05:00,locust,local-27072,9.7,37MiB
+2026-11-26T00:03:43-05:00,contenedor,raiz-andina-carga-backend-1,11.84,150.1MiB / 7.463GiB
+2026-11-26T00:03:43-05:00,contenedor,raiz-andina-carga-worker-1,0.07,28.35MiB / 7.463GiB
+2026-11-26T00:03:43-05:00,contenedor,raiz-andina-carga-redis-1,1.10,8.75MiB / 7.463GiB
+2026-11-26T00:03:43-05:00,contenedor,raiz-andina-carga-mysql-1,2.16,454.6MiB / 7.463GiB
+2026-11-26T00:03:48-05:00,equipo,laptop,6.6,10.53GiB de 15.40GiB
+2026-11-26T00:03:48-05:00,locust,local-15836,0.0,4MiB
+2026-11-26T00:03:48-05:00,locust,local-27072,8.1,37MiB
+2026-11-26T00:03:48-05:00,contenedor,raiz-andina-carga-backend-1,39.78,150.6MiB / 7.463GiB
+2026-11-26T00:03:48-05:00,contenedor,raiz-andina-carga-worker-1,0.06,28.35MiB / 7.463GiB
+2026-11-26T00:03:48-05:00,contenedor,raiz-andina-carga-redis-1,0.91,8.496MiB / 7.463GiB
+2026-11-26T00:03:48-05:00,contenedor,raiz-andina-carga-mysql-1,2.15,454.6MiB / 7.463GiB
+2026-11-26T00:03:53-05:00,equipo,laptop,10.8,10.52GiB de 15.40GiB
+2026-11-26T00:03:53-05:00,locust,local-15836,0.0,4MiB
+2026-11-26T00:03:53-05:00,locust,local-27072,7.5,38MiB
+2026-11-26T00:03:53-05:00,contenedor,raiz-andina-carga-backend-1,14.49,150.4MiB / 7.463GiB
+2026-11-26T00:03:53-05:00,contenedor,raiz-andina-carga-worker-1,0.07,28.35MiB / 7.463GiB
+2026-11-26T00:03:53-05:00,contenedor,raiz-andina-carga-redis-1,1.09,8.852MiB / 7.463GiB
+2026-11-26T00:03:53-05:00,contenedor,raiz-andina-carga-mysql-1,2.14,454.8MiB / 7.463GiB
+2026-11-26T00:03:58-05:00,equipo,laptop,9.4,10.65GiB de 15.40GiB
+2026-11-26T00:03:58-05:00,locust,local-15836,0.0,4MiB
+2026-11-26T00:03:58-05:00,locust,local-27072,5.9,38MiB
+2026-11-26T00:03:58-05:00,contenedor,raiz-andina-carga-backend-1,35.27,150.2MiB / 7.463GiB
+2026-11-26T00:03:58-05:00,contenedor,raiz-andina-carga-worker-1,0.06,28.35MiB / 7.463GiB
+2026-11-26T00:03:58-05:00,contenedor,raiz-andina-carga-redis-1,1.03,8.633MiB / 7.463GiB
+2026-11-26T00:03:58-05:00,contenedor,raiz-andina-carga-mysql-1,2.60,454.8MiB / 7.463GiB
+2026-11-26T00:04:03-05:00,equipo,laptop,9.3,10.60GiB de 15.40GiB
+2026-11-26T00:04:03-05:00,locust,local-15836,0.0,4MiB
+2026-11-26T00:04:03-05:00,locust,local-27072,5.6,38MiB
+2026-11-26T00:04:03-05:00,contenedor,raiz-andina-carga-backend-1,23.80,150.1MiB / 7.463GiB
+2026-11-26T00:04:03-05:00,contenedor,raiz-andina-carga-worker-1,0.05,28.35MiB / 7.463GiB
+2026-11-26T00:04:03-05:00,contenedor,raiz-andina-carga-redis-1,0.94,8.609MiB / 7.463GiB
+2026-11-26T00:04:03-05:00,contenedor,raiz-andina-carga-mysql-1,4.01,454.8MiB / 7.463GiB
+2026-11-26T00:04:08-05:00,equipo,laptop,7.0,10.58GiB de 15.40GiB
+2026-11-26T00:04:08-05:00,locust,local-15836,0.0,4MiB
+2026-11-26T00:04:08-05:00,locust,local-27072,10.3,37MiB
+2026-11-26T00:04:08-05:00,contenedor,raiz-andina-carga-backend-1,18.87,159.9MiB / 7.463GiB
+2026-11-26T00:04:08-05:00,contenedor,raiz-andina-carga-worker-1,0.05,28.35MiB / 7.463GiB
+2026-11-26T00:04:08-05:00,contenedor,raiz-andina-carga-redis-1,1.09,8.703MiB / 7.463GiB
+2026-11-26T00:04:08-05:00,contenedor,raiz-andina-carga-mysql-1,2.45,454.7MiB / 7.463GiB
+2026-11-26T00:04:13-05:00,equipo,laptop,12.7,10.60GiB de 15.40GiB
+2026-11-26T00:04:13-05:00,locust,local-15836,0.0,4MiB
+2026-11-26T00:04:13-05:00,locust,local-27072,9.4,38MiB
+2026-11-26T00:04:13-05:00,contenedor,raiz-andina-carga-backend-1,18.61,150.6MiB / 7.463GiB
+2026-11-26T00:04:13-05:00,contenedor,raiz-andina-carga-worker-1,0.05,28.35MiB / 7.463GiB
+2026-11-26T00:04:13-05:00,contenedor,raiz-andina-carga-redis-1,1.13,8.574MiB / 7.463GiB
+2026-11-26T00:04:13-05:00,contenedor,raiz-andina-carga-mysql-1,2.64,454.7MiB / 7.463GiB
+2026-11-26T00:04:18-05:00,equipo,laptop,7.6,10.54GiB de 15.40GiB
+2026-11-26T00:04:18-05:00,locust,local-15836,0.0,4MiB
+2026-11-26T00:04:18-05:00,locust,local-27072,5.3,37MiB
+2026-11-26T00:04:18-05:00,contenedor,raiz-andina-carga-backend-1,40.48,150.5MiB / 7.463GiB
+2026-11-26T00:04:18-05:00,contenedor,raiz-andina-carga-worker-1,0.04,28.35MiB / 7.463GiB
+2026-11-26T00:04:18-05:00,contenedor,raiz-andina-carga-redis-1,1.00,8.457MiB / 7.463GiB
+2026-11-26T00:04:18-05:00,contenedor,raiz-andina-carga-mysql-1,2.33,454.7MiB / 7.463GiB
+2026-11-26T00:04:23-05:00,equipo,laptop,10.7,10.57GiB de 15.40GiB
+2026-11-26T00:04:23-05:00,locust,local-15836,0.0,4MiB
+2026-11-26T00:04:23-05:00,locust,local-27072,7.8,37MiB
+2026-11-26T00:04:23-05:00,contenedor,raiz-andina-carga-backend-1,16.10,150.6MiB / 7.463GiB
+2026-11-26T00:04:23-05:00,contenedor,raiz-andina-carga-worker-1,0.09,28.35MiB / 7.463GiB
+2026-11-26T00:04:23-05:00,contenedor,raiz-andina-carga-redis-1,1.04,8.41MiB / 7.463GiB
+2026-11-26T00:04:23-05:00,contenedor,raiz-andina-carga-mysql-1,2.20,454.7MiB / 7.463GiB
+2026-11-26T00:04:28-05:00,equipo,laptop,8.6,10.57GiB de 15.40GiB
+2026-11-26T00:04:28-05:00,locust,local-15836,0.0,4MiB
+2026-11-26T00:04:28-05:00,locust,local-27072,5.9,38MiB
+2026-11-26T00:04:28-05:00,contenedor,raiz-andina-carga-backend-1,25.47,151MiB / 7.463GiB
+2026-11-26T00:04:28-05:00,contenedor,raiz-andina-carga-worker-1,0.09,28.35MiB / 7.463GiB
+2026-11-26T00:04:28-05:00,contenedor,raiz-andina-carga-redis-1,0.85,8.48MiB / 7.463GiB
+2026-11-26T00:04:28-05:00,contenedor,raiz-andina-carga-mysql-1,1.54,454.7MiB / 7.463GiB
+2026-11-26T00:04:33-05:00,equipo,laptop,10.8,10.59GiB de 15.40GiB
+2026-11-26T00:04:33-05:00,locust,local-15836,0.0,4MiB
+2026-11-26T00:04:33-05:00,locust,local-27072,7.2,37MiB
+2026-11-26T00:04:33-05:00,contenedor,raiz-andina-carga-backend-1,11.72,150.3MiB / 7.463GiB
+2026-11-26T00:04:33-05:00,contenedor,raiz-andina-carga-worker-1,0.05,28.35MiB / 7.463GiB
+2026-11-26T00:04:33-05:00,contenedor,raiz-andina-carga-redis-1,0.78,8.48MiB / 7.463GiB
+2026-11-26T00:04:33-05:00,contenedor,raiz-andina-carga-mysql-1,2.04,454.7MiB / 7.463GiB
+2026-11-26T00:04:38-05:00,equipo,laptop,9.9,10.61GiB de 15.40GiB
+2026-11-26T00:04:38-05:00,locust,local-15836,0.0,4MiB
+2026-11-26T00:04:38-05:00,locust,local-27072,6.2,37MiB
+2026-11-26T00:04:38-05:00,contenedor,raiz-andina-carga-backend-1,43.90,150.3MiB / 7.463GiB
+2026-11-26T00:04:38-05:00,contenedor,raiz-andina-carga-worker-1,0.06,28.35MiB / 7.463GiB
+2026-11-26T00:04:38-05:00,contenedor,raiz-andina-carga-redis-1,0.79,8.602MiB / 7.463GiB
+2026-11-26T00:04:38-05:00,contenedor,raiz-andina-carga-mysql-1,3.62,454.7MiB / 7.463GiB
+2026-11-26T00:04:43-05:00,equipo,laptop,12.5,10.60GiB de 15.40GiB
+2026-11-26T00:04:43-05:00,locust,local-15836,0.0,4MiB
+2026-11-26T00:04:43-05:00,locust,local-27072,9.7,38MiB
+2026-11-26T00:04:43-05:00,contenedor,raiz-andina-carga-backend-1,12.84,150.2MiB / 7.463GiB
+2026-11-26T00:04:43-05:00,contenedor,raiz-andina-carga-worker-1,0.08,28.35MiB / 7.463GiB
+2026-11-26T00:04:43-05:00,contenedor,raiz-andina-carga-redis-1,0.93,8.395MiB / 7.463GiB
+2026-11-26T00:04:43-05:00,contenedor,raiz-andina-carga-mysql-1,1.85,454.9MiB / 7.463GiB
+2026-11-26T00:04:48-05:00,equipo,laptop,7.8,10.61GiB de 15.40GiB
+2026-11-26T00:04:48-05:00,locust,local-15836,0.0,4MiB
+2026-11-26T00:04:48-05:00,locust,local-27072,11.6,37MiB
+2026-11-26T00:04:48-05:00,contenedor,raiz-andina-carga-backend-1,11.26,150.6MiB / 7.463GiB
+2026-11-26T00:04:48-05:00,contenedor,raiz-andina-carga-worker-1,0.06,28.35MiB / 7.463GiB
+2026-11-26T00:04:48-05:00,contenedor,raiz-andina-carga-redis-1,0.96,8.375MiB / 7.463GiB
+2026-11-26T00:04:48-05:00,contenedor,raiz-andina-carga-mysql-1,1.69,454.9MiB / 7.463GiB
+2026-11-26T00:04:53-05:00,equipo,laptop,11.7,10.62GiB de 15.40GiB
+2026-11-26T00:04:53-05:00,locust,local-15836,0.0,4MiB
+2026-11-26T00:04:53-05:00,locust,local-27072,9.1,38MiB
+2026-11-26T00:04:53-05:00,contenedor,raiz-andina-carga-backend-1,14.07,150.5MiB / 7.463GiB
+2026-11-26T00:04:53-05:00,contenedor,raiz-andina-carga-worker-1,0.08,28.35MiB / 7.463GiB
+2026-11-26T00:04:53-05:00,contenedor,raiz-andina-carga-redis-1,1.09,8.371MiB / 7.463GiB
+2026-11-26T00:04:53-05:00,contenedor,raiz-andina-carga-mysql-1,2.07,454.9MiB / 7.463GiB
+2026-11-26T00:04:58-05:00,equipo,laptop,7.7,10.62GiB de 15.40GiB
+2026-11-26T00:04:58-05:00,locust,local-15836,0.0,4MiB
+2026-11-26T00:04:58-05:00,locust,local-27072,10.9,38MiB
+2026-11-26T00:04:58-05:00,contenedor,raiz-andina-carga-backend-1,9.72,150.4MiB / 7.463GiB
+2026-11-26T00:04:58-05:00,contenedor,raiz-andina-carga-worker-1,0.07,28.35MiB / 7.463GiB
+2026-11-26T00:04:58-05:00,contenedor,raiz-andina-carga-redis-1,0.53,8.609MiB / 7.463GiB
+2026-11-26T00:04:58-05:00,contenedor,raiz-andina-carga-mysql-1,0.70,454.8MiB / 7.463GiB
+2026-11-26T00:05:03-05:00,equipo,laptop,12.2,10.63GiB de 15.40GiB
+2026-11-26T00:05:03-05:00,contenedor,raiz-andina-carga-backend-1,0.03,149.6MiB / 7.463GiB
+2026-11-26T00:05:03-05:00,contenedor,raiz-andina-carga-worker-1,0.09,28.35MiB / 7.463GiB
+2026-11-26T00:05:03-05:00,contenedor,raiz-andina-carga-redis-1,0.64,8.727MiB / 7.463GiB
+2026-11-26T00:05:03-05:00,contenedor,raiz-andina-carga-mysql-1,0.89,454.8MiB / 7.463GiB

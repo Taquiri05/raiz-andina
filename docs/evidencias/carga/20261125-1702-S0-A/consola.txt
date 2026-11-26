@@ -1,0 +1,7 @@
+[2026-11-25 17:02:09,021] <equipo>/INFO/locust.main: Starting Locust 2.44.4
+[2026-11-25 17:02:09,026] <equipo>/INFO/locust.main: Run time limit set to 120 seconds
+[2026-11-25 17:02:09,058] <equipo>/INFO/locust.runners: Ramping to 20 users at a rate of 5.00 per second
+[2026-11-25 17:02:12,081] <equipo>/INFO/locust.runners: All users spawned: {"ClientePedido": 10, "Visitante": 10} (20 total users)
+[2026-11-25 17:03:36,388] <equipo>/WARNING/root: Exception in keyboard input poller: cannot access free variable 'url' where it is not associated with a value in enclosing scope
+[2026-11-25 17:04:08,372] <equipo>/INFO/locust.main: --run-time limit reached, shutting down
+[2026-11-25 17:04:08,771] <equipo>/INFO/locust.main: Shutting down (exit code 0)

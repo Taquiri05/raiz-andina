@@ -5,7 +5,7 @@
 - Proyecto académico UNSCH: sistema multisede de pedidos y reservas de restaurante.
 - Stack: Flask, SQLAlchemy, Alembic, Flask-SocketIO y RQ; MySQL 8 en desarrollo; React, Vite y Tailwind 3; pytest y Playwright.
 - Antes de ejecutar comandos de proyecto, consultar los comandos reales en `package.json`, `README.md` y `backend/scripts/README.md`.
-- Línea base declarada: 1857 pruebas `pytest`, 13 pruebas de arquitectura (`backend/tests/architecture`), `npm run build` correcto y 172 Playwright sin `@mp` en local contra `raiz_andina_e2e` y, en CI, 171 y 1 omitida (sin credenciales de Cloudinary).
+- Línea base declarada: 1885 pruebas `pytest`, 13 pruebas de arquitectura (`backend/tests/architecture`), `npm run build` correcto y 172 Playwright sin `@mp` en local contra `raiz_andina_e2e` y, en CI, 171 y 1 omitida (sin credenciales de Cloudinary).
 
 ## Metodología y control
 
