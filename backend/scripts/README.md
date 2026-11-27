@@ -2,19 +2,21 @@
 
 ## ESC-14: reservas simultáneas
 
-SQLite ignora `SELECT ... FOR UPDATE`, por lo que la comprobación de concurrencia
-real se ejecuta contra MySQL 8. Cree una base aislada cuyo nombre termine en
-`_test`; el script la recrea deliberadamente para que haya una única mesa.
+SQLite ignora `SELECT ... FOR UPDATE`. El script se ejecuta dentro del backend
+del proyecto Docker `raiz-andina-carga` y exige MySQL 8 con `raiz_andina_e2e`
+en `GET /api/health` y `SELECT DATABASE()`. Crea una sede temporal con una
+única mesa y elimina solo sus propias filas al finalizar.
 
-En PowerShell, desde `backend/`:
+En PowerShell, desde la raíz del repositorio.
 
 ```powershell
-$env:DATABASE_URL_CONCURRENCIA = "mysql+pymysql://<USUARIO>:<CONTRASEÑA>@localhost:3306/raiz_andina_concurrencia_test"
-.\venv\Scripts\python.exe scripts\verificar_reservas_concurrentes.py
+$OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+Get-Content -Raw -Encoding UTF8 backend/scripts/verificar_reservas_concurrentes.py |
+    docker exec -i -w /app raiz-andina-carga-backend-1 python -B -u -
 ```
 
-El resultado esperado de los 10 intentos concurrentes es exactamente una
-`confirmada`, nueve `sin_disponibilidad` y una sola fila en `reserva`.
+El resultado esperado de los diez intentos concurrentes es una reserva creada
+en la franja solicitada y nueve conflictos `409` por falta de disponibilidad.
 
 MySQL 8 no ofrece una restricción declarativa de exclusión de intervalos. Un
 índice único por `(mesa_id, fecha, hora)` solo bloquearía horas idénticas y no
@@ -142,7 +144,7 @@ Tres bases locales (`raiz_andina_dev`, `raiz_andina_e2e`, `raiz_andina_verif`); 
   comprueba `SELECT DATABASE()` antes de cada `DROP TABLE` y nunca ejecuta `DROP DATABASE`. Lo lanza Playwright
   (encadenado antes del backend); a mano: `.\venv\Scripts\python.exe scripts\reiniciar_base_e2e.py`. La base se crea
   una vez con una cuenta administradora (`CREATE DATABASE ... utf8mb4 / utf8mb4_0900_ai_ci` y `GRANT` a la cuenta de la app).
-* Los scripts de concurrencia siguen contra `raiz_andina_dev` (crean y limpian sus propias filas; ver más arriba).
+* ESC-14 usa `raiz_andina_e2e` dentro del backend Docker de carga. Para los otros scripts de concurrencia, consulte el entorno especificado en cada sección.
 * La base de desarrollo se recrea a mano: `docs/recrear-base-desarrollo.md`.
 
 

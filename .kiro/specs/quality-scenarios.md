@@ -75,9 +75,10 @@ La [línea base vigente](../../AGENTS.md) y sus informes fechados se detallan en
 | **CUMPLE con pruebas** | ESC-08, ESC-09, ESC-10 (integración; **PARCIAL** en carga local), ESC-11, ESC-12, ESC-16, ESC-17 |
 | **CUMPLE, validado en MySQL de desarrollo con filas propias; falta repetir en una base aislada** | ESC-13, ESC-22 |
 | **CUMPLE en carga local** | ESC-07 |
+| **CUMPLE en entorno local, en la medida indicada** | ESC-03 (latencia Socket.IO), ESC-14 (reservas simultáneas), ESC-15 (stock) |
 | **NO CUMPLE en carga local con la configuración desplegada (A)**; con B (4 workers) ESC-01 y ESC-02 cumplen y ESC-04 queda parcial | ESC-01, ESC-02, ESC-04 |
-| **PARCIAL** | ESC-03, ESC-05, ESC-06, ESC-18, ESC-19 |
-| **PENDIENTE** | ESC-14, ESC-15, ESC-20, ESC-21 |
+| **PARCIAL** | ESC-05, ESC-06, ESC-18, ESC-19 |
+| **PENDIENTE** | ESC-20, ESC-21 |
 
 **Actualización del 26/11/2026 (solo ESC-01, 02, 04, 07 y 10):** corridas de carga en entorno local (una laptop, `development`, configuración A y, solo en E3, también B; una repetición, con cambios sin commit; E3-A corrió con batería). Detalle y evidencia en `docs/evidencias/carga/RESUMEN.md`. No demuestran el comportamiento en producción.
 
@@ -85,9 +86,9 @@ La [línea base vigente](../../AGENTS.md) y sus informes fechados se detallan en
 |-----|--------|----------------|--------------|
 | ESC-01 | En carga local: A no cumple; B cumple | `backend/tests/unit/test_cache_carta.py`; E3 (`docs/evidencias/carga/RESUMEN.md`), 1 000 usuarios, meta p95 ≤ 500 ms: A (1 worker, con batería) p95 1.8 s; B (4 workers, no desplegada) p95 25 ms; acierto de caché 99.94 % y 99.95 % | Decidir la configuración de despliegue; repetir A y B en iguales condiciones (3 corridas) |
 | ESC-02 | En carga local: A no cumple; B cumple (sin pagos) | E3 (`docs/evidencias/carga/RESUMEN.md`), meta p95 ≤ 1.5 s: `pedidos/crear` A 1.9 s, B 180 ms; en ambas 0 pedidos perdidos de 1 290 y 0 % de error | Repetir y medir con pagos |
-| ESC-03 | Parcial | `test_cocina_socketio.py`, `test_pedido_socketio.py`, `test_atencion_mesa_socketio.py`; E2E `paso12-kds-cocina` | Medir ≤ 2 s (p95) con carga |
+| ESC-03 | Cumple en entorno local para la latencia Socket.IO medida | [ESC-03](../../docs/evidencias/escenarios/ESC-03.md), 26/11/2026. 100 conexiones WebSocket simultáneas y diez cambios de Cocina. 1000/1000 eventos, p50 56,32 ms, p95 73,27 ms y p99 76,15 ms | Medir el renderizado en pantalla, el flujo del administrador y la red de producción |
 | ESC-04 | En carga local: A no cumple; B parcial | E3, 200 → 1 000 en 10 min (`docs/evidencias/carga/RESUMEN.md`), 0 % de error en ambas: en A no se mantienen ESC-01 y ESC-02; en B sí | Autoescalado y prueba de pico en un entorno de producción |
-| ESC-05 | Parcial | `backend/tests/unit/test_socketio_config.py` (message queue configurable); `backend/scripts/verificar_socketio_multireplica.py` y perfil `socketio-multireplica` de `docker-compose.yml` (procedimiento en `docs/ci-docker.md`) | **No hay evidencia en el repositorio de que el script se haya ejecutado** (ni su salida `OK`); ejecutarlo con dos réplicas y registrar el resultado |
+| ESC-05 | Parcial en entorno local | [ESC-05](../../docs/evidencias/escenarios/ESC-05.md), 26/11/2026. El perfil `socketio-multireplica` propagó el evento de la réplica 2 a la 1 con Redis compartido. El script salió con código 0 | Medir entregas y p95 entre réplicas bajo carga. El script verifica una cancelación, sin medir una transición de Cocina ni la pantalla |
 | ESC-06 | Parcial | Reconexión y resincronización del cliente (commit `aa701bd`); E2E `recarga-pedido.spec.js` | Prueba real de caída de una réplica con ≥ 2 réplicas; medir reconexión ≤ 10 s |
 | ESC-07 | Cumple en carga local (la medida) | R1 r2 (`docs/evidencias/carga/RESUMEN.md`): 570 de 570 pedidos, 0 errores y p95 móvil de la carta ≤ 0.6 s sin Redis; antes del cortocircuito (R1 r1) no cumplía (`docs/notas-divergencias-specs.md` §36.2); `test_redis_degradado.py`, `test_cortocircuito_redis.py` | Pagos, Socket.IO y límite de login sin Redis bajo carga; repetir. La reconstrucción de la cola no aplica: el KDS lee MySQL (`architecture.md` §8.3) |
 | ESC-08 | Cumple con pruebas | `backend/tests/unit/test_pago_jobs.py` (conciliación periódica idempotente) | — |
@@ -96,8 +97,8 @@ La [línea base vigente](../../AGENTS.md) y sus informes fechados se detallan en
 | ESC-11 | Cumple con pruebas | `backend/tests/unit/test_pago_service.py` (firma y confirmación contra la pasarela), `backend/tests/integration/test_pago_routes.py` | El webhook real de Mercado Pago solo se prueba en los E2E `@mp` opcionales |
 | ESC-12 | Cumple con pruebas | `backend/tests/integration/test_auth_routes.py` (`test_token_revocado_no_sirve_tras_logout`, `test_refresh_con_token_revocado_falla`); `test_autenticacion_application.py`; en modo degradado, `test_redis_degradado.py` (*fail-open*) | — |
 | ESC-13 | Cumple; validado en MySQL de desarrollo con filas propias; falta repetir en base aislada | Pagos: `test_pago_service.py`, `test_pago_jobs.py`; stock: `test_inventario_pagos.py`; puntos: `backend/scripts/verificar_puntos_concurrentes.py` (MySQL de desarrollo, 4 corridas limpias tras corregir un deadlock) | Repetir el script en una base aislada `_test` |
-| ESC-14 | **Pendiente** | Mecanismo implementado (`SELECT … FOR UPDATE` en `reservas`); `backend/scripts/verificar_reservas_concurrentes.py` (10 intentos concurrentes). Las pruebas de Clean 6.75 fijan que la competencia de un invitado y un registrado por la misma mesa no cambia (una reserva, la otra 409), pero SQLite ignora `FOR UPDATE` | Ejecutar el script contra MySQL en una base aislada y registrar el resultado |
-| ESC-15 | **Pendiente** | Mecanismo implementado (descuento atómico, UQ por pedido/insumo); `backend/tests/integration/test_inventario_pagos.py`; `backend/scripts/verificar_inventario_concurrente.py` | Ejecutar con concurrencia real en una base aislada y registrar el resultado |
+| ESC-14 | Cumple en entorno local | [ESC-14](../../docs/evidencias/escenarios/ESC-14.md), 26/11/2026. En MySQL 8.0.46, base Docker `raiz_andina_e2e`, diez intentos sobre la misma mesa y horario produjeron una reserva en la franja y nueve conflictos 409 por falta de disponibilidad | — |
+| ESC-15 | Cumple en entorno local la medida de stock | [ESC-15](../../docs/evidencias/escenarios/ESC-15.md), 26/11/2026. MySQL 8.0.46 descartable. 20 pagos confirmados, 21 movimientos y stock = suma de movimientos = 20,000 | Verificar el marcado de agotado en una corrida que consuma el stock. Esta corrida terminó con stock positivo |
 | ESC-16 | Cumple con pruebas | `backend/tests/unit/test_pasarela_pago.py` (protocolo `PasarelaPago`, selección por `PAGO_GATEWAY_CLASS`) | Ver nota de ubicación abajo |
 | ESC-17 | Cumple con pruebas | `backend/tests/unit/test_domain_events.py` (bus post-commit con aislamiento de errores) | — |
 | ESC-18 | Parcial | E2E móvil 360 px (`calidad-movil.spec.js`) y accesibilidad (`accesibilidad.spec.js`) | Medir ≤ 3 min y ≤ 5 pantallas con usuarios reales |
