@@ -124,12 +124,15 @@ test.describe("Repetir pedido (HU-23)", () => {
 
     await irARepetir(page, pedido);
     await expect(page).toHaveURL(/\/carrito$/);
-    await expect(page.getByText(a.nombre, { exact: true })).toBeVisible();
-    await expect(page.getByText(b.nombre, { exact: true })).toBeVisible();
-    // La cantidad es el contador de la línea del producto (ya no hay un texto «2x nombre»).
-    const lineaA = page.locator("div.min-w-0.flex-1").filter({ has: page.getByText(a.nombre, { exact: true }) });
-    await expect(lineaA.locator("span[aria-live]")).toHaveText("2");
-    await expect(page.getByLabel(`Nota para ${a.nombre}`)).toHaveValue("sin ají");
+    const lineas = page.getByRole("list", { name: "Platillos de tu pedido", exact: true }).getByRole("listitem");
+    const lineaA = lineas.filter({ has: page.getByText(a.nombre, { exact: true }) });
+    const lineaB = lineas.filter({ has: page.getByText(b.nombre, { exact: true }) });
+    await expect(lineas).toHaveCount(2);
+    await expect(lineaA).toBeVisible();
+    await expect(lineaB).toBeVisible();
+    await expect(lineaA.locator('[aria-live="polite"]')).toHaveText("2");
+    await expect(lineaA.getByLabel(`Nota para ${a.nombre}`, { exact: true })).toHaveValue("sin ají");
+    await expect(lineaB.locator('[aria-live="polite"]')).toHaveText("1");
     await expect(page.locator("[data-aviso-repetir]")).toHaveCount(0);
   });
 

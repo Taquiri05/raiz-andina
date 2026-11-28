@@ -43,8 +43,19 @@ test.describe("Accesibilidad básica", () => {
   test("los campos de acceso tienen etiquetas asociadas", async ({ page }) => {
     await page.goto("/login");
 
-    await expect(page.getByLabel("Correo electrónico")).toHaveAttribute("name", "email");
-    await expect(page.getByLabel("Contraseña")).toHaveAttribute("name", "password");
+    await expect(page.getByLabel(/^Correo electrónico(?:\s*\*)?$/)).toHaveAttribute("name", "email");
+    const contrasena = page.getByLabel(/^Contraseña(?:\s*\*)?$/);
+    await expect(contrasena).toHaveAttribute("name", "password");
+    await expect(contrasena).toHaveAttribute("type", "password");
+
+    const id = await contrasena.getAttribute("id");
+    expect(id).toBeTruthy();
+    const mostrar = page.getByRole("button", { name: "Mostrar contraseña", exact: true });
+    await expect(mostrar).toHaveAttribute("aria-controls", id);
+    await mostrar.click();
+    await expect(contrasena).toHaveAttribute("type", "text");
+    await page.getByRole("button", { name: "Ocultar contraseña", exact: true }).click();
+    await expect(contrasena).toHaveAttribute("type", "password");
   });
 
   test("el diálogo se cierra con Escape y devuelve el foco a quien lo abrió", async ({ page }) => {

@@ -98,7 +98,9 @@ test.describe("Carta con efecto visual (HU-17 CA2)", () => {
     page.on("pageerror", (e) => errores.push(e.message));
     try {
       await abrirCartaDeLaSedeDePrueba(page);
-      await expect(page.getByRole("heading", { name: NOMBRE_SEDE })).toBeVisible();
+      const portada = page.getByRole("region", { name: /^Cabecera de la sede/ });
+      await expect(portada.getByRole("heading", { level: 1, name: "Raíz Andina", exact: true })).toBeVisible();
+      await expect(portada.locator("[data-placa-sede]").getByText(NOMBRE_SEDE, { exact: true })).toBeVisible();
       await expect(page.locator("[data-disponible]", { hasText: PRODUCTO_COMPRADO })).toBeVisible();
       await page.mouse.wheel(0, 900);
       await page.waitForTimeout(250);
