@@ -68,6 +68,14 @@ export function recursoLegible(fila) {
   return nombre ? `${tipo}: ${nombre}` : tipo;
 }
 
+export function filtrarEventosPagina(items, consulta) {
+  const texto = normalizarTexto(consulta);
+  if (!texto) return items;
+  return items.filter((fila) => (
+    [fila.usuario?.nombre, fila.usuario?.email, recursoLegible(fila)].some((valor) => normalizarTexto(valor).includes(texto))
+  ));
+}
+
 // ------------------------------------------------------------------ campos y valores
 const CAMPOS_ES = {
   id: "Identificador", nombre: "Nombre", email: "Correo", telefono: "Teléfono", rol: "Rol", sede_id: "Sede", activo: "Activo",

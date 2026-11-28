@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Armchair, Clock, ConciergeBell, Pencil, Plus, Power, Users } from "lucide-react";
-import { useOutletContext } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Armchair, CalendarDays, CheckCircle2, ClipboardList, Clock, ConciergeBell, Grid2X2, List, Map, Pencil, Plus, Power, Search, Users } from "lucide-react";
+import { Link, useOutletContext } from "react-router-dom";
 import { salonService } from "@/services/salonService";
 import { mesaService } from "@/services/mesaService";
 import { getErrorMessage } from "@/services/api";
@@ -15,21 +15,57 @@ import { textoTipoMesa } from "@/utils/resumenReserva";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
+import { Select } from "@/components/ui/Select";
 import { Alert, EmptyState, LoadingPage } from "@/components/ui/Spinner";
-import { PanelTitulo } from "@/components/admin/PanelTitulo";
 import { cn } from "@/lib/utils";
+import "./sede-mesas-alertas.css";
+import "./sede-plano-salon.css";
 
 const VISTAS = [
   { id: "salon", etiqueta: "Salón", icono: Armchair },
   { id: "reservas", etiqueta: "Reservas", icono: ConciergeBell },
 ];
 
-// Punto de color del estado en los contadores; el estado de cada mesa ya va como etiqueta.
-const PUNTO_ESTADO = {
-  LIBRE: "bg-brand-success",
-  RESERVADA: "bg-brand-gold",
-  OCUPADA: "bg-brand-error",
-};
+const ESTADOS_SALON = [
+  { estado: "LIBRE", etiqueta: "Libres", Icono: CheckCircle2 },
+  { estado: "OCUPADA", etiqueta: "Ocupadas", Icono: Users },
+  { estado: "RESERVADA", etiqueta: "Reservadas", Icono: CalendarDays },
+];
+
+function DibujoMesa({ capacidad }) {
+  const rectangular = capacidad > 4;
+  return (
+    <svg className="sede-mesa-dibujo" viewBox="0 0 120 96" aria-hidden="true" focusable="false">
+      <g className="sede-mesa-sillas">
+        {rectangular ? (
+          <>
+            <rect x="30" y="4" width="24" height="19" rx="6" /><rect x="66" y="4" width="24" height="19" rx="6" />
+            <rect x="30" y="73" width="24" height="19" rx="6" /><rect x="66" y="73" width="24" height="19" rx="6" />
+            <rect x="7" y="36" width="19" height="24" rx="6" /><rect x="94" y="36" width="19" height="24" rx="6" />
+          </>
+        ) : (
+          <>
+            <rect x="49" y="4" width="22" height="22" rx="6" /><rect x="49" y="70" width="22" height="22" rx="6" />
+            {capacidad > 2 && <><rect x="15" y="37" width="23" height="22" rx="6" /><rect x="82" y="37" width="23" height="22" rx="6" /></>}
+          </>
+        )}
+      </g>
+      {rectangular
+        ? <rect className="sede-mesa-tablero" x="19" y="18" width="82" height="60" rx="12" />
+        : <circle className="sede-mesa-tablero" cx="60" cy="48" r="31" />}
+    </svg>
+  );
+}
+
+function PlantaDelSalon() {
+  return (
+    <svg className="sede-plano-planta" viewBox="0 0 40 47" aria-hidden="true">
+      <path d="M18 33Q7 26 6 15q11 1 14 12Q10 12 20 3q6 7 2 23 4-13 14-14-2 15-13 21" fill="#687a3c" stroke="#4d5f2f" strokeWidth="1.2" />
+      <path d="M12 33h17l-3 11H15z" fill="#b77746" stroke="#835232" strokeWidth="1.2" />
+      <path d="M11 33h19v4H11z" fill="#d59562" />
+    </svg>
+  );
+}
 
 /**
  * /admin/sede/mesas — Salón de la sede para el Administrador (RF-MES-01/10/12, HU-39), dividido en dos vistas:
@@ -48,6 +84,11 @@ export default function AdminSedeMesasPage() {
   const [formulario, setFormulario] = useState(null); // { mesa } o null
   const [aDesactivar, setADesactivar] = useState(null);
   const [errorDesactivar, setErrorDesactivar] = useState("");
+  const [filtroEstado, setFiltroEstado] = useState("");
+  const [busqueda, setBusqueda] = useState("");
+  const [presentacion, setPresentacion] = useState("salon");
+  const [mesaId, setMesaId] = useState(null);
+  const detalleRef = useRef(null);
 
   const cargarMesasAdmin = useCallback(async () => {
     if (esSuperAdmin) return;
@@ -77,6 +118,21 @@ export default function AdminSedeMesasPage() {
     });
     return total;
   }, [mesas]);
+  const visibles = mesas.filter((mesa) =>
+    (!filtroEstado || mesa.estado === filtroEstado) && String(mesa.numero).includes(busqueda.trim())
+  );
+  const seleccionada = visibles.find((mesa) => mesa.id === mesaId) || visibles[0];
+  const estadoSeleccionado = seleccionada && (ESTADO_MESA[seleccionada.estado] || ESTADO_MESA.LIBRE);
+  const cuentaSeleccionada = seleccionada?.cuenta && cuentas.find((cuenta) => cuenta.id === seleccionada.cuenta.id);
+  const inicio = seleccionada?.cuenta && aperturaCuenta(seleccionada.cuenta.abierta_at);
+
+  const elegirMesa = (id) => {
+    setMesaId(id);
+    if (window.matchMedia("(max-width: 71.99rem)").matches) {
+      detalleRef.current?.focus({ preventScroll: true });
+      detalleRef.current?.scrollIntoView({ block: "start" });
+    }
+  };
 
   if (esSuperAdmin) {
     return (
@@ -127,29 +183,33 @@ export default function AdminSedeMesasPage() {
   };
 
   return (
-    <div className="w-full min-w-0 space-y-7" data-pantalla="mesas-sede">
-      <PanelTitulo titulo="Mesas de la sede">Estado del salón, cuentas abiertas y reservas de cualquier día.</PanelTitulo>
-
-      <div role="tablist" aria-label="Vistas de la pestaña Mesas" className="flex gap-1 rounded-xl border border-brand-line bg-brand-surface p-1 shadow-card sm:inline-flex">
-        {VISTAS.map(({ id, etiqueta, icono: Icono }) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            id={"vista-" + id}
-            aria-selected={vista === id}
-            aria-controls={"panel-" + id}
-            onClick={() => setVista(id)}
-            className={cn(
-              "flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg px-6 text-base font-bold transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-gold sm:flex-none",
-              vista === id ? "bg-brand-brick text-brand-surface" : "text-brand-ink hover:bg-brand-cream"
-            )}
-          >
-            <Icono className="h-5 w-5" aria-hidden="true" />
-            {etiqueta}
-          </button>
-        ))}
-      </div>
+    <div className="sede-operativa" data-pantalla="mesas-sede">
+      <header className="sede-plano-cabecera">
+        <div>
+          <h1><Armchair aria-hidden="true" /> Mesas de la sede</h1>
+          <p>Gestiona las mesas, la ocupación y las reservas de tu sede.</p>
+        </div>
+        <div role="tablist" aria-label="Vistas de la pestaña Mesas" className="sede-plano-pestanas">
+          {VISTAS.map(({ id, etiqueta, icono: Icono }) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              id={"vista-" + id}
+              aria-selected={vista === id}
+              aria-controls={"panel-" + id}
+              onClick={() => setVista(id)}
+              className={cn(
+                "flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg text-base font-bold transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-gold sm:flex-none",
+                vista === id ? "bg-brand-brick text-brand-surface" : "text-brand-ink hover:bg-brand-cream"
+              )}
+            >
+              <Icono className="h-5 w-5" aria-hidden="true" />
+              {etiqueta}
+            </button>
+          ))}
+        </div>
+      </header>
 
       {error && <Alert variant="error">{error}</Alert>}
       {exito && <Alert variant="success">{exito}</Alert>}
@@ -163,91 +223,134 @@ export default function AdminSedeMesasPage() {
       )}
 
       {vista === "salon" && (
-        <div role="tabpanel" id="panel-salon" aria-labelledby="vista-salon" className="space-y-8">
-          <ul className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-3" aria-label="Resumen de mesas" data-resumen-mesas>
-            {[
-              ["LIBRE", "Libres"],
-              ["OCUPADA", "Ocupadas"],
-              ["RESERVADA", "Reservadas"],
-            ].map(([estado, etiqueta]) => (
-              <li key={estado} className="flex items-center justify-between gap-3 rounded-xl border border-brand-line bg-brand-surface p-4 shadow-card min-[400px]:block">
-                <p className="font-display text-3xl font-extrabold tabular-nums text-brand-ink">{conteo[estado]}</p>
-                <p className="flex items-center gap-2 text-base font-semibold text-brand-muted">
-                  <span className={cn("h-3 w-3 shrink-0 rounded-full", PUNTO_ESTADO[estado])} aria-hidden="true" />
-                  {etiqueta}
-                </p>
-              </li>
-            ))}
-          </ul>
+        <div role="tabpanel" id="panel-salon" aria-labelledby="vista-salon" className="sede-operativa">
+          {!salon.cargando && !salon.error && (
+            <ul className="sede-operativa-resumen" aria-label="Resumen de mesas" data-resumen-mesas>
+              {[{ estado: "", etiqueta: "Mesas activas", Icono: Armchair }, ...ESTADOS_SALON].map(({ estado, etiqueta, Icono }) => (
+                <li key={etiqueta} data-estado={estado}>
+                  <span className="sede-operativa-icono"><Icono aria-hidden="true" /></span>
+                  <div><span>{etiqueta}</span><strong>{estado ? conteo[estado] : mesas.length}</strong></div>
+                </li>
+              ))}
+            </ul>
+          )}
 
           <section aria-labelledby="mesas-titulo" className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h3 id="mesas-titulo" className="flex items-center gap-2 font-display text-2xl font-extrabold text-brand-ink">
-                <Armchair className="h-6 w-6 text-brand-orange" aria-hidden="true" /> Mesas
-              </h3>
-              <Button variant="orange" className="min-h-11 text-base font-bold" onClick={() => setFormulario({ mesa: null })}>
-                <Plus className="h-5 w-5" aria-hidden="true" /> Agregar mesa
+            <div className="sede-operativa-filtros">
+              <label className="sede-productos-busqueda">
+                <Search aria-hidden="true" /><span className="sr-only">Buscar mesa por número</span>
+                <input type="search" placeholder="Buscar mesa por número…" value={busqueda} onChange={(evento) => setBusqueda(evento.target.value)} />
+              </label>
+              <Select aria-label="Filtrar mesas por estado" value={filtroEstado} onChange={(evento) => setFiltroEstado(evento.target.value)}>
+                <option value="">Todos los estados</option>
+                {ESTADOS_SALON.map(({ estado, etiqueta }) => <option key={estado} value={estado}>{etiqueta}</option>)}
+              </Select>
+              <Button variant="orange" className="min-h-11" onClick={() => setFormulario({ mesa: null })}>
+                <Plus aria-hidden="true" /> Agregar mesa
               </Button>
             </div>
-            {salon.cargando ? (
-              <LoadingPage message="Cargando las mesas…" />
-            ) : mesas.length === 0 && !salon.error ? (
-              <EmptyState icon={Armchair} title="Sin mesas activas" description="Registra las mesas de la sede para empezar a atender en salón." />
-            ) : (
-              <ul className="grid gap-4 min-[420px]:grid-cols-2 xl:grid-cols-3">
-                {mesas.map((mesa) => {
-                  const estado = ESTADO_MESA[mesa.estado] || ESTADO_MESA.LIBRE;
-                  const apertura = mesa.cuenta ? aperturaCuenta(mesa.cuenta.abierta_at) : null;
-                  return (
-                    <li key={mesa.id} data-mesa-sede={mesa.numero}>
-                      <Card className="h-full min-w-0">
-                        <CardContent className="flex h-full flex-col gap-3 p-5">
-                          <div className="flex items-start justify-between gap-3">
-                            <h4 className="font-display text-2xl font-extrabold text-brand-ink">Mesa {mesa.numero}</h4>
-                            <Badge variant={estado.variante} className="px-3 py-1.5 text-base">{estado.etiqueta}</Badge>
-                          </div>
-                          <p className="flex items-center gap-2 text-base font-medium text-brand-muted">
-                            <Users className="h-5 w-5" aria-hidden="true" />
-                            {mesa.capacidad} {mesa.capacidad === 1 ? "persona" : "personas"}
-                          </p>
-                          {mesa.cuenta && (
-                            <div className="rounded-lg bg-brand-cream p-3">
-                              <p className="text-base font-bold text-brand-ink">
-                                Cuenta abierta: <span className="font-display text-xl tabular-nums text-brand-orange">{formatearPrecio(mesa.cuenta.total)}</span>
-                              </p>
-                              {apertura && (
-                                <p className="mt-0.5 flex items-center gap-1.5 text-sm font-medium text-brand-muted">
-                                  <Clock className="h-4 w-4" aria-hidden="true" />
-                                  Abierta a las {apertura.hora}{apertura.hace ? " · " + apertura.hace : ""}
-                                </p>
-                              )}
-                            </div>
-                          )}
-                          {mesa.estado === "OCUPADA" && !mesa.cuenta && (
-                            <Button size="sm" variant="outline" className="mt-auto min-h-11 w-full border-2" disabled={procesando}
-                              onClick={() => ejecutar(() => salonService.liberarMesa(mesa.id), `Mesa ${mesa.numero} liberada.`)}>
-                              Liberar mesa
-                            </Button>
-                          )}
-                          <div className="mt-auto flex flex-wrap gap-2 border-t border-brand-line pt-3">
-                            <Button size="sm" variant="outline" className="min-h-11 flex-1 border-2" disabled={procesando || !tipoDe(mesa.id)}
-                              aria-label={`Editar la mesa ${mesa.numero}`}
-                              onClick={() => setFormulario({ mesa: tipoDe(mesa.id) })}>
-                              <Pencil className="h-4 w-4" aria-hidden="true" /> Editar
-                            </Button>
-                            <Button size="sm" variant="ghost" className="min-h-11 flex-1 text-brand-muted underline underline-offset-4" disabled={procesando}
-                              aria-label={`Desactivar la mesa ${mesa.numero}`}
-                              onClick={() => { setErrorDesactivar(""); setADesactivar(mesa); }}>
-                              <Power className="h-4 w-4" aria-hidden="true" /> Desactivar
-                            </Button>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
+            <div className="sede-mesas-distribucion">
+              <div className="sede-operativa-panel">
+                <div className="sede-operativa-cabecera">
+                  <h3 id="mesas-titulo"><Map aria-hidden="true" /> Plano del salón</h3>
+                  <div className="sede-mesas-vistas" role="group" aria-label="Presentación de mesas">
+                    <button type="button" aria-pressed={presentacion === "salon"} onClick={() => setPresentacion("salon")}><Grid2X2 aria-hidden="true" /> Vista de mesas</button>
+                    <button type="button" aria-pressed={presentacion === "lista"} onClick={() => setPresentacion("lista")}><List aria-hidden="true" /> Lista</button>
+                  </div>
+                </div>
+                {salon.cargando ? (
+                  <LoadingPage message="Cargando las mesas…" />
+                ) : mesas.length === 0 && !salon.error ? (
+                  <EmptyState icon={Armchair} title="Sin mesas activas" description="Registra las mesas de la sede para empezar a atender en salón." />
+                ) : visibles.length === 0 ? (
+                  <p role="status" className="sede-operativa-vacio">No hay mesas que coincidan con los filtros.</p>
+                ) : (
+                  <div className="sede-plano-superficie">
+                    {presentacion === "salon" && <><PlantaDelSalon /><PlantaDelSalon /></>}
+                    <ul className="sede-mesas-lista" data-presentacion={presentacion} data-grupo-corto={visibles.length <= 4}>
+                      {visibles.map((mesa) => {
+                        const estado = ESTADO_MESA[mesa.estado] || ESTADO_MESA.LIBRE;
+                        return (
+                          <li key={mesa.id} data-mesa-sede={mesa.numero} data-estado={mesa.estado}>
+                            <button type="button" className="sede-mesa-select" aria-controls="sede-mesa-detalle" aria-pressed={mesa.id === seleccionada?.id} onClick={() => elegirMesa(mesa.id)}>
+                              <span className="sede-mesa-mueble" aria-hidden="true">
+                                <DibujoMesa capacidad={mesa.capacidad} />
+                                <span>{mesa.numero}</span>
+                              </span>
+                              <span className="sede-mesa-etiquetas">
+                                <strong>Mesa {mesa.numero}</strong>
+                                <small>{mesa.capacidad} {mesa.capacidad === 1 ? "persona" : "personas"}</small>
+                                <span className="sede-mesa-estado">{estado.etiqueta}</span>
+                              </span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                )}
+                {presentacion === "salon" && visibles.length > 0 && (
+                  <p className="sede-plano-nota">Distribución ilustrativa por número de mesa.</p>
+                )}
+                {visibles.some((mesa) => mesa.estado === "OCUPADA" && !mesa.cuenta && mesa.id !== seleccionada?.id) && (
+                  <div className="sede-mesa-accesos">
+                    {visibles.filter((mesa) => mesa.estado === "OCUPADA" && !mesa.cuenta && mesa.id !== seleccionada?.id).map((mesa) => (
+                      <Button key={mesa.id} type="button" variant="outline" size="sm" disabled={procesando}
+                        onClick={() => ejecutar(() => salonService.liberarMesa(mesa.id), `Mesa ${mesa.numero} liberada.`)}>
+                        Liberar mesa {mesa.numero}
+                      </Button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <aside id="sede-mesa-detalle" className="sede-operativa-panel sede-mesa-detalle" aria-labelledby="sede-mesa-detalle-titulo" ref={detalleRef} tabIndex={-1}>
+                <h3 id="sede-mesa-detalle-titulo"><Armchair aria-hidden="true" /> Detalle de la mesa</h3>
+                {seleccionada ? (
+                  <>
+                    <div className="sede-mesa-detalle-encabezado" data-estado={seleccionada.estado}>
+                      <span className="sede-mesa-mueble" aria-hidden="true"><DibujoMesa capacidad={seleccionada.capacidad} /></span>
+                      <div><h4>Mesa {seleccionada.numero}</h4><span className="sede-mesa-estado">{estadoSeleccionado.etiqueta}</span></div>
+                    </div>
+                    <dl className="sede-mesa-datos">
+                      <div><dt><Users aria-hidden="true" /> Capacidad</dt><dd>{seleccionada.capacidad} {seleccionada.capacidad === 1 ? "persona" : "personas"}</dd></div>
+                      {textoTipoMesa(tipoDe(seleccionada.id)?.tipo_ocasion) && (
+                        <div><dt><Armchair aria-hidden="true" /> Tipo de mesa</dt><dd>{textoTipoMesa(tipoDe(seleccionada.id).tipo_ocasion)}</dd></div>
+                      )}
+                      <div><dt><ClipboardList aria-hidden="true" /> Cuenta</dt><dd>{seleccionada.cuenta ? formatearPrecio(seleccionada.cuenta.total) : "Sin cuenta abierta"}</dd></div>
+                      {inicio && <div><dt><Clock aria-hidden="true" /> Apertura</dt><dd>{inicio.hora}{inicio.hace ? " · " + inicio.hace : ""}</dd></div>}
+                    </dl>
+                    {cuentaSeleccionada?.pedidos?.length > 0 && (
+                      <ul className="sede-mesa-pedidos" aria-label="Pedidos asociados">
+                        {cuentaSeleccionada.pedidos.map((pedido) => (
+                          <li key={pedido.id}>
+                            <Link to={`/admin/sede/pedidos?pedido=${pedido.id}`}>Ver pedido {pedido.codigo}</Link>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <div className="sede-mesa-accesos">
+                      {seleccionada.estado === "OCUPADA" && !seleccionada.cuenta && (
+                        <Button type="button" variant="orange" disabled={procesando}
+                          onClick={() => ejecutar(() => salonService.liberarMesa(seleccionada.id), `Mesa ${seleccionada.numero} liberada.`)}>
+                          Liberar mesa
+                        </Button>
+                      )}
+                      <Button type="button" variant="outline" disabled={procesando || !tipoDe(seleccionada.id)}
+                        aria-label={`Editar la mesa ${seleccionada.numero}`} onClick={() => setFormulario({ mesa: tipoDe(seleccionada.id) })}>
+                        <Pencil aria-hidden="true" /> Editar
+                      </Button>
+                      <Button type="button" variant="ghost" disabled={procesando} aria-label={`Desactivar la mesa ${seleccionada.numero}`}
+                        onClick={() => { setErrorDesactivar(""); setADesactivar(seleccionada); }}>
+                        <Power aria-hidden="true" /> Desactivar
+                      </Button>
+                    </div>
+                  </>
+                ) : (
+                  <p className="sede-operativa-vacio">Selecciona una mesa para consultar sus datos.</p>
+                )}
+              </aside>
+            </div>
           </section>
 
           {inactivas.length > 0 && (

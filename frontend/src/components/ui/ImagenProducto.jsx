@@ -20,6 +20,7 @@ export function ImagenProducto({
   url,
   alt,
   ancho = 480,
+  alto,
   proporcion = "4/3",
   className,
   imgClassName,
@@ -73,6 +74,8 @@ export function ImagenProducto({
             src={grande.src}
             srcSet={grande.srcSet}
             alt={alt}
+            width={alto ? ancho : undefined}
+            height={alto}
             loading="lazy"
             onLoad={medir}
             onError={() => setFallo(true)}

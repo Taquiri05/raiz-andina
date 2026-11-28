@@ -24,6 +24,7 @@ Prioridad: MVP · Puntos: 2 · Trazabilidad: RF-AUT-01
 - **CA1** Dado que ingreso nombre, correo, teléfono y contraseña válidos, cuando envío el formulario, entonces se crea mi cuenta con rol CLIENTE y quedo con sesión iniciada.
 - **CA2** Dado un correo ya registrado, cuando intento registrarme, entonces veo un error y no se crea la cuenta.
 - **CA3** Dada una contraseña de menos de 8 caracteres, cuando envío, entonces se rechaza con un mensaje claro.
+- **CA4** Dado el formulario de registro, cuando navego por teclado o desde un móvil, entonces puedo mostrar u ocultar la contraseña y regresar al inicio de sesión o a la carta.
 
 ### HU-02 · Iniciar sesión
 **Como** usuario de cualquier rol **quiero** iniciar sesión con correo y contraseña **para** acceder a mis funciones.
@@ -32,6 +33,7 @@ Prioridad: MVP · Puntos: 3 · Trazabilidad: RF-AUT-02, RF-AUT-05, RNF-07
 - **CA2** Dadas credenciales incorrectas, cuando inicio sesión, entonces veo "correo o contraseña incorrectos" sin indicar cuál falló.
 - **CA3** Dados demasiados intentos fallidos seguidos, cuando vuelvo a intentar, entonces recibo un aviso de espera (límite de peticiones).
 - **CA4** Dada una cuenta desactivada, cuando inicio sesión, entonces se me niega el acceso.
+- **CA5** Dada la pantalla de inicio de sesión, cuando uso los enlaces de ayuda, entonces puedo abrir la recuperación, el registro o la carta. Puedo mostrar u ocultar mi contraseña sin enviar el formulario.
 
 ### HU-03 · Mantener y cerrar sesión
 **Como** usuario **quiero** que mi sesión se renueve sola y poder cerrarla **para** no volver a escribir mi contraseña a cada rato y proteger mi cuenta.
@@ -60,6 +62,7 @@ Prioridad: INC · Puntos: 3 · Trazabilidad: RF-AUT-07
 - **CA1** Dado un correo registrado, cuando pido recuperar, entonces recibo un enlace válido por 30 minutos.
 - **CA2** Dado un enlace ya usado o vencido, cuando lo abro, entonces se rechaza.
 - **CA3** Dado un correo no registrado, cuando pido recuperar, entonces veo el mismo mensaje de éxito (no se revela si el correo existe).
+- **CA4** Dado un enlace incompleto o rechazado, cuando el formulario muestra el error, entonces puedo solicitar un enlace nuevo. Cuando la contraseña se actualiza, puedo regresar al inicio de sesión.
 
 ---
 
@@ -424,6 +427,7 @@ Prioridad: MVP · Puntos: 2 · Trazabilidad: RF-ADM-01
 - **CA2** Dado que desactivo una sede, entonces deja de aparecer al seleccionar sede y no acepta pedidos ni reservas.
   *Evidencia (pedidos):* `POST /api/pedidos` responde 409 `SEDE_INACTIVA` ("Esa sede ya no está disponible.") para invitado y cliente, antes de validar productos y sin dejar filas; `GET /api/pedidos/{id}/repetir` da el mismo 409; el carrito muestra el aviso y "Elegir otra sede" sin vaciarse. Código: `pedidos/domain/sede.py`, `pedidos/application/service.py`; pruebas `test_sede_activa_pedidos.py`, `test_pedido_sede_inactiva.py`, E2E `fase3-sede-inactiva-checkout`. Un pedido pendiente ya creado puede seguir pagándose.
   *Evidencia (reservas):* `crear_reserva` rechaza la sede desactivada con 404 "Sede no disponible." (`reservas/application/service.py`); el código difiere del de pedidos (ver notas §15.3).
+- **CA3** Dado el listado de sedes, cuando busco por nombre o dirección o elijo un estado, entonces veo las sedes que coinciden y puedo consultar su dirección, horario, teléfono y estado desde «Ver detalles».
 
 ### HU-49 · Ver el dashboard de ventas
 **Como** Administrador de Sede o Súper Administrador **quiero** un dashboard con gráficos **para** entender cómo van las ventas.

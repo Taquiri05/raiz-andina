@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
-import { ArrowDown, ArrowUp, Eye, EyeOff, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Eye, EyeOff, Layers, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { categoriaService } from "@/services/categoriaService";
 import { getErrorMessage } from "@/services/api";
 import { Modal } from "@/components/admin/AdminCards";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Card, CardContent } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Alert, EmptyState, LoadingPage } from "@/components/ui/Spinner";
 import { PanelTitulo } from "@/components/admin/PanelTitulo";
+import { normalizarTexto } from "@/utils/busqueda";
+import "./sede-categorias.css";
 
 /**
  * /admin/sede/categorias — Categorías de la carta de la sede: crear, renombrar, ordenar (subir/bajar), ocultar y
@@ -18,6 +18,11 @@ import { PanelTitulo } from "@/components/admin/PanelTitulo";
  */
 export default function AdminSedeCategoriasPage() {
   const { sedeId } = useOutletContext();
+  if (!sedeId) return <EmptyState title="Elige una sede" description="Selecciona la sede que quieres administrar." />;
+  return <CategoriasSede key={sedeId} sedeId={sedeId} />;
+}
+
+function CategoriasSede({ sedeId }) {
   const [categorias, setCategorias] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [ocupado, setOcupado] = useState(false);
@@ -27,9 +32,10 @@ export default function AdminSedeCategoriasPage() {
   const [editando, setEditando] = useState(null); // { id, nombre }
   const [aEliminar, setAEliminar] = useState(null);
   const [destino, setDestino] = useState("");
+  const [busqueda, setBusqueda] = useState("");
+  const [filtro, setFiltro] = useState("todas");
 
   const cargar = useCallback(async () => {
-    if (!sedeId) return;
     setCargando(true);
     setError("");
     try {
@@ -68,7 +74,11 @@ export default function AdminSedeCategoriasPage() {
       await categoriaService.crear(sedeId, { nombre: nueva.trim() });
       setCategorias(await categoriaService.listar(sedeId));
     }, `Categoría «${nueva.trim()}» creada. Ya puedes asignarle platos.`);
-    if (ok) setNueva("");
+    if (ok) {
+      setNueva("");
+      setBusqueda("");
+      setFiltro("todas");
+    }
   };
 
   const guardarNombre = async (e) => {
@@ -112,101 +122,138 @@ export default function AdminSedeCategoriasPage() {
     if (ok) setAEliminar(null);
   };
 
-  if (!sedeId) return <EmptyState title="Elige una sede" description="Selecciona la sede que quieres administrar." />;
   if (cargando) return <LoadingPage message="Cargando las categorías..." />;
 
   const otras = aEliminar ? categorias.filter((c) => c.id !== aEliminar.id) : [];
   const tieneProductos = (aEliminar?.total_productos ?? 0) > 0;
+  const totalVisibles = categorias.filter((c) => c.activo).length;
+  const resumen = [
+    { id: "todas", etiqueta: "Total categorías", filtro: "Todas", total: categorias.length, Icono: Layers },
+    { id: "visibles", etiqueta: "Visibles", filtro: "Visibles", total: totalVisibles, Icono: Eye },
+    { id: "ocultas", etiqueta: "Ocultas", filtro: "Ocultas", total: categorias.length - totalVisibles, Icono: EyeOff },
+  ];
+  const consulta = normalizarTexto(busqueda);
+  const resultados = categorias.map((categoria, indice) => ({ categoria, indice })).filter(({ categoria }) =>
+    (filtro === "todas" || (filtro === "visibles") === Boolean(categoria.activo)) &&
+    normalizarTexto(categoria.nombre).includes(consulta)
+  );
 
   return (
-    <div className="w-full min-w-0 space-y-5" data-pantalla="categorias-sede">
-      <PanelTitulo titulo="Categorías de la carta">Son las secciones que ven tus clientes (Pollo, Carnes, Cocteles…). Ordénalas con las flechas, ocúltalas sin borrar sus platos o elimínalas moviendo sus platos a otra categoría.</PanelTitulo>
+    <div className="sede-categorias" data-pantalla="categorias-sede">
+      <PanelTitulo titulo="Categorías de la carta" className="sede-categorias-titulo">
+        Organiza el orden y la visibilidad de las secciones de tu carta.
+      </PanelTitulo>
 
-      {error && <Alert variant="error">{error}</Alert>}
+      {error && !aEliminar && <Alert variant="error">{error}</Alert>}
       {exito && <Alert variant="success">{exito}</Alert>}
 
-      <Card>
-        <CardContent className="p-4 sm:p-5">
-          <form onSubmit={crear} className="flex flex-col gap-3 sm:flex-row sm:items-end" data-form-nueva-categoria>
-            <div className="min-w-0 flex-1">
-              <label htmlFor="nueva-categoria" className="mb-1.5 block text-sm font-semibold text-brand-ink">
-                Nueva categoría
-              </label>
-              <Input id="nueva-categoria" value={nueva} onChange={(e) => setNueva(e.target.value)} maxLength={100} placeholder="Ej.: Platos marinos" autoComplete="off" />
-            </div>
-            <Button type="submit" variant="orange" disabled={ocupado || !nueva.trim()} className="w-full sm:w-auto">
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              Crear categoría
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
+      <ul className="sede-categorias-resumen" aria-label="Resumen de categorías">
+        {resumen.map(({ id, etiqueta, total, Icono }) => (
+          <li key={id} data-filtro={id}>
+            <span className="sede-categorias-icono"><Icono aria-hidden="true" /></span>
+            <div><span>{etiqueta}</span><strong>{total}</strong></div>
+          </li>
+        ))}
+      </ul>
+
+      <div className="sede-categorias-herramientas">
+        <div className="sede-categorias-filtros">
+          <label className="sede-productos-busqueda">
+            <Search aria-hidden="true" />
+            <span className="sr-only">Buscar categoría</span>
+            <input type="search" placeholder="Buscar categoría…" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
+          </label>
+          <div className="sede-categorias-estados" role="group" aria-label="Filtrar por visibilidad">
+            {resumen.map(({ id, filtro: etiqueta, total }) => (
+              <button key={id} type="button" aria-pressed={filtro === id} onClick={() => setFiltro(id)}>
+                {etiqueta} <span>({total})</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <form onSubmit={crear} className="sede-categorias-crear" data-form-nueva-categoria>
+          <label className="sr-only" htmlFor="nueva-categoria">Nueva categoría</label>
+          <Input id="nueva-categoria" value={nueva} onChange={(e) => setNueva(e.target.value)} maxLength={100} placeholder="Nueva categoría" autoComplete="off" />
+          <Button type="submit" variant="orange" disabled={ocupado || !nueva.trim()}>
+            <Plus aria-hidden="true" /> Crear categoría
+          </Button>
+        </form>
+      </div>
 
       {categorias.length === 0 ? (
-        <EmptyState title="Todavía no tienes categorías" description="Crea la primera para empezar a ordenar tu carta." />
+        <div className="sede-categorias-vacio">
+          <EmptyState icon={Layers} title="Todavía no tienes categorías" description="Crea la primera para empezar a ordenar tu carta." />
+        </div>
+      ) : resultados.length === 0 ? (
+        <div className="sede-categorias-vacio">
+          <EmptyState icon={Search} title="No hay categorías con estos filtros" action={(
+            <Button variant="outline" onClick={() => { setBusqueda(""); setFiltro("todas"); }}>Limpiar filtros</Button>
+          )} />
+        </div>
       ) : (
-        <ul className="space-y-3" aria-label="Categorías de la sede">
-          {categorias.map((categoria, indice) => (
-            <li key={categoria.id}>
-              <Card data-categoria={categoria.nombre} data-oculta={categoria.activo ? "false" : "true"} className={categoria.activo ? "" : "border-dashed bg-brand-cream/40"}>
-                <CardContent className="space-y-3 p-4">
-                  {editando?.id === categoria.id ? (
-                    <form onSubmit={guardarNombre} className="flex flex-col gap-2 sm:flex-row">
-                      <label htmlFor={`renombrar-${categoria.id}`} className="sr-only">
-                        Nuevo nombre de {categoria.nombre}
-                      </label>
-                      <Input id={`renombrar-${categoria.id}`} value={editando.nombre} onChange={(e) => setEditando({ id: categoria.id, nombre: e.target.value })} maxLength={100} autoFocus />
-                      <div className="flex gap-2">
-                        <Button type="submit" variant="orange" disabled={ocupado || !editando.nombre.trim()}>
-                          Guardar
-                        </Button>
-                        <Button type="button" variant="ghost" onClick={() => setEditando(null)}>
-                          Cancelar
-                        </Button>
-                      </div>
-                    </form>
-                  ) : (
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <span className="font-display text-lg font-bold text-brand-brick">{categoria.nombre}</span>
-                      <Badge variant={categoria.activo ? "success" : "info"}>{categoria.activo ? "Visible" : "Oculta"}</Badge>
-                      <span className="text-sm text-brand-muted">
-                        {categoria.total_productos === 1 ? "1 plato" : `${categoria.total_productos} platos`}
-                      </span>
-                    </div>
-                  )}
-
-                  <div className="flex flex-wrap gap-2">
-                    <Button variant="outline" size="sm" disabled={ocupado || indice === 0} onClick={() => mover(indice, -1)} aria-label={`Subir ${categoria.nombre}`}>
-                      <ArrowUp className="h-4 w-4" aria-hidden="true" />
-                      Subir
+        <ol className="sede-categorias-lista" aria-label="Categorías de la sede">
+          {resultados.map(({ categoria, indice }) => (
+            <li key={categoria.id} value={indice + 1} className="sede-categoria-fila" data-categoria={categoria.nombre} data-oculta={!categoria.activo}>
+              <span className="sede-categoria-posicion" aria-hidden="true">{indice + 1}</span>
+              {editando?.id === categoria.id ? (
+                <form onSubmit={guardarNombre} className="sede-categoria-renombrar">
+                  <label htmlFor={`renombrar-${categoria.id}`} className="sr-only">
+                    Nuevo nombre de {categoria.nombre}
+                  </label>
+                  <Input id={`renombrar-${categoria.id}`} value={editando.nombre} onChange={(e) => setEditando({ id: categoria.id, nombre: e.target.value })} maxLength={100} autoFocus />
+                  <div className="flex gap-2">
+                    <Button type="submit" variant="orange" disabled={ocupado || !editando.nombre.trim()}>
+                      Guardar
                     </Button>
-                    <Button variant="outline" size="sm" disabled={ocupado || indice === categorias.length - 1} onClick={() => mover(indice, 1)} aria-label={`Bajar ${categoria.nombre}`}>
-                      <ArrowDown className="h-4 w-4" aria-hidden="true" />
-                      Bajar
-                    </Button>
-                    <Button variant="outline" size="sm" disabled={ocupado} onClick={() => setEditando({ id: categoria.id, nombre: categoria.nombre })} aria-label={`Renombrar ${categoria.nombre}`}>
-                      <Pencil className="h-4 w-4" aria-hidden="true" />
-                      Renombrar
-                    </Button>
-                    <Button variant="outline" size="sm" disabled={ocupado} onClick={() => alternarVisible(categoria)} aria-label={`${categoria.activo ? "Ocultar" : "Mostrar"} ${categoria.nombre}`}>
-                      {categoria.activo ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
-                      {categoria.activo ? "Ocultar" : "Mostrar"}
-                    </Button>
-                    <Button variant="outline" size="sm" disabled={ocupado} onClick={() => abrirEliminar(categoria)} aria-label={`Eliminar ${categoria.nombre}`} className="text-brand-error hover:border-brand-error hover:text-brand-error">
-                      <Trash2 className="h-4 w-4" aria-hidden="true" />
-                      Eliminar
+                    <Button type="button" variant="ghost" onClick={() => setEditando(null)}>
+                      Cancelar
                     </Button>
                   </div>
-                </CardContent>
-              </Card>
+                </form>
+              ) : (
+                <>
+                  <div className="sede-categoria-identidad">
+                    <h3>{categoria.nombre}</h3>
+                    <span className="sede-categoria-estado">
+                      {categoria.activo ? <Eye aria-hidden="true" /> : <EyeOff aria-hidden="true" />}
+                      {categoria.activo ? "Visible" : "Oculta"}
+                    </span>
+                    <span className="sede-categoria-productos">
+                      {categoria.total_productos === 1 ? "1 plato" : `${categoria.total_productos} platos`}
+                    </span>
+                  </div>
+
+                  <div className="sede-categoria-acciones">
+                      <Button variant="outline" size="sm" disabled={ocupado || indice === 0} onClick={() => mover(indice, -1)} aria-label={`Subir ${categoria.nombre}`}>
+                        <ArrowUp className="h-4 w-4" aria-hidden="true" />
+                      </Button>
+                      <Button variant="outline" size="sm" disabled={ocupado || indice === categorias.length - 1} onClick={() => mover(indice, 1)} aria-label={`Bajar ${categoria.nombre}`}>
+                        <ArrowDown className="h-4 w-4" aria-hidden="true" />
+                      </Button>
+                      <Button variant="orange" size="sm" disabled={ocupado} onClick={() => setEditando({ id: categoria.id, nombre: categoria.nombre })} aria-label={`Renombrar ${categoria.nombre}`}>
+                        <Pencil className="h-4 w-4" aria-hidden="true" />
+                        Renombrar
+                      </Button>
+                      <Button variant="outline" size="sm" disabled={ocupado} onClick={() => alternarVisible(categoria)} aria-label={`${categoria.activo ? "Ocultar" : "Mostrar"} ${categoria.nombre}`}>
+                        {categoria.activo ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+                        {categoria.activo ? "Ocultar" : "Mostrar"}
+                      </Button>
+                      <Button variant="outline" size="sm" disabled={ocupado} onClick={() => abrirEliminar(categoria)} aria-label={`Eliminar ${categoria.nombre}`} className="sede-categoria-eliminar">
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        Eliminar
+                      </Button>
+                  </div>
+                </>
+              )}
             </li>
           ))}
-        </ul>
+        </ol>
       )}
 
-      <Modal open={Boolean(aEliminar)} onClose={() => setAEliminar(null)} title={aEliminar ? `Eliminar «${aEliminar.nombre}»` : "Eliminar"}>
+      <Modal open={Boolean(aEliminar)} onClose={() => { if (!ocupado) setAEliminar(null); }} title={aEliminar ? `Eliminar «${aEliminar.nombre}»` : "Eliminar"}>
         {aEliminar && (
           <div className="space-y-4">
+            {error && <Alert variant="error">{error}</Alert>}
             {tieneProductos ? (
               <>
                 <p className="text-brand-ink">

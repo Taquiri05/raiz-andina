@@ -4,10 +4,14 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
+  ArrowLeft,
   Bike,
   Check,
+  Clock,
+  MapPin,
   Minus,
   Plus,
+  ReceiptText,
   ShoppingCart,
   Store,
   Trash2,
@@ -21,6 +25,7 @@ import { useAuthStore } from "@/store/authStore";
 import { useSedeStore } from "@/store/sedeStore";
 import { useCarritoStore } from "@/store/carritoStore";
 import { formatearPrecio } from "@/utils/formatters";
+import { formatearHorario12 } from "@/utils/fechaHora";
 import { hayAviso } from "@/utils/repetirPedido";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
@@ -30,7 +35,9 @@ import { FormField } from "@/components/ui/Label";
 import { Alert, Spinner } from "@/components/ui/Spinner";
 import { CuponCheckout } from "@/components/fidelizacion/CuponCheckout";
 import { BotonUbicacion } from "@/components/pedido/BotonUbicacion";
+import { PlatilloSinFoto } from "@/components/carta/PlatilloSinFoto";
 import { cn } from "@/lib/utils";
+import "./carrito-diseno.css";
 
 // Mismo estilo notorio que los filtros de la carta: borde terracota, más alto y letra grande.
 const campo = (error) =>
@@ -43,73 +50,81 @@ const campo = (error) =>
 
 const TITULO_SECCION = "font-display text-xl font-extrabold text-brand-ink sm:text-2xl";
 
-/** Fila compacta del resumen: cantidad editable, quitar y nota opcional. */
+function EncabezadoCarrito() {
+  return (
+    <header className="carrito-encabezado">
+      <svg className="carrito-montanas" viewBox="0 0 360 110" fill="none" aria-hidden="true">
+        <path d="M1 100 63 67l23 8 48-39 29 16 42-23 19 8 47-34 88 96M108 60l26-24-10 30 19-11 19 13m56-20 53-45-15 31 14-12 24 28 16 5 24 24M21 96l43-29-8 21 17-10 21 12m82-30 30-30-9 29 11-9 17 13m17 7 14-14 23 27" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+      </svg>
+      <ShoppingCart aria-hidden="true" />
+      <h1>Tu <span>carrito</span></h1>
+      <p>Revisa tu pedido, ajusta las cantidades y finaliza tu compra.</p>
+    </header>
+  );
+}
+
+/** Fila de platillo con cantidad editable y nota opcional. */
 function ItemCarrito({ item, onActualizarCantidad, onActualizarNota, onQuitar }) {
   const notaId = "nota-" + item.productoId;
   const [notaAbierta, setNotaAbierta] = useState(Boolean(item.nota));
 
   return (
-    <li className="flex gap-3 py-4 first:pt-0 last:pb-0">
+    <li className="carrito-item">
       <ImagenProducto
         url={item.imagenUrl}
         alt={item.nombre}
-        ancho={160}
-        proporcion="1/1"
-        className="h-16 w-16 shrink-0 rounded-lg"
-        fallback={
-          <div className="flex h-full w-full items-center justify-center">
-            <UtensilsCrossed className="h-6 w-6 text-brand-orange/40" strokeWidth={1.5} />
-          </div>
-        }
+        ancho={320}
+        proporcion={null}
+        className="carrito-item-foto"
+        forzarCover
+        fallback={<PlatilloSinFoto compacto />}
       />
 
-      <div className="min-w-0 flex-1 space-y-2">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <p className="break-words font-display text-base font-extrabold leading-tight text-brand-ink">{item.nombre}</p>
-            <p className="mt-0.5 text-sm font-semibold text-brand-muted">{formatearPrecio(item.precio)} c/u</p>
-          </div>
+      <div className="carrito-item-texto">
+        <p>{item.nombre}</p>
+        <small>{formatearPrecio(item.precio)} c/u</small>
+      </div>
+
+      <div className="carrito-item-controles">
+        <strong className="carrito-item-precio">{formatearPrecio(item.precio * item.cantidad)}</strong>
+        <div className="carrito-cantidad">
           <Button
             type="button"
             variant="ghost"
             size="icon"
-            className="-mr-2 -mt-1 h-11 w-11 shrink-0 text-brand-error"
-            onClick={() => onQuitar(item.productoId)}
-            aria-label={"Quitar " + item.nombre}
+            className="h-11 w-11"
+            onClick={() => onActualizarCantidad(item.productoId, item.cantidad - 1)}
+            aria-label="Quitar una unidad"
           >
-            <Trash2 className="h-5 w-5" />
+            <Minus className="h-4 w-4" />
+          </Button>
+          <span aria-live="polite">
+            {item.cantidad}
+          </span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="h-11 w-11"
+            onClick={() => onActualizarCantidad(item.productoId, item.cantidad + 1)}
+            aria-label="Agregar una unidad"
+          >
+            <Plus className="h-4 w-4" />
           </Button>
         </div>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="carrito-quitar"
+          onClick={() => onQuitar(item.productoId)}
+          aria-label={"Quitar " + item.nombre}
+        >
+          <Trash2 className="h-5 w-5" aria-hidden="true" />
+        </Button>
+      </div>
 
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center rounded-xl border-2 border-brand-accent bg-brand-surface">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="h-11 w-11"
-              onClick={() => onActualizarCantidad(item.productoId, item.cantidad - 1)}
-              aria-label="Quitar una unidad"
-            >
-              <Minus className="h-4 w-4" />
-            </Button>
-            <span className="w-8 text-center text-base font-bold tabular-nums text-brand-ink" aria-live="polite">
-              {item.cantidad}
-            </span>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="h-11 w-11"
-              onClick={() => onActualizarCantidad(item.productoId, item.cantidad + 1)}
-              aria-label="Agregar una unidad"
-            >
-              <Plus className="h-4 w-4" />
-            </Button>
-          </div>
-          <span className="text-base font-bold tabular-nums text-brand-ink">{formatearPrecio(item.precio * item.cantidad)}</span>
-        </div>
-
+      <div className="carrito-item-nota">
         {notaAbierta ? (
           <div>
             <label htmlFor={notaId} className="sr-only">
@@ -128,7 +143,7 @@ function ItemCarrito({ item, onActualizarCantidad, onActualizarNota, onQuitar })
           <button
             type="button"
             onClick={() => setNotaAbierta(true)}
-            className="min-h-11 rounded text-base font-bold text-brand-brick underline underline-offset-4 hover:text-brand-orange focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
+            className="carrito-texto-enlace"
           >
             Agregar nota
           </button>
@@ -204,7 +219,7 @@ function mensajeDisponibilidad(err, items) {
 /**
  * Carrito y datos del pedido comparten una única pantalla para que el primer
  * pedido requiera cinco pantallas: sede, carta, pedido, confirmación y pago.
- * Escritorio: platos a la izquierda y tarjeta fija con entrega, datos, resumen y botón a la derecha.
+ * En escritorio el resumen acompaña la lista de platos y el formulario.
  * El servidor sigue recalculando precio y disponibilidad al crear el pedido.
  */
 export default function CarritoPage() {
@@ -215,7 +230,7 @@ export default function CarritoPage() {
   const { isAuthenticated, usuario } = useAuthStore();
   const esCliente = isAuthenticated && usuario?.rol === "CLIENTE";
   const [cupon, setCupon] = useState(null);
-  const { sedeId } = useSedeStore();
+  const { sedeId, sede } = useSedeStore();
   const {
     items,
     actualizarCantidad,
@@ -303,15 +318,16 @@ export default function CarritoPage() {
 
   if (items.length === 0) {
     return (
-      <div className="page-container max-w-2xl mx-auto text-center py-20">
-        <ShoppingCart className="h-12 w-12 text-brand-orange/50 mx-auto mb-4" strokeWidth={1.5} />
-        <h1 className="font-display text-xl font-bold text-brand-brick mb-2">
-          Tu carrito está vacío
-        </h1>
-        <p className="text-brand-muted mb-6">Agrega platillos desde la carta para armar tu pedido.</p>
-        <Link to="/">
-          <Button variant="orange">Ver la carta</Button>
-        </Link>
+      <div className="carrito-pagina">
+        <EncabezadoCarrito />
+        <div className="carrito-contenido">
+          <Card className="carrito-vacio">
+            <span className="carrito-vacio-icono"><ShoppingCart aria-hidden="true" /></span>
+            <h2>Tu carrito está vacío</h2>
+            <p>Agrega platillos desde la carta para armar tu pedido.</p>
+            <Link to="/#carta" className="carrito-accion">Ver la carta</Link>
+          </Card>
+        </div>
       </div>
     );
   }
@@ -320,133 +336,46 @@ export default function CarritoPage() {
 
   const totalConDescuento = subtotalActual - (cupon ? cupon.descuento : 0);
   const totalPlatillos = items.reduce((suma, item) => suma + item.cantidad, 0);
+  const horario = formatearHorario12(sede?.hora_apertura, sede?.hora_cierre);
 
   return (
-    <div className="page-container mx-auto max-w-6xl">
-      <div className="mb-8 flex items-start justify-between gap-4">
-        <div>
-          <h1 className="font-display text-3xl font-extrabold text-brand-ink sm:text-4xl">Finalizar pedido</h1>
-          <p className="mt-1 text-base font-medium text-brand-muted">Elige cómo recibirlo, completa tus datos y revisa tu pedido.</p>
-        </div>
-        <button
-          type="button"
-          onClick={vaciarCarrito}
-          className="min-h-11 shrink-0 rounded px-2 text-base font-semibold text-brand-muted transition-colors hover:text-brand-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
-        >
-          Vaciar carrito
-        </button>
-      </div>
+    <div className="carrito-pagina">
+      <EncabezadoCarrito />
+      <div className="carrito-contenido">
 
-      <AvisoRepetir aviso={avisoRepetir} />
+        <AvisoRepetir aviso={avisoRepetir} />
 
-      {sedeInactiva && (
-        <Alert variant="error" className="mb-6" data-sede-inactiva>
-          <p>Esa sede ya no está disponible.</p>
-          <Link
-            to="/elegir-sede"
-            className="mt-3 inline-flex min-h-11 items-center justify-center rounded-lg bg-brand-orange px-4 font-medium text-brand-surface transition hover:bg-brand-brick focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
-          >
-            Elegir otra sede
-          </Link>
-        </Alert>
-      )}
+        {sedeInactiva && (
+          <Alert variant="error" className="mb-6" data-sede-inactiva>
+            <p>Esa sede ya no está disponible.</p>
+            <Link
+              to="/elegir-sede"
+              className="mt-3 inline-flex min-h-11 items-center justify-center rounded-lg bg-brand-orange px-4 font-medium text-brand-surface transition hover:bg-brand-brick focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
+            >
+              Elegir otra sede
+            </Link>
+          </Alert>
+        )}
 
-      {error && (
-        <Alert variant="error" className="mb-6">
-          {error}
-        </Alert>
-      )}
+        {error && (
+          <Alert variant="error" className="mb-6">
+            {error}
+          </Alert>
+        )}
 
-      <form onSubmit={handleSubmit(onConfirmar)} className="grid min-w-0 grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-start lg:gap-10">
-        <div className="min-w-0 space-y-6">
-          {/* Solo en móvil: el resumen queda al final del formulario, junto al botón; este enlace lleva a él. */}
-          <a
-            href="#tu-pedido"
-            className="flex min-h-12 items-center justify-between gap-3 rounded-xl border-2 border-brand-line bg-brand-surface px-4 py-2 text-base font-bold text-brand-ink shadow-card focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-gold lg:hidden"
-          >
-            <span>
-              {totalPlatillos} {totalPlatillos === 1 ? "platillo" : "platillos"} · {formatearPrecio(totalConDescuento)}
-            </span>
-            <span className="text-brand-brick underline underline-offset-4">Ver tu pedido</span>
-          </a>
-
-          <Card>
-            <CardContent className="space-y-5 p-5 sm:p-6">
-              <h2 className={TITULO_SECCION}>Modalidad de entrega</h2>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <OpcionModalidad
-                  valor="RECOJO"
-                  actual={modalidad}
-                  icono={Store}
-                  titulo="Recojo en sede"
-                  descripcion="Pasas a recoger tu pedido cuando esté listo."
-                  registro={register("modalidad")}
-                />
-                <OpcionModalidad
-                  valor="DELIVERY"
-                  actual={modalidad}
-                  icono={Bike}
-                  titulo="Delivery a domicilio"
-                  descripcion="Te lo llevamos a la dirección que indiques."
-                  registro={register("modalidad")}
-                />
+        <form onSubmit={handleSubmit(onConfirmar)} className="carrito-grilla">
+          <div className="carrito-columna">
+            <Card className="carrito-panel">
+              <div className="carrito-panel-titulo">
+                <h2 aria-label={`Tu pedido: Platillos seleccionados (${totalPlatillos})`}>
+                  <UtensilsCrossed aria-hidden="true" />
+                  Platillos seleccionados ({totalPlatillos})
+                </h2>
+                <button type="button" onClick={vaciarCarrito} className="carrito-texto-enlace">
+                  Vaciar carrito
+                </button>
               </div>
-
-              {modalidad === "DELIVERY" && (
-                <div className="space-y-3">
-                  <FormField label="Dirección de entrega" required error={errors.direccion_entrega?.message}>
-                    <Input
-                      placeholder="Av. Ejemplo 123, referencia"
-                      autoComplete="street-address"
-                      {...register("direccion_entrega")}
-                      error={errors.direccion_entrega}
-                      className={campo(errors.direccion_entrega)}
-                    />
-                  </FormField>
-                  <BotonUbicacion
-                    onDireccion={(direccion) => setValue("direccion_entrega", direccion, { shouldValidate: true, shouldDirty: true })}
-                  />
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="space-y-5 p-5 sm:p-6">
-              <h2 className={TITULO_SECCION}>Datos de contacto</h2>
-              {isAuthenticated ? (
-                <p className="text-base font-medium text-brand-muted">Usaremos los datos de tu cuenta para avisarte sobre tu pedido.</p>
-              ) : (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div className="sm:col-span-2">
-                    <FormField label="Nombre completo" required error={errors.invitado_nombre?.message}>
-                      <Input placeholder="Juan Pérez" autoComplete="name" {...register("invitado_nombre")} error={errors.invitado_nombre} className={campo(errors.invitado_nombre)} />
-                    </FormField>
-                  </div>
-                  <FormField label="Teléfono" required error={errors.invitado_telefono?.message}>
-                    <InputCelular {...register("invitado_telefono")} error={errors.invitado_telefono} className={campo(errors.invitado_telefono)} />
-                  </FormField>
-                  <FormField label="Correo electrónico" required error={errors.invitado_email?.message}>
-                    <Input
-                      type="email"
-                      autoComplete="email"
-                      placeholder="tucorreo@ejemplo.com"
-                      {...register("invitado_email")}
-                      error={errors.invitado_email}
-                      className={campo(errors.invitado_email)}
-                    />
-                  </FormField>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-
-        <aside id="tu-pedido" className="min-w-0 scroll-mt-24 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:rounded-2xl">
-          <Card className="border-2 border-brand-line shadow-elevated">
-            <CardContent className="space-y-6 p-5 sm:p-6">
-              <h2 className={TITULO_SECCION}>Tu pedido</h2>
-              <ul className="divide-y divide-brand-line" aria-label="Platillos de tu pedido">
+              <ul className="carrito-lista" aria-label="Platillos de tu pedido">
                 {items.map((item) => (
                   <ItemCarrito
                     key={item.productoId}
@@ -457,22 +386,108 @@ export default function CarritoPage() {
                   />
                 ))}
               </ul>
+              <Link to="/#carta" className="carrito-texto-enlace carrito-volver">
+                <ArrowLeft aria-hidden="true" /> Seguir comprando
+              </Link>
+            </Card>
 
-              {esCliente && (
-                <CuponCheckout
-                  subtotal={subtotalActual}
-                  aplicado={cupon}
-                  onAplicar={setCupon}
-                  onQuitar={() => setCupon(null)}
-                />
-              )}
+            <a href="#tu-pedido" className="carrito-salto">
+              <span>{formatearPrecio(totalConDescuento)}</span>
+              <span className="carrito-texto-enlace">Ver tu pedido</span>
+            </a>
 
-              <div className="space-y-3 border-t-2 border-brand-line pt-5">
-                <h3 className="text-sm font-bold uppercase tracking-wider text-brand-muted">Resumen del pedido</h3>
-                <dl className="space-y-2 text-base">
-                  <div className="flex justify-between">
-                    <dt className="font-medium text-brand-muted">Subtotal</dt>
-                    <dd className="font-semibold tabular-nums">{formatearPrecio(subtotalActual)}</dd>
+            <Card className="carrito-panel">
+              <CardContent className="space-y-5 p-5 sm:p-6">
+                <h2 className={TITULO_SECCION}>Modalidad de entrega</h2>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <OpcionModalidad
+                    valor="RECOJO"
+                    actual={modalidad}
+                    icono={Store}
+                    titulo="Recojo en sede"
+                    descripcion="Pasas a recoger tu pedido cuando esté listo."
+                    registro={register("modalidad")}
+                  />
+                  <OpcionModalidad
+                    valor="DELIVERY"
+                    actual={modalidad}
+                    icono={Bike}
+                    titulo="Delivery a domicilio"
+                    descripcion="Te lo llevamos a la dirección que indiques."
+                    registro={register("modalidad")}
+                  />
+                </div>
+
+                {modalidad === "DELIVERY" && (
+                  <div className="space-y-3">
+                    <FormField label="Dirección de entrega" required error={errors.direccion_entrega?.message}>
+                      <Input
+                        placeholder="Av. Ejemplo 123, referencia"
+                        autoComplete="street-address"
+                        {...register("direccion_entrega")}
+                        error={errors.direccion_entrega}
+                        className={campo(errors.direccion_entrega)}
+                      />
+                    </FormField>
+                    <BotonUbicacion
+                      onDireccion={(direccion) => setValue("direccion_entrega", direccion, { shouldValidate: true, shouldDirty: true })}
+                    />
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card className="carrito-panel">
+              <CardContent className="space-y-5 p-5 sm:p-6">
+                <h2 className={TITULO_SECCION}>Datos de contacto</h2>
+                {isAuthenticated ? (
+                  <p className="text-base font-medium text-brand-muted">Usaremos los datos de tu cuenta para avisarte sobre tu pedido.</p>
+                ) : (
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div className="sm:col-span-2">
+                      <FormField label="Nombre completo" required error={errors.invitado_nombre?.message}>
+                        <Input placeholder="Juan Pérez" autoComplete="name" {...register("invitado_nombre")} error={errors.invitado_nombre} className={campo(errors.invitado_nombre)} />
+                      </FormField>
+                    </div>
+                    <FormField label="Teléfono" required error={errors.invitado_telefono?.message}>
+                      <InputCelular {...register("invitado_telefono")} error={errors.invitado_telefono} className={campo(errors.invitado_telefono)} />
+                    </FormField>
+                    <FormField label="Correo electrónico" required error={errors.invitado_email?.message}>
+                      <Input
+                        type="email"
+                        autoComplete="email"
+                        placeholder="tucorreo@ejemplo.com"
+                        {...register("invitado_email")}
+                        error={errors.invitado_email}
+                        className={campo(errors.invitado_email)}
+                      />
+                    </FormField>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+
+          <aside id="tu-pedido" className="carrito-resumen" aria-labelledby="carrito-resumen-titulo" tabIndex={-1}>
+            <Card className="carrito-panel">
+              <h2 id="carrito-resumen-titulo" className="carrito-resumen-titulo">
+                <ReceiptText aria-hidden="true" /> Resumen del pedido
+              </h2>
+              <CardContent className="carrito-resumen-cuerpo">
+
+                {esCliente && (
+                  <CuponCheckout
+                    subtotal={subtotalActual}
+                    aplicado={cupon}
+                    onAplicar={setCupon}
+                    onQuitar={() => setCupon(null)}
+                  />
+                )}
+
+                <dl className="carrito-totales">
+                  <div>
+                    <dt>Subtotal <small>({totalPlatillos} {totalPlatillos === 1 ? "platillo" : "platillos"})</small></dt>
+                    <dd>{formatearPrecio(subtotalActual)}</dd>
                   </div>
                   {cupon && (
                     <div className="flex justify-between text-brand-success" data-descuento-cupon>
@@ -480,24 +495,39 @@ export default function CarritoPage() {
                       <dd className="font-semibold tabular-nums">−{formatearPrecio(cupon.descuento)}</dd>
                     </div>
                   )}
-                  <div className="flex justify-between">
-                    <dt className="font-medium text-brand-muted">Envío</dt>
-                    <dd className="font-semibold">{modalidad === "DELIVERY" ? "Se calcula al confirmar" : "Sin costo"}</dd>
+                  <div>
+                    <dt>Envío</dt>
+                    <dd>{modalidad === "DELIVERY" ? "Se calcula al confirmar" : "Sin costo"}</dd>
                   </div>
-                  <div className="flex items-baseline justify-between border-t border-brand-line pt-3">
-                    <dt className="font-display text-lg font-extrabold text-brand-ink">{modalidad === "DELIVERY" ? "Total sin envío" : "Total"}</dt>
-                    <dd className="font-display text-3xl font-extrabold tabular-nums text-brand-orange">{formatearPrecio(totalConDescuento)}</dd>
+                  <div className="carrito-total">
+                    <dt>{modalidad === "DELIVERY" ? "Total sin envío" : "Total a pagar"}</dt>
+                    <dd>{formatearPrecio(totalConDescuento)}</dd>
                   </div>
                 </dl>
-              </div>
 
-              <Button type="submit" variant="orange" className="min-h-14 w-full text-lg font-extrabold shadow-elevated" disabled={submitting}>
-                {submitting ? <Spinner size="sm" /> : "Continuar al pago"}
-              </Button>
-            </CardContent>
-          </Card>
-        </aside>
-      </form>
+                <Button type="submit" variant="orange" className="carrito-accion w-full" disabled={submitting}>
+                  {submitting ? <Spinner size="sm" /> : <><ShoppingCart aria-hidden="true" /> Continuar al pago</>}
+                </Button>
+
+                {sede?.nombre && (
+                  <div className="carrito-sede">
+                    <div>
+                      <MapPin aria-hidden="true" />
+                      <p><strong>{modalidad === "DELIVERY" ? "Preparado en" : "Recoger en"}: {sede.nombre}</strong>{sede.direccion && <span>{sede.direccion}</span>}</p>
+                    </div>
+                    {horario && (
+                      <div>
+                        <Clock aria-hidden="true" />
+                        <p><strong>Horario de atención</strong><span>{horario}</span></p>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </aside>
+        </form>
+      </div>
     </div>
   );
 }

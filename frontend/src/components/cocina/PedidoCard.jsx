@@ -3,12 +3,6 @@ import { MODALIDAD_LABELS } from "@/utils/constants";
 import { esPedidoAntiguoKds, nivelTiempoKds, textoTiempoKds } from "@/utils/tiempoKds";
 import { cn } from "@/lib/utils";
 
-const ACENTOS = {
-  RECIBIDO: "border-l-[var(--kds-oro)]",
-  EN_PREPARACION: "border-l-[var(--ra-acento)]",
-  LISTO: "border-l-[var(--kds-exito)]",
-};
-
 const ETIQUETAS_BOTON = {
   EN_PREPARACION: "Empezar preparación",
   LISTO: "Marcar listo",
@@ -38,21 +32,16 @@ export function PedidoCard({ pedido, siguienteEstado, onAvanzar, avanzando }) {
       data-codigo={pedido.codigo}
       data-nivel-tiempo={nivel}
       tabIndex={0}
-      className={cn(
-        "flex flex-col gap-4 rounded-[12px] border border-l-8 border-[var(--kds-borde)] bg-[var(--kds-tarjeta)] p-4 shadow-[var(--ra-sombra-tarjeta)] lg:p-5",
-        "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--kds-foco)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--kds-fondo)]",
-        nivel === "demorado" && "border-[var(--kds-error)]",
-        ACENTOS[pedido.estado] || "border-l-[var(--kds-borde)]"
-      )}
+      className="kds-tarjeta"
     >
       <div className="space-y-2">
-        <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
-          <span className="min-w-0 break-words font-display text-2xl font-extrabold tracking-wide text-[var(--kds-texto)] xl:text-3xl">
+        <div className="kds-fila-codigo">
+          <span className="kds-codigo">
             {pedido.codigo}
           </span>
           <span
             className={cn(
-              "inline-flex w-fit items-center gap-1.5 rounded-full border px-2.5 py-1 text-sm font-semibold tabular-nums",
+              "kds-tiempo",
               tiempo.clases
             )}
           >
@@ -63,7 +52,7 @@ export function PedidoCard({ pedido, siguienteEstado, onAvanzar, avanzando }) {
           </span>
         </div>
 
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-lg font-bold text-[var(--kds-texto)]">
+        <p className="kds-modalidad">
           <ModalidadIcon className="h-5 w-5 shrink-0 text-[var(--kds-oro)]" aria-hidden="true" />
           {pedido.modalidad === "EN_MESA" && pedido.mesaNumero != null
             ? `Mesa ${pedido.mesaNumero}`
@@ -76,20 +65,20 @@ export function PedidoCard({ pedido, siguienteEstado, onAvanzar, avanzando }) {
             </span>
           )}
         </p>
-        <p className="text-sm font-semibold text-[var(--kds-texto-suave)]">Estado: {pedido.estado === "EN_PREPARACION" ? "En preparación" : pedido.estado[0] + pedido.estado.slice(1).toLowerCase()}</p>
+        <p className="sr-only">Estado: {pedido.estado === "EN_PREPARACION" ? "En preparación" : pedido.estado[0] + pedido.estado.slice(1).toLowerCase()}</p>
       </div>
 
-      <ul className="space-y-3 border-t border-[var(--kds-borde)] pt-4">
+      <ul className="kds-platos">
         {pedido.items.map((item, i) => (
-          <li key={i} className="flex items-start gap-3">
-            <span className="min-w-[2.25rem] text-right font-display text-3xl font-extrabold leading-none tabular-nums text-[var(--kds-oro)]">
+          <li key={i}>
+            <span className="kds-cantidad">
               {item.cantidad}
-              <span className="sr-only">×</span>
+              <span> ×</span>
             </span>
-            <span className="min-w-0 flex-1 text-lg font-semibold leading-snug text-[var(--kds-texto)]">
+            <span className="kds-plato">
               {item.nombre_producto}
               {item.nota && (
-                <span className="mt-1.5 flex items-start gap-1.5 rounded-md border border-[var(--kds-oro)] bg-[var(--kds-oro)]/15 px-2 py-1.5 text-base font-semibold italic text-[var(--kds-texto)]">
+                <span className="kds-nota">
                   <MessageSquareText className="mt-0.5 h-4 w-4 shrink-0 text-[var(--kds-oro)]" aria-hidden="true" />
                   <span>"{item.nota}"</span>
                 </span>
@@ -104,12 +93,7 @@ export function PedidoCard({ pedido, siguienteEstado, onAvanzar, avanzando }) {
           type="button"
           onClick={() => onAvanzar(pedido, siguienteEstado)}
           disabled={avanzando}
-          className={cn(
-            "mt-1 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-[10px]",
-            "bg-brand-accent px-4 py-3 text-lg font-bold text-brand-surface",
-            "transition duration-150 ease-out active:scale-[0.97]",
-            "hover:bg-brand-accent-hover disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--kds-foco)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--kds-superficie)]"
-          )}
+          className="kds-avanzar"
         >
           {ETIQUETAS_BOTON[siguienteEstado]}
           <ChevronRight className="h-5 w-5" aria-hidden="true" />

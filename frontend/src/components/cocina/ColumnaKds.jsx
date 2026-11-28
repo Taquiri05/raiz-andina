@@ -1,23 +1,17 @@
 import { useEffect, useMemo, useRef } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChefHat, ChevronDown, ClipboardList, ConciergeBell } from "lucide-react";
 import { esPedidoAntiguoKds } from "@/utils/tiempoKds";
 import { PedidoCard } from "./PedidoCard";
 
-// Color de acento propio de cada columna (franja superior y punto del contador).
-const ACENTOS_COLUMNA = {
-  RECIBIDO: "border-t-[var(--kds-oro)]",
-  EN_PREPARACION: "border-t-[var(--ra-acento)]",
-  LISTO: "border-t-[var(--kds-exito)]",
+const ENCABEZADOS = {
+  RECIBIDO: { icono: ClipboardList, descripcion: "Por iniciar preparación" },
+  EN_PREPARACION: { icono: ChefHat, descripcion: "Pedidos que se están cocinando" },
+  LISTO: { icono: ConciergeBell, descripcion: "Listos para entrega o recojo" },
 };
-const PUNTOS_COLUMNA = {
-  RECIBIDO: "bg-[var(--kds-oro)]",
-  EN_PREPARACION: "bg-[var(--ra-acento)]",
-  LISTO: "bg-[var(--kds-exito)]",
-};
-
-export function ColumnaKds({ columna, pedidos, onAvanzar, idsEnVuelo }) {
+export function ColumnaKds({ columna, pedidos, onAvanzar, idsEnVuelo, buscando }) {
   const esListo = columna.estado === "LISTO";
   const listaRef = useRef(null);
+  const { icono: Icono, descripcion } = ENCABEZADOS[columna.estado];
   // Recibido y En preparación: el más viejo arriba. Listo: el que pasó a Listo más recientemente arriba.
   const { activos, antiguos } = useMemo(() => {
     const comparar = esListo
@@ -47,27 +41,26 @@ export function ColumnaKds({ columna, pedidos, onAvanzar, idsEnVuelo }) {
 
   return (
     <section
-      className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[12px] border border-t-8 border-[var(--kds-borde)] bg-[var(--kds-superficie)] shadow-[var(--ra-sombra-tarjeta)] ${ACENTOS_COLUMNA[columna.estado] || ""}`}
+      className="kds-columna"
+      data-kds-estado={columna.estado}
+      aria-labelledby={`kds-titulo-${columna.estado}`}
     >
       {/* div, no <header>: es el título de una columna, no un banner de
           página — con <header> el documento terminaría con 4 landmarks de
           header (este ×3 + el de la página), ambiguos para lectores de
           pantalla y para cualquier `page.locator("header")`. */}
-      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--kds-borde)] bg-[var(--kds-superficie)] px-5 py-4">
-        <h2 className="flex items-center gap-2.5 font-display text-xl font-extrabold uppercase tracking-wide text-[var(--kds-texto)]">
-          <span className={`h-3 w-3 shrink-0 rounded-full ${PUNTOS_COLUMNA[columna.estado] || ""}`} aria-hidden="true" />
-          {columna.titulo}
-        </h2>
-        <span className="min-w-10 rounded-full border border-[var(--kds-borde)] bg-[var(--kds-tarjeta)] px-3 py-1 text-center text-lg font-extrabold tabular-nums text-[var(--kds-texto)]">
-          {activos.length}
-        </span>
+      <div className="kds-columna-titulo">
+        <Icono aria-hidden="true" />
+        <div>
+          <h2 id={`kds-titulo-${columna.estado}`}>{columna.titulo}</h2>
+          <p>{descripcion}</p>
+        </div>
+        <span className="kds-columna-conteo">{activos.length}</span>
       </div>
 
-      <div ref={listaRef} className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+      <div ref={listaRef} className="kds-lista" data-scroll-interno>
         {activos.length === 0 && antiguos.length === 0 ? (
-          <p className="mt-10 text-center text-lg font-semibold text-[var(--kds-texto-suave)]">
-            Sin pedidos
-          </p>
+          <p className="kds-sin-pedidos">{buscando ? "Sin coincidencias" : "Sin pedidos"}</p>
         ) : (
           activos.map(tarjeta)
         )}

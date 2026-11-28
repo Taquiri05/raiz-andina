@@ -1,14 +1,49 @@
 import { formatearHorario12 } from "@/utils/fechaHora";
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { MapPin, Clock, Phone, Check } from "lucide-react";
+import { Award, Check, Clock, LogIn, MapPin, Phone } from "lucide-react";
 import { sedeService } from "@/services/sedeService";
 import { getErrorMessage } from "@/services/api";
 import { useSedeStore } from "@/store/sedeStore";
 import { useCarritoStore } from "@/store/carritoStore";
-import { Card, CardContent } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
 import { formatearTelefono } from "@/utils/peru";
 import { LoadingPage, Alert } from "@/components/ui/Spinner";
+import { ImagenProducto } from "@/components/ui/ImagenProducto";
+import { PlatilloSinFoto } from "@/components/carta/PlatilloSinFoto";
+import "./seleccionar-sede.css";
+
+function TarjetaSede({ sede, activa, horario, onElegir }) {
+  const portada = sede.portadas?.[0]?.url ?? sede.portada_url;
+  const idNombre = `sede-nombre-${sede.id}`;
+  const idAccion = `sede-accion-${sede.id}`;
+
+  return (
+    <article className="sedes-tarjeta" data-seleccionada={activa} onClick={() => onElegir(sede)}>
+      <ImagenProducto
+        url={portada}
+        alt={`Portada de ${sede.nombre}`}
+        ancho={800}
+        proporcion="2/1"
+        forzarCover
+        className="sedes-foto"
+        fallback={<PlatilloSinFoto />}
+      />
+      <div className="sedes-tarjeta-cuerpo">
+        <h3 id={idNombre}>{sede.nombre}</h3>
+        <div className="sedes-datos">
+          {sede.direccion && <p><MapPin aria-hidden="true" /> {sede.direccion}</p>}
+          {horario && <p><Clock aria-hidden="true" /> {horario}</p>}
+          {sede.telefono && <p><Phone aria-hidden="true" /> {formatearTelefono(sede.telefono)}</p>}
+        </div>
+        <button type="button" className="sedes-accion" aria-labelledby={`${idNombre} ${idAccion}`}>
+          {activa ? <Check aria-hidden="true" /> : <LogIn aria-hidden="true" />}
+          <span id={idAccion}>{activa ? "Sede seleccionada" : "Elegir esta sede"}</span>
+        </button>
+      </div>
+    </article>
+  );
+}
 
 /**
  * RF-MEN-00: el cliente elige su sede antes de ver la carta o pedir. Se
@@ -23,85 +58,69 @@ export default function SeleccionarSedePage() {
   const [sedes, setSedes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [intento, setIntento] = useState(0);
 
   useEffect(() => {
+    let vigente = true;
     sedeService
       .listar()
-      .then(setSedes)
-      .catch((err) => setError(getErrorMessage(err)))
-      .finally(() => setLoading(false));
-  }, []);
+      .then((datos) => { if (vigente) setSedes(datos); })
+      .catch((err) => { if (vigente) setError(getErrorMessage(err)); })
+      .finally(() => { if (vigente) setLoading(false); });
+    return () => { vigente = false; };
+  }, [intento]);
+
+  const reintentar = () => {
+    setError("");
+    setLoading(true);
+    setIntento((actual) => actual + 1);
+  };
 
   const onElegir = (sede) => {
     const carritoVaciado = useCarritoStore.getState().sincronizarSede(sede.id);
     elegirSede(sede);
-    const regreso = searchParams.get("regreso") === "/reservas" ? "/reservas" : "/";
+    const origen = searchParams.get("regreso");
+    const regreso = origen === "/reservas" ? "/reservas" : origen === "carta" ? "/#carta" : "/";
     navigate(regreso, carritoVaciado ? { state: { carritoVaciado: true } } : undefined);
   };
 
-  if (loading) return <LoadingPage message="Buscando sedes..." />;
+  const horarios = sedes.map((sede) => formatearHorario12(sede.hora_apertura, sede.hora_cierre));
+  const horarioComun = sedes.length > 1 && horarios.every((horario) => horario && horario === horarios[0])
+    ? horarios[0] : null;
 
   return (
-    <div className="page-container max-w-2xl mx-auto">
-      <h1 className="font-display text-2xl font-bold text-brand-brick mb-2 text-center">
-        Elige tu sede
-      </h1>
-      <p className="text-brand-muted text-center mb-8">
-        La carta, el carrito y los tiempos de entrega dependen de la sede que elijas.
-      </p>
-
-      {error && (
-        <Alert variant="error" className="mb-6">
-          {error}
-        </Alert>
-      )}
-
-      <div className="grid gap-4">
-        {sedes.map((sede) => {
-          const activa = sede.id === sedeId;
-          return (
-            <Card
-              key={sede.id}
-              role="button"
-              tabIndex={0}
-              onClick={() => onElegir(sede)}
-              onKeyDown={(evento) => {
-                if (evento.key === "Enter" || evento.key === " ") {
-                  evento.preventDefault();
-                  onElegir(sede);
-                }
-              }}
-              aria-pressed={activa}
-              className={`cursor-pointer text-left transition-shadow hover:shadow-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange focus-visible:ring-offset-2 ${
-                activa ? "border-brand-orange ring-2 ring-brand-orange" : ""
-              }`}
-            >
-              <CardContent className="pt-6 flex items-start justify-between gap-4">
-                <div className="min-w-0">
-                  <h3 className="font-semibold text-brand-brick text-lg">{sede.nombre}</h3>
-                  <p className="text-sm text-brand-muted flex items-start gap-1.5 mt-1 break-words">
-                    <MapPin className="h-4 w-4 shrink-0" /> {sede.direccion}
-                  </p>
-                  <p className="text-sm text-brand-muted flex items-center gap-1.5 mt-1">
-                    <Clock className="h-4 w-4 shrink-0" />
-                    {formatearHorario12(sede.hora_apertura, sede.hora_cierre)}
-                  </p>
-                  {sede.telefono && (
-                    <p className="text-sm text-brand-muted flex items-center gap-1.5 mt-1">
-                      <Phone className="h-4 w-4 shrink-0" /> {formatearTelefono(sede.telefono)}
-                    </p>
-                  )}
-                </div>
-                {activa && <Check className="h-5 w-5 text-brand-orange shrink-0" />}
-              </CardContent>
-            </Card>
-          );
-        })}
-
-        {sedes.length === 0 && !error && (
-          <p className="text-center text-brand-muted py-12">
-            No hay sedes activas en este momento.
+    <div className="sedes-publicas">
+      <header className="sedes-portada">
+        <div className="sedes-ancho">
+          <p className="sedes-etiqueta">Nuestras sedes</p>
+          <h1 aria-label="Conoce nuestras sedes. Elige tu sede">Conoce nuestras <span>Sedes</span></h1>
+          <p className="sedes-descripcion">
+            Visítanos en la sede de tu preferencia y disfruta de la auténtica cocina ayacuchana.
           </p>
+        </div>
+      </header>
+
+      <div className="sedes-ancho sedes-contenido">
+        {loading ? <LoadingPage message="Buscando sedes…" /> : error ? (
+          <div className="sedes-estado">
+            <Alert variant="error">{error}</Alert>
+            <Button type="button" onClick={reintentar}>Reintentar</Button>
+          </div>
+        ) : sedes.length === 0 ? (
+          <p className="sedes-estado sedes-vacio" role="status">No hay sedes activas en este momento.</p>
+        ) : (
+          <>
+            <div className="sedes-grilla">
+              {sedes.map((sede, indice) => (
+                <TarjetaSede key={sede.id} sede={sede} activa={sede.id === sedeId} horario={horarios[indice]} onElegir={onElegir} />
+              ))}
+            </div>
+            <ul className="sedes-beneficios" aria-label="Beneficios de nuestras sedes">
+              <li><MapPin aria-hidden="true" /><div><strong>Ubicaciones estratégicas</strong><p>Encuentra la sede más cercana en Ayacucho.</p></div></li>
+              <li><Clock aria-hidden="true" /><div><strong>{horarioComun ? "Mismo horario en todas las sedes" : "Horarios por sede"}</strong><p>{horarioComun ?? "Consulta el horario de la sede que elijas."}</p></div></li>
+              <li><Award aria-hidden="true" /><div><strong>La misma calidad y sabor</strong><p>En cualquiera de nuestras sedes.</p></div></li>
+            </ul>
+          </>
         )}
       </div>
     </div>

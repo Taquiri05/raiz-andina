@@ -1,11 +1,18 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { KeyRound, MapPin, Pencil, Power, PowerOff } from "lucide-react";
-import { Badge } from "@/components/ui/Badge";
+import { Activity, Ban, CalendarDays, Check, ChevronDown, Ellipsis, KeyRound, Layers, Mail, MapPin, Pencil, Power, PowerOff, Settings, Shield, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
 import { Spinner } from "@/components/ui/Spinner";
 import { formatearTelefono } from "@/utils/peru";
 import { etiquetaRol, nombreDeSede, ultimoAcceso } from "@/utils/cuentas";
+import { ASPECTO_ROL } from "./aspectoCuentas";
+
+const COLUMNAS = [
+  { titulo: "Nombre", icono: UserRound }, { titulo: "Correo", icono: Mail },
+  { titulo: "Rol", icono: Layers }, { titulo: "Sede", icono: MapPin },
+  { titulo: "Estado", icono: Activity }, { titulo: "Último acceso", icono: CalendarDays },
+  { titulo: "Acciones", icono: Settings },
+];
 
 /** Acciones de cada cuenta. Restablecer contraseña solo existe para cuentas activas (el servidor lo exige). */
 export function accionesDeCuenta(cuenta) {
@@ -62,7 +69,8 @@ export function MenuAcciones({ cuenta, onAccion, ocupada = false, abiertoInicial
         ref={boton}
         type="button"
         variant="outline"
-        size="icon"
+        size="sm"
+        className="cuentas-accion"
         aria-haspopup="menu"
         aria-expanded={abierto}
         aria-controls={abierto ? menuId : undefined}
@@ -71,14 +79,15 @@ export function MenuAcciones({ cuenta, onAccion, ocupada = false, abiertoInicial
         disabled={ocupada}
         onClick={() => setAbierto((v) => !v)}
       >
-        {ocupada ? <Spinner size="sm" /> : <span aria-hidden="true" className="text-xl font-extrabold leading-none">⋯</span>}
+        {ocupada ? <Spinner size="sm" /> : <Ellipsis aria-hidden="true" />}
+        Acciones <ChevronDown aria-hidden="true" />
       </Button>
       {abierto && (
         <ul
           id={menuId}
           role="menu"
           aria-label={`Acciones de ${cuenta.nombre}`}
-          className="absolute right-0 top-full z-30 mt-1 w-64 rounded-xl border border-brand-line bg-brand-surface p-1 shadow-elevated"
+          className="cuentas-menu"
         >
           {acciones.map(({ id, etiqueta, Icono }) => (
             <li key={id} role="none">
@@ -100,36 +109,45 @@ export function MenuAcciones({ cuenta, onAccion, ocupada = false, abiertoInicial
   );
 }
 
-const InsigniaEstado = ({ activo }) => (
-  <Badge variant={activo ? "success" : "danger"} className="text-base">{activo ? "Activa" : "Inactiva"}</Badge>
-);
+function InsigniaEstado({ activo }) {
+  const Icono = activo ? Check : Ban;
+  return <span className="cuentas-insignia cuentas-estado" data-activa={activo}><Icono aria-hidden="true" /><span>{activo ? "Activa" : "Inactiva"}</span></span>;
+}
+
+function InsigniaRol({ rol }) {
+  const { tono, icono: Icono } = ASPECTO_ROL[rol] || { icono: Shield };
+  return <span className="cuentas-insignia cuentas-rol" data-tono={tono}><Icono aria-hidden="true" /><span>{etiquetaRol(rol)}</span></span>;
+}
+
+function AvatarCuenta() {
+  return <span className="cuentas-avatar" aria-hidden="true"><UserRound /></span>;
+}
 
 /** Tabla de escritorio. Sin contenedor con desplazamiento para que el menú «⋯» no quede recortado. */
 export function TablaCuentas({ cuentas, sedes, onAccion, idsEnVuelo = new Set(), menuAbiertoId = null }) {
   return (
-    <table className="w-full border-separate border-spacing-0 overflow-visible rounded-xl border border-brand-line bg-brand-surface text-base" data-tabla-cuentas>
+    <table className="cuentas-tabla" data-tabla-cuentas>
       <caption className="sr-only">Cuentas de personal</caption>
       <thead>
-        <tr className="bg-brand-cream text-left text-brand-ink">
-          {["Nombre", "Correo", "Rol", "Sede", "Estado", "Último acceso"].map((titulo) => (
-            <th key={titulo} scope="col" className="border-b border-brand-line px-4 py-3 font-bold">{titulo}</th>
+        <tr>
+          {COLUMNAS.map(({ titulo, icono: Icono }) => (
+            <th key={titulo} scope="col">{titulo}<Icono aria-hidden="true" /></th>
           ))}
-          <th scope="col" className="border-b border-brand-line px-4 py-3 text-right font-bold"><span className="sr-only">Acciones</span></th>
         </tr>
       </thead>
       <tbody>
         {cuentas.map((c) => (
-          <tr key={c.id} data-cuenta={c.email} className="align-middle">
-            <th scope="row" className="border-b border-brand-line px-4 py-3 text-left font-semibold text-brand-ink">{c.nombre}</th>
-            <td className="break-all border-b border-brand-line px-4 py-3 text-brand-ink">
+          <tr key={c.id} data-cuenta={c.email}>
+            <th scope="row"><span className="cuentas-nombre"><AvatarCuenta /><span>{c.nombre}</span></span></th>
+            <td>
               {c.email}
               {c.telefono && <span className="block text-brand-muted">{formatearTelefono(c.telefono)}</span>}
             </td>
-            <td className="border-b border-brand-line px-4 py-3"><Badge variant="info" className="text-base">{etiquetaRol(c.rol)}</Badge></td>
-            <td className="border-b border-brand-line px-4 py-3 text-brand-ink">{nombreDeSede(sedes, c.sede_id)}</td>
-            <td className="border-b border-brand-line px-4 py-3"><InsigniaEstado activo={c.activo} /></td>
-            <td className="border-b border-brand-line px-4 py-3 text-brand-ink">{ultimoAcceso(c.ultimo_acceso)}</td>
-            <td className="border-b border-brand-line px-4 py-3 text-right">
+            <td><InsigniaRol rol={c.rol} /></td>
+            <td>{nombreDeSede(sedes, c.sede_id)}</td>
+            <td><InsigniaEstado activo={c.activo} /></td>
+            <td>{ultimoAcceso(c.ultimo_acceso)}</td>
+            <td>
               <MenuAcciones cuenta={c} onAccion={onAccion} ocupada={idsEnVuelo.has(c.id)} abiertoInicial={menuAbiertoId === c.id} />
             </td>
           </tr>
@@ -142,23 +160,23 @@ export function TablaCuentas({ cuentas, sedes, onAccion, idsEnVuelo = new Set(),
 /** Tarjetas para móvil y tablet: cada dato con su etiqueta, sin tabla ni desplazamiento horizontal. */
 export function TarjetasCuentas({ cuentas, sedes, onAccion, idsEnVuelo = new Set(), menuAbiertoId = null }) {
   return (
-    <ul className="grid gap-3" data-tarjetas-cuentas>
+    <ul className="cuentas-tarjetas" data-tarjetas-cuentas>
       {cuentas.map((c) => (
         <li key={c.id}>
-          <Card data-cuenta={c.email}>
+          <Card data-cuenta={c.email} className="cuentas-tarjeta">
             <CardContent className="space-y-3 p-4">
-              <div className="flex items-start justify-between gap-3">
+              <div className="cuentas-nombre">
+                <AvatarCuenta />
                 <div className="min-w-0">
-                  <h3 className="break-words text-lg font-bold text-brand-ink">{c.nombre}</h3>
-                  <p className="break-all text-base text-brand-muted">{c.email}</p>
+                  <h3 className="text-lg font-bold text-brand-ink">{c.nombre}</h3>
+                  <p className="text-base text-brand-muted">{c.email}</p>
                 </div>
-                <MenuAcciones cuenta={c} onAccion={onAccion} ocupada={idsEnVuelo.has(c.id)} abiertoInicial={menuAbiertoId === c.id} />
               </div>
               <div className="flex flex-wrap gap-2">
-                <Badge variant="info" className="text-base">{etiquetaRol(c.rol)}</Badge>
+                <InsigniaRol rol={c.rol} />
                 <InsigniaEstado activo={c.activo} />
               </div>
-              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-base">
+              <dl className="cuentas-tarjeta-datos">
                 <dt className="font-semibold text-brand-muted">Sede</dt>
                 <dd className="text-brand-ink">{nombreDeSede(sedes, c.sede_id)}</dd>
                 <dt className="font-semibold text-brand-muted">Último acceso</dt>
@@ -170,6 +188,9 @@ export function TarjetasCuentas({ cuentas, sedes, onAccion, idsEnVuelo = new Set
                   </>
                 )}
               </dl>
+              <div className="cuentas-tarjeta-pie">
+                <MenuAcciones cuenta={c} onAccion={onAccion} ocupada={idsEnVuelo.has(c.id)} abiertoInicial={menuAbiertoId === c.id} />
+              </div>
             </CardContent>
           </Card>
         </li>

@@ -1,0 +1,158 @@
+.takeaway-pagina {
+  --catalogo-fondo: #f7ebdc;
+  --catalogo-panel: #fcf2e5;
+  --catalogo-tinta: #32180f;
+  --catalogo-acento: #963d0f;
+  --catalogo-borde: #d8bda6;
+  --takeaway-escala: clamp(1rem, .92vw, 2rem);
+  --takeaway-ancla: calc(var(--altura-navbar-carta, 72px) + 16px);
+  background: var(--catalogo-fondo);
+  color: var(--catalogo-tinta);
+  padding-bottom: clamp(2rem, 5vw, 6rem);
+  font-size: var(--takeaway-escala);
+}
+
+.takeaway-ancho {
+  width: calc(100% - 2 * clamp(1rem, 4.4vw, 10rem));
+  max-width: 220rem;
+  margin-inline: auto;
+}
+
+.takeaway-portada {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #fff3e4;
+  background: radial-gradient(ellipse at right, #643619, #241108 75%);
+}
+
+.takeaway-portada > img,
+.takeaway-portada::after { position: absolute; inset: 0; width: 100%; height: 100%; }
+.takeaway-portada > img { z-index: -2; object-fit: cover; object-position: 62% 53%; }
+.takeaway-portada::after {
+  content: "";
+  z-index: -1;
+  background: linear-gradient(90deg, rgb(30 16 8 / 96%), rgb(30 16 8 / 87%) 47%, rgb(30 16 8 / 27%) 83%);
+}
+.takeaway-presentacion { padding: clamp(1.8rem, 3.2vw, 6rem) 0 clamp(3.15rem, 5vw, 8rem); }
+.takeaway-presentacion h1 {
+  display: flex;
+  align-items: center;
+  gap: .3em;
+  font-family: "Fraunces Portada", Georgia, serif;
+  font-size: clamp(2.1rem, 4vw, 8rem);
+  font-weight: 600;
+  line-height: 1.05;
+}
+.takeaway-presentacion h1 strong { color: #ffae6f; font-weight: inherit; }
+.takeaway-presentacion h1 svg { width: .8em; height: .8em; flex: none; color: #ffae6f; }
+.takeaway-presentacion > p { max-width: 37ch; margin-top: .6em; font-size: 1.1em; }
+.takeaway-presentacion .takeaway-presentacion-recojo { display: flex; align-items: center; gap: .5em; font-weight: 750; }
+.takeaway-presentacion-recojo svg { width: 1.2em; height: 1.2em; color: #ffae6f; }
+
+.takeaway-layout {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(11rem, .72fr) minmax(0, 3.1fr) minmax(17rem, 1.12fr);
+  grid-template-areas: "herramientas herramientas pedido" "categorias menu pedido";
+  align-items: start;
+  row-gap: 1.1em;
+  column-gap: .85em;
+  margin-top: calc(-1 * clamp(1.65rem, 2.5vw, 3.8rem));
+}
+
+.takeaway-herramientas { grid-area: herramientas; min-width: 0; }
+.takeaway-filtros:not([hidden]),
+.takeaway-ver-pedido {
+  display: flex;
+  align-items: center;
+  gap: .5em;
+  margin-top: .65em;
+  padding: .75em;
+  border-radius: .6em;
+  background: var(--catalogo-panel);
+  border: 1px solid var(--catalogo-borde);
+}
+.takeaway-filtros label { display: flex; align-items: center; gap: .5em; }
+.takeaway-filtros input { width: 1.15em; height: 1.15em; accent-color: var(--catalogo-acento); }
+.takeaway-ver-pedido { display: none; }
+.takeaway-categorias {
+  grid-area: categorias;
+  display: grid;
+  padding: .55em;
+  border: 1px solid var(--catalogo-borde);
+  border-radius: .8em;
+  background: var(--catalogo-panel);
+}
+.takeaway-categorias button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .5em;
+  min-width: 0;
+  min-height: max(44px, 2.8em);
+  padding: .45em .5em;
+  border-bottom: 1px solid var(--catalogo-borde);
+  text-align: left;
+  overflow-wrap: anywhere;
+  font-weight: 700;
+}
+.takeaway-categorias button:last-child { border-bottom: 0; }
+.takeaway-categorias button[aria-pressed="true"] { border-radius: .6em; background: var(--catalogo-acento); color: #fff3e4; }
+.takeaway-categorias svg { width: 1em; height: 1em; }
+.takeaway-menu { grid-area: menu; min-width: 0; container-type: inline-size; }
+.takeaway-menu > h2 { margin-bottom: .48em; color: var(--catalogo-tinta); font-size: 1.45em; }
+.takeaway-menu > h2::after { content: ""; display: block; width: 1.55em; height: 2px; margin-top: .2em; background: var(--catalogo-acento); }
+.takeaway-platillos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7em; }
+@container (min-width: 635px) { .takeaway-platillos { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container (max-width: 415px) { .takeaway-platillos { grid-template-columns: minmax(0, 1fr); } }
+
+.takeaway-pedido { grid-area: pedido; min-width: 0; display: grid; gap: .6em; scroll-margin-top: var(--takeaway-ancla); }
+.takeaway-resumen { border-color: var(--catalogo-borde); border-radius: .9em; background: var(--catalogo-panel); }
+.takeaway-resumen-contenido { display: grid; gap: .7em; padding: .65em; }
+.takeaway-resumen-titulo {
+  display: flex;
+  align-items: center;
+  gap: .55em;
+  border-radius: .65em;
+  padding: .6em .65em;
+  background: #653011;
+  color: #fff3e4;
+  font-size: 1.15em;
+}
+.takeaway-resumen-titulo svg,
+.takeaway-recojo > svg { width: 1.25em; height: 1.25em; flex: none; }
+.takeaway-item { display: grid; grid-template-columns: clamp(2.6rem, 4.4vw, 6rem) minmax(0, 1fr); gap: .48em; padding: .55em 0; }
+.takeaway-miniatura { aspect-ratio: 1; border-radius: .5em; overflow: hidden; }
+.takeaway-item-datos { min-width: 0; overflow-wrap: anywhere; }
+.takeaway-item-datos p { font-size: .9em; }
+.takeaway-cantidad { display: flex; flex-wrap: wrap; align-items: center; gap: .22em; margin-top: .24em; font-size: .9em; }
+.takeaway-cantidad button { width: max(34px, 1.75em); height: max(34px, 1.75em); }
+.takeaway-cantidad svg { width: .9em; height: .9em; }
+.takeaway-cantidad span { min-width: 1.25em; text-align: center; }
+.takeaway-total,
+.takeaway-recojo { display: flex; gap: .5em; border-radius: .55em; padding: .58em .65em; background: #f7e5cf; }
+.takeaway-total { justify-content: space-between; align-items: center; flex-wrap: wrap; color: #842b13; font-weight: 750; }
+.takeaway-total strong { white-space: nowrap; font-size: 1.1em; }
+.takeaway-recojo > svg { color: var(--catalogo-acento); }
+.takeaway-recojo p { font-size: .9em; }
+.takeaway-pie-pedido,
+.takeaway-datos { display: grid; gap: .65em; }
+.takeaway-datos :is(input, button) { font-size: max(16px, .92em); }
+
+@media (min-width: 1051px) {
+  .takeaway-pedido { position: sticky; top: var(--takeaway-ancla); }
+  .takeaway-items { max-height: min(32vh, 23rem); overflow-y: auto; }
+}
+
+@media (max-width: 1050px) {
+  .takeaway-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "herramientas" "categorias" "menu" "pedido"; }
+  .takeaway-ver-pedido { display: flex; width: fit-content; color: var(--catalogo-acento); font-weight: 750; }
+  .takeaway-categorias { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5em), 1fr)); gap: .3em; }
+  .takeaway-pedido { max-width: 39rem; width: 100%; margin-inline: auto; }
+}
+
+@media (max-width: 640px) {
+  .takeaway-portada::after { background: linear-gradient(90deg, rgb(30 16 8 / 94%), rgb(30 16 8 / 85%)); }
+  .takeaway-categorias { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

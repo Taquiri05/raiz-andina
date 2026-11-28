@@ -1,58 +1,64 @@
-import { Minus, Plus, Trash2 } from "lucide-react";
+import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { formatearPrecio } from "@/utils/formatters";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
+import { ImagenProducto } from "@/components/ui/ImagenProducto";
+import { PlatilloSinFoto } from "@/components/carta/PlatilloSinFoto";
 
 export function CarritoItem({ item, onUpdate, onRemove }) {
   return (
-    <div className="flex items-center gap-3 py-3 border-b border-brand-line last:border-0">
-      <div className="flex-1 min-w-0">
-        <p className="font-medium text-brand-brick truncate">{item.nombre}</p>
-        <p className="text-sm text-brand-orange">{formatearPrecio(item.precio)}</p>
+    <div className="takeaway-item">
+      <div className="takeaway-miniatura">
+        <ImagenProducto url={item.imagen_url} alt="" ancho={128} proporcion={null} forzarCover fallback={<PlatilloSinFoto compacto />} />
       </div>
-      <div className="flex items-center gap-2">
+      <div className="takeaway-item-datos">
+        <p className="font-bold text-brand-brick">{item.nombre}</p>
+        <p className="text-sm text-brand-orange">{formatearPrecio(item.precio)}</p>
+        <div className="takeaway-cantidad">
         <Button
           variant="outline"
           size="icon"
-          className="h-8 w-8"
+          aria-label={`Reducir cantidad de ${item.nombre}`}
           onClick={() => onUpdate(item.platillo_id, item.cantidad - 1)}
         >
-          <Minus className="h-3 w-3" />
+          <Minus aria-hidden="true" />
         </Button>
-        <span className="w-6 text-center font-medium">{item.cantidad}</span>
+        <span>{item.cantidad}</span>
         <Button
           variant="outline"
           size="icon"
-          className="h-8 w-8"
+          aria-label={`Aumentar cantidad de ${item.nombre}`}
           onClick={() => onUpdate(item.platillo_id, item.cantidad + 1)}
         >
-          <Plus className="h-3 w-3" />
+          <Plus aria-hidden="true" />
         </Button>
         <Button
           variant="ghost"
           size="icon"
-          className="h-8 w-8 text-brand-error"
+          className="text-brand-error"
+          aria-label={`Quitar ${item.nombre} del pedido`}
           onClick={() => onRemove(item.platillo_id)}
         >
-          <Trash2 className="h-4 w-4" />
+          <Trash2 aria-hidden="true" />
         </Button>
+        </div>
       </div>
     </div>
   );
 }
 
-export function ResumenCarrito({ items, total, children, renderItem }) {
+export function ResumenCarrito({ items, total, cantidad, children, renderItem }) {
   return (
-    <Card className="sticky top-24">
-      <CardContent className="pt-6">
-        <h3 className="font-semibold text-brand-brick mb-4">Tu pedido</h3>
+    <Card className="takeaway-resumen">
+      <CardContent className="takeaway-resumen-contenido">
+        <h2 className="takeaway-resumen-titulo"><ShoppingBag aria-hidden="true" /> Tu pedido ({cantidad})</h2>
         {items.length === 0 ? (
           <p className="text-brand-muted text-sm text-center py-8">
             Agrega platillos desde la carta
           </p>
         ) : (
           <>
-            <div className="divide-y divide-brand-line mb-4">
+            <div className="takeaway-items divide-y divide-brand-line">
               {renderItem
                 ? items.map(renderItem)
                 : items.map((item) => (
@@ -62,13 +68,13 @@ export function ResumenCarrito({ items, total, children, renderItem }) {
                     </div>
                   ))}
             </div>
-            <div className="flex justify-between items-center pt-4 border-t border-brand-line">
-              <span className="font-semibold text-brand-brick">Total</span>
-              <span className="text-xl font-bold text-brand-orange">{formatearPrecio(total)}</span>
+            <div className="takeaway-total">
+              <span>Total a pagar</span>
+              <strong>{formatearPrecio(total)}</strong>
             </div>
           </>
         )}
-        {children && <div className="mt-4">{children}</div>}
+        {children && <div className="takeaway-pie-pedido">{children}</div>}
       </CardContent>
     </Card>
   );

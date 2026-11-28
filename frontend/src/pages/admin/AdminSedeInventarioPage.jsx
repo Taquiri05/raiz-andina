@@ -26,11 +26,12 @@ import { PanelTitulo } from "@/components/admin/PanelTitulo";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
-import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Alert, EmptyState, LoadingPage } from "@/components/ui/Spinner";
 import { FILTRO_SIN_CATEGORIA, SIN_CATEGORIA, filtrarPorCategoria } from "@/utils/catalogoInsumos";
 import { cn } from "@/lib/utils";
+import { normalizarTexto } from "@/utils/busqueda";
+import "./sede-inventario.css";
 
 const POR_PAGINA = 8;
 
@@ -41,41 +42,41 @@ function TarjetaInsumo({ insumo, onReponer, onAjustar, onEditar, onMovimientos, 
   const estado = estadoStock(insumo);
   const nivel = porcentajeNivel(insumo);
   return (
-    <Card data-insumo={insumo.nombre} className={cn("min-w-0", !insumo.activo && "border-dashed bg-brand-cream shadow-none")}>
-      <CardContent className="space-y-4 p-5">
-        <div className="flex min-w-0 items-start justify-between gap-3">
-          <div className="min-w-0">
+    <Card data-insumo={insumo.nombre} data-stock={insumo.activo ? estado : "DESACTIVADO"} className="inventario-tarjeta">
+      <CardContent className="inventario-tarjeta-cuerpo">
+        <div className="inventario-tarjeta-cabecera">
+          <span className="inventario-insumo-icono"><Boxes aria-hidden="true" /></span>
+          <div className="inventario-insumo-datos">
             <h4 title={insumo.nombre} className="min-w-0 break-words font-display text-xl font-extrabold leading-tight text-brand-ink">
               {insumo.nombre}
             </h4>
             <p className="text-sm font-semibold text-brand-muted" data-categoria-insumo>{insumo.categoria || SIN_CATEGORIA}</p>
           </div>
-          <Badge variant={insumo.activo ? VARIANTE_ESTADO[estado] : "default"} className="shrink-0">{insumo.activo ? ETIQUETA_ESTADO_STOCK[estado] : "Desactivado"}</Badge>
+          <Badge variant={insumo.activo ? VARIANTE_ESTADO[estado] : "default"} className="inventario-insumo-estado">{insumo.activo ? ETIQUETA_ESTADO_STOCK[estado] : "Desactivado"}</Badge>
         </div>
 
-        <div>
-          <p className="font-display text-3xl font-extrabold tabular-nums text-brand-ink">
-            {cantidadConUnidad(insumo.stock_actual, insumo.unidad)} <span className="text-base font-bold text-brand-muted">disponibles</span>
+        <div className="inventario-existencias">
+          <p className="inventario-stock">
+            {cantidadConUnidad(insumo.stock_actual, insumo.unidad)} <span>disponibles</span>
           </p>
-          <p className="text-base text-brand-muted">Mínimo: {cantidadConUnidad(insumo.stock_minimo, insumo.unidad)}</p>
-        </div>
-
-        <div
-          role="progressbar"
-          aria-label={`Nivel de stock de ${insumo.nombre}`}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={nivel}
-          aria-valuetext={`${nivel} %, ${ETIQUETA_ESTADO_STOCK[estado]}`}
-          className="h-3 w-full overflow-hidden rounded-full border border-brand-line bg-brand-cream"
-        >
-          <div className={cn("h-full rounded-full transition-[width] duration-300", COLOR_BARRA[estado])} style={{ width: `${nivel}%` }} />
+          <p className="inventario-minimo">Mínimo: {cantidadConUnidad(insumo.stock_minimo, insumo.unidad)}</p>
+          <div
+            role="progressbar"
+            aria-label={`Nivel de stock de ${insumo.nombre}`}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={nivel}
+            aria-valuetext={`${nivel} %, ${ETIQUETA_ESTADO_STOCK[estado]}`}
+            className="inventario-nivel"
+          >
+            <div className={cn("h-full rounded-full transition-[width] duration-300", COLOR_BARRA[estado])} style={{ width: `${nivel}%` }} />
+          </div>
         </div>
 
         {!insumo.activo && <p className="text-sm font-semibold text-brand-muted">Insumo desactivado: no se descuenta, no genera alertas y no se ofrece en recetas nuevas.</p>}
 
         {insumo.activo ? (
-          <div className="grid grid-cols-2 gap-2">
+          <div className="inventario-acciones">
             <Button variant="orange" className="min-h-11" onClick={() => onReponer(insumo)}>
               <Plus className="h-4 w-4" aria-hidden="true" /> Reponer
             </Button>
@@ -88,12 +89,12 @@ function TarjetaInsumo({ insumo, onReponer, onAjustar, onEditar, onMovimientos, 
             <Button variant="ghost" className="min-h-11" onClick={() => onMovimientos(insumo)}>
               <History className="h-4 w-4" aria-hidden="true" /> Ver movimientos
             </Button>
-            <Button variant="ghost" className="col-span-2 min-h-11 text-brand-muted" onClick={() => onDesactivar(insumo)} aria-label={`Desactivar ${insumo.nombre}`}>
+            <Button variant="ghost" className="inventario-secundaria col-span-2 min-h-11 text-brand-muted" onClick={() => onDesactivar(insumo)} aria-label={`Desactivar ${insumo.nombre}`}>
               <PowerOff className="h-4 w-4" aria-hidden="true" /> Desactivar
             </Button>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-2">
+          <div className="inventario-acciones">
             <Button variant="orange" className="col-span-2 min-h-11" disabled={reactivando} onClick={() => onReactivar(insumo)} aria-label={`Reactivar ${insumo.nombre}`}>
               <Power className="h-4 w-4" aria-hidden="true" /> Reactivar
             </Button>
@@ -187,8 +188,8 @@ export default function AdminSedeInventarioPage() {
   const sinActivos = resumen.total === 0 && !viendoDesactivados && filtroEstado !== "TODOS";
   const criticos = useMemo(() => ordenarInsumos(insumos.filter((i) => i.activo)).filter((i) => estadoStock(i) !== "DISPONIBLE"), [insumos]);
   const visibles = useMemo(() => {
-    const texto = busqueda.trim().toLowerCase();
-    return ordenarInsumos(filtrarPorCategoria(filtrarInsumosPorEstado(insumos, filtroEstado), filtroCategoria), orden).filter((i) => !texto || i.nombre.toLowerCase().includes(texto));
+    const texto = normalizarTexto(busqueda);
+    return ordenarInsumos(filtrarPorCategoria(filtrarInsumosPorEstado(insumos, filtroEstado), filtroCategoria), orden).filter((i) => normalizarTexto(i.nombre).includes(texto));
   }, [insumos, busqueda, filtroEstado, filtroCategoria, orden]);
   const categoriasUsadas = useMemo(() => [...new Set(insumos.map((i) => i.categoria).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es")), [insumos]);
 
@@ -234,19 +235,20 @@ export default function AdminSedeInventarioPage() {
   if (cargando) return <LoadingPage message="Cargando inventario..." />;
 
   return (
-    <div className="w-full min-w-0 space-y-8" data-pantalla="inventario">
+    <div className="sede-inventario" data-pantalla="inventario">
       <PanelTitulo
+        className="inventario-titulo"
         titulo="Inventario de la sede"
         acciones={
-          insumos.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              <Button variant="orange" className="min-h-11 text-base font-bold" onClick={() => setModal({ tipo: "agregar" })}>
+          insumos.length > 0 && !sinActivos && (
+            <div className="inventario-titulo-acciones">
+              <Button variant="outline" className="min-h-11 text-base font-bold" onClick={() => setModal({ tipo: "agregar" })}>
                 <ListPlus className="h-5 w-5" aria-hidden="true" /> Agregar insumos
               </Button>
               <Button variant="outline" className="min-h-11 border-2 text-base font-bold" onClick={() => setModal({ tipo: "desde-carta" })}>
                 <BookOpenCheck className="h-5 w-5" aria-hidden="true" /> Agregar desde la carta
               </Button>
-              <Button variant="outline" className="min-h-11 border-2 text-base font-bold" onClick={() => setModal({ tipo: "crear" })}>
+              <Button variant="orange" className="min-h-11 text-base font-bold" onClick={() => setModal({ tipo: "crear" })}>
                 <PackagePlus className="h-5 w-5" aria-hidden="true" /> Nuevo insumo
               </Button>
             </div>
@@ -255,6 +257,12 @@ export default function AdminSedeInventarioPage() {
       >
         Controla insumos, recetas y movimientos.
       </PanelTitulo>
+
+      <nav className="inventario-accesos" aria-label="Accesos de inventario">
+        <a href="#inventario-insumos"><Boxes aria-hidden="true" /> Insumos</a>
+        <a href="#inventario-recetas"><BookOpenCheck aria-hidden="true" /> Recetas</a>
+        <a href="#inventario-movimientos"><History aria-hidden="true" /> Movimientos</a>
+      </nav>
 
       {error && <Alert variant="error">{error}</Alert>}
       {exito && <Alert variant="success">{exito}</Alert>}
@@ -269,16 +277,15 @@ export default function AdminSedeInventarioPage() {
 
       {insumos.length > 0 && (
         <>
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Resumen del inventario" data-resumen-inventario>
+          <ul className="inventario-resumen" aria-label="Resumen del inventario" data-resumen-inventario>
             {[
-              { etiqueta: "Insumos", valor: resumen.total, icono: Boxes, color: "text-brand-brick" },
-              { etiqueta: "Con stock bajo", valor: resumen.bajos, icono: AlertTriangle, color: "text-brand-warning" },
-              { etiqueta: "Agotados", valor: resumen.agotados, icono: PackageX, color: "text-brand-error" },
-            ].map(({ etiqueta, valor, icono: Icono, color }) => (
-              <li key={etiqueta} className="flex items-center gap-4 rounded-xl border border-brand-line bg-brand-surface p-4 shadow-card">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-cream">
-                  <Icono className={cn("h-6 w-6", color)} aria-hidden="true" />
-                </span>
+              { etiqueta: "Insumos activos", valor: resumen.total, icono: Boxes, tono: "activo" },
+              { etiqueta: "Con stock bajo", valor: resumen.bajos, icono: AlertTriangle, tono: "bajo" },
+              { etiqueta: "Agotados", valor: resumen.agotados, icono: PackageX, tono: "agotado" },
+              { etiqueta: "Desactivados", valor: resumen.desactivados, icono: PowerOff, tono: "inactivo" },
+            ].map(({ etiqueta, valor, icono: Icono, tono }) => (
+              <li key={etiqueta} data-tono={tono}>
+                <span className="inventario-resumen-icono"><Icono aria-hidden="true" /></span>
                 <div>
                   <p className="font-display text-3xl font-extrabold tabular-nums text-brand-ink">{valor}</p>
                   <p className="text-base font-semibold text-brand-muted">{etiqueta}</p>
@@ -297,7 +304,7 @@ export default function AdminSedeInventarioPage() {
                 {criticos.length > 4 ? ` y ${criticos.length - 4} más.` : "."}
               </p>
             </Alert>
-          ) : (
+          ) : resumen.total > 0 && (
             <p className="flex items-center gap-2 text-base font-semibold text-brand-success">
               <CircleCheck className="h-5 w-5" aria-hidden="true" /> Todos los insumos están por encima de su mínimo.
             </p>
@@ -305,18 +312,17 @@ export default function AdminSedeInventarioPage() {
         </>
       )}
 
-      <section aria-labelledby="insumos-heading" className="space-y-4">
-        <h3 id="insumos-heading" className="flex items-center gap-2 font-display text-2xl font-extrabold text-brand-ink">
-          <Boxes className="h-6 w-6 text-brand-orange" aria-hidden="true" /> Insumos
-        </h3>
-
-        {insumos.length > 0 && !sinActivos && (
-          <div className="flex flex-wrap items-center gap-3">
+      <section id="inventario-insumos" aria-labelledby="insumos-heading" className="inventario-seccion" tabIndex={-1}>
+        <div className="inventario-seccion-cabecera">
+          <h3 id="insumos-heading" className="flex items-center gap-2 font-display text-2xl font-extrabold text-brand-ink">
+            <Boxes className="h-6 w-6 text-brand-orange" aria-hidden="true" /> Insumos
+          </h3>
+          {insumos.length > 0 && !sinActivos && (
             <Button variant="outline" className="min-h-11 border-2 text-base font-bold" aria-pressed={viendoDesactivados} onClick={() => setFiltroEstado(viendoDesactivados ? "" : "DESACTIVADOS")} data-ver-desactivados>
               {viendoDesactivados ? "Ver activos" : `Ver desactivados${resumen.desactivados ? ` (${resumen.desactivados})` : ""}`}
             </Button>
-          </div>
-        )}
+          )}
+        </div>
 
         {sinActivos ? (
           <EmptyState
@@ -336,12 +342,12 @@ export default function AdminSedeInventarioPage() {
           />
         ) : (
           <>
-            <div className="grid gap-3 rounded-xl border border-brand-line bg-brand-surface p-4 shadow-card sm:grid-cols-2 lg:grid-cols-[1fr_11rem_13rem_13rem]">
-              <label className="block text-base font-semibold text-brand-ink sm:col-span-2 lg:col-span-1">
+            <div className="inventario-filtros">
+              <label className="inventario-filtro-buscar">
                 Buscar insumo
-                <span className="relative mt-1 block">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-brand-muted" aria-hidden="true" />
-                  <Input type="search" className="min-h-11 pl-10 text-base" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Ej. pollo, arroz" />
+                <span className="inventario-busqueda">
+                  <Search aria-hidden="true" />
+                  <input type="search" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Ej. pollo, arroz" />
                 </span>
               </label>
               <label className="block text-base font-semibold text-brand-ink">
@@ -377,7 +383,7 @@ export default function AdminSedeInventarioPage() {
             {visibles.length === 0 ? (
               <EmptyState icon={RotateCcw} title={filtroEstado === "DESACTIVADOS" ? "No hay insumos desactivados" : "Ningún insumo coincide"} description={filtroEstado === "DESACTIVADOS" ? "Los insumos que desactives aparecerán aquí para poder reactivarlos." : "Prueba con otro nombre o quita el filtro de estado."} />
             ) : (
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="inventario-insumos-grilla">
                 {visibles.map((insumo) => (
                   <TarjetaInsumo
                     key={insumo.id}

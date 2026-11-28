@@ -1,15 +1,17 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, Navigate } from "react-router-dom";
-import { Bike, CheckCircle2, CreditCard, MapPin, Search, Store } from "lucide-react";
+import { ArrowLeft, Bike, CheckCircle2, Clock, CreditCard, MapPin, ReceiptText, Search, ShoppingBag, Store } from "lucide-react";
 import { pagoService } from "@/services/pagoService";
 import { obtenerTokenSeguimiento } from "@/services/seguimientoTokenStorage";
 import { getErrorMessage } from "@/services/api";
 import { useSedeStore } from "@/store/sedeStore";
 import { formatearPrecio } from "@/utils/formatters";
 import { Button } from "@/components/ui/Button";
-import { Card, CardContent } from "@/components/ui/Card";
+import { formatearHorario12 } from "@/utils/fechaHora";
 import { Alert, LoadingPage } from "@/components/ui/Spinner";
 import { BotonCopiarCodigo } from "@/components/pedido/BotonCopiarCodigo";
+
+import "./confirmacion-pedido.css";
 
 const PASOS = [
   { icono: CreditCard, titulo: "Paga tu pedido", texto: "Con tarjeta, Yape o PagoEfectivo. Pasa a cocina cuando se registre el pago." },
@@ -58,7 +60,7 @@ export default function ConfirmacionPedidoPage() {
     return (
       <div className="page-container max-w-md mx-auto py-16">
         <Alert variant="error">{error}</Alert>
-        <Link to="/" className="mt-4 block text-center text-brand-orange">
+        <Link to="/#carta" className="mt-4 block text-center text-brand-orange">
           ← Volver a la carta
         </Link>
       </div>
@@ -71,117 +73,124 @@ export default function ConfirmacionPedidoPage() {
   const esDelivery = modalidad === "DELIVERY";
   const sedeDelPedido = sede && (!pedidoActual.sede_id || pedidoActual.sede_id === sede.id) ? sede : null;
   const IconoEntrega = esDelivery ? Bike : Store;
+  const direccion = esDelivery
+    ? pedidoActual.direccion_entrega
+    : [sedeDelPedido?.nombre, sedeDelPedido?.direccion].filter(Boolean).join(" · ");
+  const horario = esDelivery ? "" : formatearHorario12(sedeDelPedido?.hora_apertura, sedeDelPedido?.hora_cierre);
+  const pagoPendiente = pedidoActual.estado_pago === "PENDIENTE"
+    && pedidoActual.ultimo_pago?.estado !== "FALLIDO"
+    && pedidoActual.estado !== "CANCELADO";
 
   return (
-    <div className="page-container mx-auto max-w-2xl space-y-6 py-10 sm:py-14">
-      <div className="text-center">
-        <div
-          data-animar-entrada
-          className="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-brand-success/15 ring-8 ring-brand-success/10"
-        >
-          <CheckCircle2 className="h-11 w-11 text-brand-success" aria-hidden="true" />
-        </div>
-        <h1 className="font-display text-3xl font-extrabold text-brand-ink sm:text-4xl">¡Pedido recibido!</h1>
-        <p className="mt-2 text-base font-medium text-brand-muted">
-          Tu pedido de {esDelivery ? "delivery" : "recojo en sede"} fue registrado correctamente.
-        </p>
-      </div>
-
-      <Card className="border-2 border-brand-accent bg-brand-gold/15 shadow-elevated">
-        <CardContent className="flex flex-col items-center gap-3 p-5 text-center sm:p-6">
-          <p className="text-sm font-bold uppercase tracking-wider text-brand-brick">Código de tu pedido</p>
-          <p className="break-all font-display text-4xl font-extrabold tracking-wider text-brand-brick sm:text-5xl" data-codigo-pedido>
-            {codigo}
-          </p>
-          <BotonCopiarCodigo codigo={codigo} className="w-full sm:w-auto" />
-          <p className="text-sm font-medium text-brand-muted">Guárdalo: es tu clave para hacer seguimiento a tu pedido.</p>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardContent className="space-y-4 p-5 sm:p-6">
-          <h2 className="font-display text-xl font-extrabold text-brand-ink">Resumen del pedido</h2>
-          {items.length > 0 && (
-            <ul className="space-y-2 text-base">
-              {items.map((item) => (
-                <li key={item.id} className="flex justify-between gap-4">
-                  <span className="min-w-0">
-                    {item.cantidad}x {item.nombre_producto}
-                  </span>
-                  <span className="shrink-0 font-semibold">{formatearPrecio(item.subtotal)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-          <div className="flex items-start gap-3 rounded-xl bg-brand-cream p-3 text-base">
-            <IconoEntrega className="mt-0.5 h-5 w-5 shrink-0 text-brand-brick" aria-hidden="true" />
-            <div className="min-w-0">
-              <p className="font-bold text-brand-ink">{esDelivery ? "Delivery a domicilio" : "Recojo en sede"}</p>
-              {esDelivery && pedidoActual.direccion_entrega ? (
-                <p className="flex items-start gap-1 break-words text-brand-muted">
-                  <MapPin className="mt-1 h-4 w-4 shrink-0" aria-hidden="true" />
-                  {pedidoActual.direccion_entrega}
-                </p>
-              ) : (
-                sedeDelPedido && (
-                  <p className="break-words text-brand-muted">
-                    {sedeDelPedido.nombre}
-                    {sedeDelPedido.direccion ? ` · ${sedeDelPedido.direccion}` : ""}
-                  </p>
-                )
-              )}
-            </div>
+    <div className="confirmacion-pedido">
+      <header className="confirmacion-cabecera">
+        <div className="confirmacion-ancho confirmacion-titulo">
+          <div className="confirmacion-sello" data-animar-entrada>
+            <CheckCircle2 aria-hidden="true" />
           </div>
-          {total != null && (
-            <div className="flex items-baseline justify-between border-t border-brand-line pt-3">
-              <span className="font-display text-lg font-extrabold text-brand-ink">Total</span>
-              <span className="font-display text-3xl font-extrabold text-brand-orange">{formatearPrecio(total)}</span>
+          <div>
+            <h1>¡Pedido recibido!</h1>
+            <p>Tu pedido de {esDelivery ? "delivery" : "recojo en sede"} fue registrado correctamente.</p>
+          </div>
+          <svg className="confirmacion-montanas" viewBox="0 0 360 110" fill="none" aria-hidden="true">
+            <path d="M1 100 63 67l23 8 48-39 29 16 42-23 19 8 47-34 88 96M108 60l26-24-10 30 19-11 19 13m56-20 53-45-15 31 14-12 24 28 16 5 24 24M21 96l43-29-8 21 17-10 21 12m82-30 30-30-9 29 11-9 17 13m17 7 14-14 23 27" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+          </svg>
+        </div>
+      </header>
+
+      <div className="confirmacion-ancho confirmacion-grilla">
+        <div className="confirmacion-columna">
+          <section className="confirmacion-panel confirmacion-codigo" aria-labelledby="confirmacion-codigo-titulo">
+            <h2 id="confirmacion-codigo-titulo">Código de tu pedido</h2>
+            <div className="confirmacion-codigo-fila">
+              <p data-codigo-pedido>{codigo}</p>
+              <BotonCopiarCodigo codigo={codigo} />
             </div>
+            <p>Guarda el código para identificar tu pedido en el seguimiento.</p>
+          </section>
+
+          <section className="confirmacion-panel confirmacion-resumen" aria-labelledby="confirmacion-resumen-titulo">
+            <h2 id="confirmacion-resumen-titulo"><ShoppingBag aria-hidden="true" /> Resumen del pedido</h2>
+            {items.length > 0 && (
+              <ul>
+                {items.map((item) => (
+                  <li key={item.id}>
+                    <span className="confirmacion-cantidad">{item.cantidad}x</span>
+                    <span>{item.nombre_producto}</span>
+                    <strong>{formatearPrecio(item.subtotal)}</strong>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {loading && items.length === 0 && <p role="status">Cargando los platillos de tu pedido…</p>}
+            {error && <Alert variant="error">{error}</Alert>}
+          </section>
+        </div>
+
+        <aside className="confirmacion-columna" aria-label="Entrega, total y acciones del pedido">
+          <section className="confirmacion-panel confirmacion-detalles" aria-labelledby="confirmacion-detalles-titulo">
+            <h2 id="confirmacion-detalles-titulo"><IconoEntrega aria-hidden="true" /> Detalles del pedido</h2>
+            <p><strong>{esDelivery ? "Delivery a domicilio" : "Recojo en sede"}</strong></p>
+            {direccion && <p><MapPin aria-hidden="true" /> {direccion}</p>}
+            {horario && <p><Clock aria-hidden="true" /> <span>Horario de atención · {horario}</span></p>}
+            {pagoPendiente && <span className="confirmacion-pendiente">Pago pendiente</span>}
+          </section>
+
+          {total != null && (
+            <section className="confirmacion-panel confirmacion-importes" aria-labelledby="confirmacion-total-titulo">
+              <h2 id="confirmacion-total-titulo"><ReceiptText aria-hidden="true" /> Total del pedido</h2>
+              <dl>
+                {pedidoActual.subtotal != null && (
+                  <div><dt>Subtotal</dt><dd>{formatearPrecio(pedidoActual.subtotal)}</dd></div>
+                )}
+                {pedidoActual.descuento > 0 && (
+                  <div><dt>Descuento</dt><dd>−{formatearPrecio(pedidoActual.descuento)}</dd></div>
+                )}
+                {pedidoActual.costo_delivery > 0 && (
+                  <div><dt>Delivery</dt><dd>{formatearPrecio(pedidoActual.costo_delivery)}</dd></div>
+                )}
+                <div className="confirmacion-total"><dt>Total</dt><dd>{formatearPrecio(total)}</dd></div>
+              </dl>
+            </section>
           )}
-        </CardContent>
-      </Card>
 
-      <section aria-labelledby="siguientes-pasos">
-        <h2 id="siguientes-pasos" className="mb-3 font-display text-xl font-extrabold text-brand-ink">
-          Qué sigue
-        </h2>
-        <ol className="space-y-3">
-          {PASOS.map(({ icono: Icono, titulo, texto }, i) => (
-            <li key={titulo} className="flex items-start gap-3 rounded-xl border border-brand-line bg-brand-surface p-4">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-brick text-brand-surface">
-                <Icono className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <span>
-                <span className="block text-base font-bold text-brand-ink">
-                  {i + 1}. {titulo}
-                </span>
-                <span className="block text-sm font-medium text-brand-muted">{texto}</span>
-              </span>
-            </li>
-          ))}
-        </ol>
-      </section>
+          <div className="confirmacion-acciones">
+            <Button
+              type="button"
+              variant="orange"
+              className="confirmacion-pagar"
+              onClick={() =>
+                navigate(`/checkout/pago?codigo=${encodeURIComponent(codigo)}`, {
+                  state: { pedidoId: id, codigo, total },
+                })
+              }
+            >
+              <CreditCard aria-hidden="true" /> Pagar ahora
+            </Button>
+            <Link
+              className="confirmacion-seguir"
+              to={`/pedido/${encodeURIComponent(codigo)}/seguimiento`}
+              state={{ pedidoId: id }}
+            >
+              <Search aria-hidden="true" /> Ver seguimiento
+            </Link>
+            <Link to="/#carta" className="confirmacion-volver">
+              <ArrowLeft aria-hidden="true" /> Volver a la carta
+            </Link>
+          </div>
+        </aside>
 
-      <div className="flex flex-col gap-3">
-        <Button
-          variant="orange"
-          className="min-h-14 w-full text-lg font-extrabold"
-          onClick={() =>
-            navigate(`/checkout/pago?codigo=${encodeURIComponent(codigo)}`, {
-              state: { pedidoId: id, codigo, total },
-            })
-          }
-        >
-          Pagar ahora
-        </Button>
-        <Link to={`/pedido/${encodeURIComponent(codigo)}/seguimiento`} state={{ pedidoId: id }}>
-          <Button variant="outline" className="min-h-12 w-full border-2 border-brand-accent text-base font-bold">
-            Ver seguimiento
-          </Button>
-        </Link>
-        <Link to="/" className="text-center text-base font-semibold text-brand-brick underline underline-offset-4">
-          Volver a la carta
-        </Link>
+        <section className="confirmacion-pasos" aria-labelledby="siguientes-pasos">
+          <h2 id="siguientes-pasos">Qué sigue</h2>
+          <ol>
+            {PASOS.map(({ icono: Icono, titulo, texto }) => (
+              <li key={titulo}>
+                <Icono aria-hidden="true" />
+                <div><strong>{titulo}</strong><p>{texto}</p></div>
+              </li>
+            ))}
+          </ol>
+        </section>
       </div>
     </div>
   );

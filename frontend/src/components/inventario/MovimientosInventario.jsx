@@ -66,12 +66,12 @@ export function MovimientosInventario({ datos, cargando, resumen, insumos, filtr
   const items = (datos?.items || []).map((m) => ({ ...m, unidad: m.unidad || unidades.get(m.insumo_id) }));
 
   return (
-    <section aria-labelledby="movimientos-heading" className="min-w-0 space-y-4">
+    <section id="inventario-movimientos" aria-labelledby="movimientos-heading" className="inventario-seccion inventario-movimientos" tabIndex={-1}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 id="movimientos-heading" className="flex items-center gap-2 font-display text-2xl font-extrabold text-brand-ink">
           <ClipboardList className="h-6 w-6 text-brand-orange" aria-hidden="true" /> Movimientos recientes
         </h3>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="inventario-movimientos-acciones flex flex-wrap items-center gap-3">
           <label className="flex min-h-11 cursor-pointer items-center gap-2 text-base font-semibold text-brand-ink">
             <input type="checkbox" role="switch" className="h-5 w-5" checked={incluirDesactivados} onChange={(e) => onIncluirDesactivados(e.target.checked)} data-incluir-desactivados />
             Incluir desactivados
@@ -83,7 +83,7 @@ export function MovimientosInventario({ datos, cargando, resumen, insumos, filtr
       </div>
       {errorExportar && <Alert variant="error">{errorExportar}</Alert>}
 
-      <div className="grid gap-3 rounded-xl border border-brand-line bg-brand-surface p-4 shadow-card sm:grid-cols-2 lg:grid-cols-4" data-filtros-movimientos>
+      <div className="inventario-filtros inventario-filtros-movimientos" data-filtros-movimientos>
         <FiltroPeriodo filtros={filtros} onFiltros={onFiltros} hoyISO={hoyISO} />
         <label className="block text-base font-semibold text-brand-ink">
           Tipo

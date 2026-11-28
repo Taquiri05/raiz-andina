@@ -1,5 +1,5 @@
 import { normalizarTexto } from "@/utils/busqueda";
-import { formatearFechaLima } from "@/utils/fechaHora";
+import { componentesLima, formatearFechaLima } from "@/utils/fechaHora";
 
 /**
  * Parámetros del sistema (Súper Admin): lógica pura de presentación y validación.
@@ -104,6 +104,27 @@ export function agruparParametros(parametros) {
   return GRUPOS_PARAMETROS
     .map((grupo) => ({ ...grupo, parametros: lista.filter((p) => p.grupo === grupo.id) }))
     .filter((grupo) => grupo.parametros.length > 0);
+}
+
+export const parametroSoloLectura = (parametro) => parametro.grupo === "Fidelización" || Boolean(parametro.solo_lectura);
+
+export function resumirParametros(parametros) {
+  let editables = 0;
+  let ultimaActualizacion = null;
+  let ultimoInstante = -Infinity;
+
+  for (const parametro of parametros) {
+    if (!parametroSoloLectura(parametro)) editables++;
+    const fecha = componentesLima(parametro.modificado_en);
+    if (fecha?.anio == null || fecha.hora == null) continue;
+    const instante = Date.UTC(fecha.anio, fecha.mes - 1, fecha.dia, fecha.hora, fecha.minuto, fecha.segundo);
+    if (instante > ultimoInstante) {
+      ultimoInstante = instante;
+      ultimaActualizacion = parametro.modificado_en;
+    }
+  }
+
+  return { total: parametros.length, editables, ultimaActualizacion };
 }
 
 /** «Modificado el 09/11/2026 por Ana» (o solo la fecha); vacío si nunca se modificó. */

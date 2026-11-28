@@ -1,0 +1,157 @@
+.reservas-escena {
+  --reserva-fondo: #211309;
+  --reserva-claro: #fff3e4;
+  --reserva-acento-claro: #ffae6f;
+  --reserva-panel: #fcf2e5;
+  --reserva-tinta: #32180f;
+  --reserva-acento: #963d0f;
+  --reserva-borde: #aa8366;
+  --reserva-escala: clamp(1rem, 1.05vw, 1.85rem);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  min-height: calc(100svh - var(--altura-navbar-carta, 72px));
+  background: radial-gradient(ellipse at right top, #583019, var(--reserva-fondo) 70%);
+}
+
+.reservas-portada {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 58% center;
+}
+
+.reservas-escena::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(90deg, rgb(30 16 8 / 94%), rgb(30 16 8 / 85%) 40%, rgb(30 16 8 / 45%) 74%, rgb(30 16 8 / 28%));
+}
+
+.reservas-distribucion {
+  display: grid;
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr);
+  align-items: center;
+  gap: clamp(1.5rem, 4vw, 6rem);
+  width: calc(100% - 2 * clamp(1rem, 6vw, 13rem));
+  max-width: 198rem;
+  margin-inline: auto;
+  padding-block: clamp(1.35rem, 3.6vw, 6rem);
+  font-size: var(--reserva-escala);
+}
+
+.reservas-distribucion-centrada { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+.reservas-presentacion { color: var(--reserva-claro); }
+.reservas-etiqueta,
+.reservas-ventajas li { display: flex; align-items: center; gap: .6em; }
+.reservas-etiqueta { margin-bottom: .65em; font-size: 1.18em; font-weight: 700; }
+.reservas-etiqueta svg,
+.reservas-ventajas svg { width: 1.45em; height: 1.45em; flex: none; color: var(--reserva-acento-claro); }
+.reservas-presentacion h1,
+.reservas-subtitulo,
+.reservas-panel-titulo h2 { font-family: "Fraunces Portada", Georgia, serif; font-weight: 600; }
+.reservas-presentacion h1 { font-size: clamp(2.45rem, 3.7vw, 8rem); line-height: 1.02; text-wrap: balance; }
+.reservas-subtitulo { margin-top: .45em; color: var(--reserva-acento-claro); font-size: clamp(1.3rem, 2.35vw, 4.4rem); line-height: 1.16; }
+.reservas-descripcion { max-width: 35ch; margin-top: .9em; font-size: 1.12em; line-height: 1.45; }
+.reservas-ventajas { display: grid; gap: .85em; margin-top: 1.5em; }
+
+.reservas-panel {
+  min-width: 0;
+  border: 1px solid #e3cbb4;
+  border-radius: clamp(.95rem, 1.3vw, 2.4rem);
+  background: var(--reserva-panel);
+  color: var(--reserva-tinta);
+  box-shadow: 0 18px 48px rgb(16 8 4 / 28%);
+}
+.reservas-confirmacion { width: min(100%, 48rem); padding: clamp(.45rem, 1vw, 1rem); }
+.reservas-panel-contenido { display: grid; gap: 1.05em; padding: clamp(1rem, 2.2vw, 4.4rem); }
+.reservas-panel-titulo { display: flex; align-items: flex-start; gap: .8em; }
+.reservas-panel-titulo > svg { width: 1.9em; height: 1.9em; flex: none; color: var(--reserva-acento); }
+.reservas-panel-titulo h2 { font-size: clamp(1.5rem, 2vw, 3.75rem); line-height: 1.1; }
+.reservas-panel-titulo p { margin-top: .2em; font-size: .95em; }
+
+.reservas-sede {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: .7em;
+  align-items: start;
+  padding: .8em;
+  border-radius: .75em;
+  background: #f7e7d2;
+}
+.reservas-sede-icono { width: 1.35em; height: 1.35em; margin-top: .1em; color: var(--reserva-acento); }
+.reservas-sede-datos { min-width: 0; overflow-wrap: anywhere; }
+.reservas-sede-datos p + p { margin-top: .15em; font-size: .9em; }
+.reservas-sede-datos p > svg { display: inline; width: 1em; height: 1em; color: var(--reserva-acento); }
+.reservas-cambiar-sede {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  gap: .45em;
+  min-height: 44px;
+  padding: .5em .7em;
+  border: 1px solid var(--reserva-acento);
+  border-radius: .65em;
+  background: var(--reserva-panel);
+  color: var(--reserva-acento);
+  font-size: .9em;
+  font-weight: 750;
+}
+.reservas-cambiar-sede svg { width: 1em; height: 1em; flex: none; }
+
+.reservas-formulario,
+.reservas-campos { display: grid; gap: 1em; }
+.reservas-campos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.reservas-campo-completo { grid-column: 1 / -1; }
+.reservas-campos > div { min-width: 0; }
+.reservas-etiqueta-campo { display: inline-flex; align-items: center; gap: .4em; }
+.reservas-etiqueta-campo svg { width: 1.05em; height: 1.05em; flex: none; color: var(--reserva-acento); }
+.reservas-formulario :is(input:not([type="hidden"]), select) {
+  min-width: 0;
+  min-height: max(48px, 2.7em);
+  border-width: 1px;
+  border-color: var(--reserva-borde);
+  background: #fff8ef;
+  font-size: max(16px, .96em);
+}
+.reservas-formulario [aria-invalid="true"]:is(input, select) { border-color: var(--ra-error); }
+.reservas-formulario label { font-size: .96em; }
+.reservas-personas button { width: max(44px, 2.7em); height: max(48px, 2.7em); border-width: 1px; }
+.reservas-formulario [data-hora-slot] { min-width: 0; padding-inline: .3em; font-size: .9em; }
+
+.reservas-horario {
+  display: flex;
+  align-items: flex-start;
+  gap: .6em;
+  padding: .72em .85em;
+  border-radius: .7em;
+  background: #f7e4c9;
+  font-size: .9em;
+}
+.reservas-horario svg { width: 1.2em; height: 1.2em; flex: none; color: var(--reserva-acento); }
+.reservas-acciones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75em; padding-top: .9em; border-top: 1px solid #e3cbb4; }
+.reservas-acciones button { width: 100%; min-width: 0; min-height: max(48px, 2.75em); padding: .5em .65em; font-size: inherit; }
+.reservas-acciones svg { width: 1.1em; height: 1.1em; flex: none; }
+
+@media (max-width: 1149px) {
+  .reservas-distribucion { grid-template-columns: minmax(0, 1fr); max-width: 55rem; }
+  .reservas-descripcion { max-width: 48ch; }
+  .reservas-portada { height: min(78svh, 100%); object-position: center; }
+  .reservas-escena::before {
+    background: linear-gradient(180deg, rgb(30 16 8 / 86%) 0, rgb(30 16 8 / 86%) 17rem, var(--reserva-fondo) 78svh);
+  }
+}
+
+@media (max-width: 639px) {
+  .reservas-ventajas { display: none; }
+  .reservas-campos,
+  .reservas-acciones { grid-template-columns: minmax(0, 1fr); }
+  .reservas-sede { grid-template-columns: auto minmax(0, 1fr); }
+  .reservas-cambiar-sede { grid-column: 2; justify-self: start; }
+}

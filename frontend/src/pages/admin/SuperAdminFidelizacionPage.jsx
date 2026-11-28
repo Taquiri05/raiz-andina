@@ -1,28 +1,31 @@
-import { useCallback, useEffect, useState } from "react";
-import { Pencil, Plus, Power } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Award, Crown, Database, Gem, Layers, Save, Ticket, Trophy } from "lucide-react";
 import { fidelizacionService } from "@/services/fidelizacionService";
 import { getErrorMessage } from "@/services/api";
-import { formatearPrecio } from "@/utils/formatters";
 import { Modal } from "@/components/admin/AdminCards";
-import { InterruptorInactivos } from "@/components/admin/InterruptorInactivos";
-import { separarInactivos } from "@/utils/inactivos";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Card, CardContent } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { FormField } from "@/components/ui/Label";
 import { Select } from "@/components/ui/Select";
-import { Alert, EmptyState, LoadingPage } from "@/components/ui/Spinner";
+import { Alert, LoadingPage } from "@/components/ui/Spinner";
+import { CatalogoFidelizacion, NIVELES_ETIQUETA, ResumenFidelizacion } from "@/components/fidelizacion/FidelizacionAdminContenido";
+import { SuperAdminTitulo } from "./SuperAdminTitulo";
+import "./super-admin-fidelizacion.css";
 
-const NIVELES_ETIQUETA = { BRONCE: "Bronce", PLATA: "Plata", ORO: "Oro" };
 const VACIO = {
   nombre: "", puntos_requeridos: "", tipo_descuento: "MONTO", valor: "",
   monto_minimo_pedido: "0", vigencia_dias: "30", nivel_minimo: "BRONCE",
 };
 
-function descuento(item) {
-  return item.tipo_descuento === "PORCENTAJE" ? `${item.valor}%` : formatearPrecio(item.valor);
-}
+const CAMPOS_NIVELES = [
+  ["puntos_por_sol", "Puntos por cada S/ 1.00", Database],
+  ["nivel_plata_min", "Puntos para nivel Plata", Trophy],
+  ["nivel_oro_min", "Puntos para nivel Oro", Crown],
+  ["multiplicador_plata", "Multiplicador Plata", Ticket],
+  ["multiplicador_oro", "Multiplicador Oro", Gem],
+];
+
+const valoresComoTexto = (valores) => Object.fromEntries(Object.entries(valores).map(([clave, valor]) => [clave, String(valor)]));
 
 /**
  * /super-admin/fidelizacion — Programa de fidelización (HU-43, RF-FID-05):
@@ -33,18 +36,22 @@ export default function SuperAdminFidelizacionPage() {
   const [niveles, setNiveles] = useState(null);
   const [borradorNiveles, setBorradorNiveles] = useState({});
   const [cargando, setCargando] = useState(true);
-  const [error, setError] = useState("");
-  const [exito, setExito] = useState("");
+  const [errorCarga, setErrorCarga] = useState("");
+  const [avisoCatalogo, setAvisoCatalogo] = useState(null);
+  const [exitoNiveles, setExitoNiveles] = useState("");
   const [guardandoNiveles, setGuardandoNiveles] = useState(false);
   const [errorNiveles, setErrorNiveles] = useState("");
   const [modal, setModal] = useState(null); // { id?: number }
   const [formulario, setFormulario] = useState(VACIO);
   const [errorModal, setErrorModal] = useState("");
   const [guardandoItem, setGuardandoItem] = useState(false);
-  const [verInactivos, setVerInactivos] = useState(false);
-  const { visibles, inactivos } = separarInactivos(catalogo, (item) => item.activo, verInactivos);
+  const [filtro, setFiltro] = useState("activos");
+  const [idsEnVuelo, setIdsEnVuelo] = useState(new Set());
+  const filtrosRef = useRef(null);
 
   const cargar = useCallback(async () => {
+    setCargando(true);
+    setErrorCarga("");
     try {
       const [items, config] = await Promise.all([
         fidelizacionService.catalogoAdmin(),
@@ -52,10 +59,9 @@ export default function SuperAdminFidelizacionPage() {
       ]);
       setCatalogo(items);
       setNiveles(config);
-      setBorradorNiveles(Object.fromEntries(Object.entries(config).map(([k, v]) => [k, String(v)])));
-      setError("");
+      setBorradorNiveles(valoresComoTexto(config));
     } catch (err) {
-      setError(getErrorMessage(err));
+      setErrorCarga(getErrorMessage(err));
     } finally {
       setCargando(false);
     }
@@ -69,13 +75,13 @@ export default function SuperAdminFidelizacionPage() {
     evento.preventDefault();
     setGuardandoNiveles(true);
     setErrorNiveles("");
-    setExito("");
+    setExitoNiveles("");
     try {
       const datos = Object.fromEntries(Object.entries(borradorNiveles).map(([k, v]) => [k, Number(v)]));
       const guardado = await fidelizacionService.guardarNiveles(datos);
       setNiveles(guardado);
-      setBorradorNiveles(Object.fromEntries(Object.entries(guardado).map(([k, v]) => [k, String(v)])));
-      setExito("Niveles actualizados. Se aplican a los clientes con la próxima tarea diaria.");
+      setBorradorNiveles(valoresComoTexto(guardado));
+      setExitoNiveles("Niveles actualizados. Se aplican a los clientes con la próxima tarea diaria.");
     } catch (err) {
       setErrorNiveles(getErrorMessage(err));
     } finally {
@@ -85,6 +91,7 @@ export default function SuperAdminFidelizacionPage() {
 
   const abrirModal = (item = null) => {
     setErrorModal("");
+    setAvisoCatalogo(null);
     setFormulario(
       item
         ? {
@@ -110,11 +117,11 @@ export default function SuperAdminFidelizacionPage() {
       vigencia_dias: Number(formulario.vigencia_dias),
     };
     try {
-      if (modal.id) await fidelizacionService.editarItem(modal.id, datos);
-      else await fidelizacionService.crearItem(datos);
+      const item = modal.id ? await fidelizacionService.editarItem(modal.id, datos) : await fidelizacionService.crearItem(datos);
+      setCatalogo((actual) => modal.id ? actual.map((cupon) => cupon.id === item.id ? item : cupon) : [...actual, item]);
+      if (!modal.id && filtro === "inactivos") setFiltro("activos");
       setModal(null);
-      setExito(modal.id ? "Cupón actualizado." : "Cupón creado.");
-      await cargar();
+      setAvisoCatalogo({ variante: "success", texto: modal.id ? "Cupón actualizado." : "Cupón creado." });
     } catch (err) {
       setErrorModal(getErrorMessage(err));
     } finally {
@@ -122,15 +129,26 @@ export default function SuperAdminFidelizacionPage() {
     }
   };
 
-  const alternarEstado = async (item) => {
-    setError("");
-    setExito("");
+  const alternarEstado = async (item, boton) => {
+    setAvisoCatalogo(null);
+    setIdsEnVuelo((actual) => new Set(actual).add(item.id));
     try {
-      await fidelizacionService.cambiarEstadoItem(item.id, !item.activo);
-      setExito(item.activo ? `«${item.nombre}» desactivado.` : `«${item.nombre}» activado.`);
-      await cargar();
+      const actualizado = await fidelizacionService.cambiarEstadoItem(item.id, !item.activo);
+      const filtroActivo = filtrosRef.current?.querySelector("[aria-pressed='true']");
+      if (filtroActivo?.dataset.filtro === (item.activo ? "activos" : "inactivos") &&
+          (document.activeElement === boton || document.activeElement === document.body)) {
+        filtroActivo.focus();
+      }
+      setCatalogo((actual) => actual.map((cupon) => cupon.id === actualizado.id ? actualizado : cupon));
+      setAvisoCatalogo({ variante: "success", texto: `«${actualizado.nombre}» ${actualizado.activo ? "activado" : "desactivado"}.` });
     } catch (err) {
-      setError(getErrorMessage(err));
+      setAvisoCatalogo({ variante: "error", texto: getErrorMessage(err) });
+    } finally {
+      setIdsEnVuelo((actual) => {
+        const restantes = new Set(actual);
+        restantes.delete(item.id);
+        return restantes;
+      });
     }
   };
 
@@ -139,141 +157,103 @@ export default function SuperAdminFidelizacionPage() {
     onChange: (e) => setFormulario((f) => ({ ...f, [clave]: e.target.value })),
   });
 
-  if (cargando) return <LoadingPage message="Cargando el programa de fidelización..." />;
-
   return (
-    <div className="w-full space-y-8" data-pantalla="fidelizacion-admin">
-      <div>
-        <h2 className="font-display text-xl font-bold text-brand-brick">Programa de fidelización</h2>
-        <p className="text-sm text-brand-muted">Define los niveles y los cupones que los clientes pueden canjear con sus puntos.</p>
-      </div>
+    <div className="super-admin-fidelizacion" data-pantalla="fidelizacion-admin">
+      <SuperAdminTitulo
+        titulo="Programa de fidelización"
+        descripcion="Define los niveles y los cupones que los clientes pueden canjear con sus puntos."
+        icono={Award}
+      />
 
-      {error && (
+      {cargando && <LoadingPage message="Cargando el programa de fidelización…" />}
+      {errorCarga && (
         <Alert variant="error">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span>{error}</span>
-            <Button size="sm" variant="outline" onClick={cargar}>Reintentar</Button>
+            <span>{errorCarga}</span>
+            <Button size="sm" variant="outline" className="fidelizacion-secundario" onClick={cargar}>Reintentar</Button>
           </div>
         </Alert>
       )}
-      {exito && <Alert variant="success">{exito}</Alert>}
-
       {niveles && (
-        <section aria-labelledby="niveles-title" className="space-y-3">
-          <h3 id="niveles-title" className="font-semibold text-brand-brick">Niveles y multiplicadores</h3>
-          <form onSubmit={guardarNiveles} className="space-y-4 rounded-xl border border-brand-line bg-brand-surface p-4 shadow-card">
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {[
-                ["puntos_por_sol", "Puntos por cada S/ 1.00"],
-                ["nivel_plata_min", "Puntos para nivel Plata"],
-                ["nivel_oro_min", "Puntos para nivel Oro"],
-                ["multiplicador_plata", "Multiplicador Plata"],
-                ["multiplicador_oro", "Multiplicador Oro"],
-              ].map(([clave, etiqueta]) => (
-                <FormField key={clave} label={etiqueta}>
-                  <Input
-                    name={clave}
-                    type="number"
-                    step="any"
-                    inputMode="decimal"
-                    value={borradorNiveles[clave] ?? ""}
-                    onChange={(e) => setBorradorNiveles((b) => ({ ...b, [clave]: e.target.value }))}
-                  />
-                </FormField>
-              ))}
+        <>
+          <ResumenFidelizacion niveles={niveles} totalCupones={catalogo.length} />
+          <section aria-labelledby="niveles-title" className="fidelizacion-panel fidelizacion-niveles">
+            <header className="fidelizacion-panel-cabecera">
+              <div className="fidelizacion-panel-titulo">
+                <span className="fidelizacion-emblema" aria-hidden="true"><Layers /></span>
+                <div>
+                  <h3 id="niveles-title">Niveles y multiplicadores</h3>
+                  <p>Configura la acumulación de puntos y los multiplicadores por nivel.</p>
+                </div>
+              </div>
+            </header>
+            <div className="fidelizacion-niveles-cuerpo">
+              <form onSubmit={guardarNiveles} className="fidelizacion-niveles-formulario">
+                <fieldset className="fidelizacion-niveles-campos" disabled={guardandoNiveles}>
+                  <legend className="sr-only">Configuración de niveles</legend>
+                  {CAMPOS_NIVELES.map(([clave, etiqueta, Icono]) => (
+                    <FormField key={clave} label={<><Icono aria-hidden="true" /> {etiqueta}</>}>
+                      <Input
+                        name={clave} type="number" step="any" inputMode="decimal" required
+                        value={borradorNiveles[clave] ?? ""}
+                        onChange={(e) => setBorradorNiveles((b) => ({ ...b, [clave]: e.target.value }))}
+                      />
+                    </FormField>
+                  ))}
+                </fieldset>
+                {errorNiveles && <Alert variant="error">{errorNiveles}</Alert>}
+                {exitoNiveles && <Alert variant="success">{exitoNiveles}</Alert>}
+                <Button type="submit" variant="orange" className="fidelizacion-primario" disabled={guardandoNiveles}>
+                  <Save aria-hidden="true" className="h-5 w-5" /> {guardandoNiveles ? "Guardando…" : "Guardar niveles"}
+                </Button>
+              </form>
+              <img className="fidelizacion-ilustracion" src="/images/fidelizacion-premios.webp" width="640" height="640" alt="" />
             </div>
-            {errorNiveles && <Alert variant="error">{errorNiveles}</Alert>}
-            <Button type="submit" variant="orange" disabled={guardandoNiveles}>
-              {guardandoNiveles ? "Guardando…" : "Guardar niveles"}
-            </Button>
-          </form>
-        </section>
+          </section>
+
+          <CatalogoFidelizacion
+            catalogo={catalogo} filtro={filtro} onFiltrar={setFiltro} filtrosRef={filtrosRef} idsEnVuelo={idsEnVuelo}
+            onNuevo={() => abrirModal()} onEditar={abrirModal} onAlternar={alternarEstado}
+            aviso={avisoCatalogo && <Alert variant={avisoCatalogo.variante}>{avisoCatalogo.texto}</Alert>}
+          />
+        </>
       )}
 
-      <section aria-labelledby="catalogo-title" className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 id="catalogo-title" className="font-semibold text-brand-brick">Catálogo de cupones</h3>
-          <Button variant="orange" size="sm" onClick={() => abrirModal()}>
-            <Plus className="h-4 w-4" aria-hidden="true" /> Nuevo cupón
-          </Button>
-        </div>
-        <InterruptorInactivos genero="m" inactivos={inactivos} activo={verInactivos} onCambiar={setVerInactivos} />
-        {visibles.length === 0 ? (
-          <EmptyState
-            title={catalogo.length === 0 ? "El catálogo está vacío" : "No hay cupones activos"}
-            description={
-              catalogo.length === 0
-                ? "Crea el primer cupón para que los clientes puedan canjear sus puntos."
-                : "Todos los cupones están inactivos. Usa «Ver inactivos» para verlos o crea uno nuevo."
-            }
-          />
-        ) : (
-          <ul className="grid gap-3 sm:grid-cols-2">
-            {visibles.map((item) => (
-              <li key={item.id} data-catalogo-admin={item.nombre}>
-                <Card className="h-full min-w-0">
-                  <CardContent className="space-y-2 pt-5">
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="min-w-0 font-semibold text-brand-brick">{item.nombre}</p>
-                      <Badge variant={item.activo ? "success" : "default"} className={item.activo ? "" : "border border-brand-line bg-brand-surface text-brand-ink"}>{item.activo ? "Activo" : "Inactivo"}</Badge>
-                    </div>
-                    <p className="text-sm text-brand-ink">
-                      {descuento(item)} de descuento · {item.puntos_requeridos} puntos
-                    </p>
-                    <p className="text-sm text-brand-muted">
-                      Nivel mínimo {NIVELES_ETIQUETA[item.nivel_minimo]} · vigencia {item.vigencia_dias} días
-                      {item.monto_minimo_pedido > 0 ? ` · pedido mínimo ${formatearPrecio(item.monto_minimo_pedido)}` : ""}
-                    </p>
-                    <div className="flex flex-wrap gap-2 pt-1">
-                      <Button size="sm" variant="outline" onClick={() => abrirModal(item)}>
-                        <Pencil className="h-4 w-4" aria-hidden="true" /> Editar
-                      </Button>
-                      <Button size="sm" variant="ghost" onClick={() => alternarEstado(item)}>
-                        <Power className="h-4 w-4" aria-hidden="true" /> {item.activo ? "Desactivar" : "Activar"}
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <Modal open={Boolean(modal)} onClose={() => setModal(null)} title={modal?.id ? "Editar cupón" : "Nuevo cupón"}>
-        <form onSubmit={guardarItem} className="space-y-4">
-          <FormField label="Nombre" required>
-            <Input name="nombre" maxLength={80} required {...campo("nombre")} />
-          </FormField>
-          <FormField label="Puntos requeridos" required>
-            <Input name="puntos_requeridos" type="number" min="1" required {...campo("puntos_requeridos")} />
-          </FormField>
-          <FormField label="Tipo de descuento" required>
-            <Select name="tipo_descuento" {...campo("tipo_descuento")}>
-              <option value="MONTO">Monto fijo (S/)</option>
-              <option value="PORCENTAJE">Porcentaje (%)</option>
-            </Select>
-          </FormField>
-          <FormField label="Valor del descuento" required>
-            <Input name="valor" type="number" step="0.01" min="0.01" required {...campo("valor")} />
-          </FormField>
-          <FormField label="Pedido mínimo (S/)">
-            <Input name="monto_minimo_pedido" type="number" step="0.01" min="0" {...campo("monto_minimo_pedido")} />
-          </FormField>
-          <FormField label="Vigencia en días desde el canje" required>
-            <Input name="vigencia_dias" type="number" min="1" required {...campo("vigencia_dias")} />
-          </FormField>
-          <FormField label="Nivel mínimo">
-            <Select name="nivel_minimo" {...campo("nivel_minimo")}>
-              <option value="BRONCE">Bronce</option>
-              <option value="PLATA">Plata</option>
-              <option value="ORO">Oro</option>
-            </Select>
-          </FormField>
+      <Modal open={Boolean(modal)} onClose={() => { if (!guardandoItem) setModal(null); }} title={modal?.id ? "Editar cupón" : "Nuevo cupón"}>
+        <form onSubmit={guardarItem} className="fidelizacion-modal">
+          <fieldset className="fidelizacion-modal-campos" disabled={guardandoItem}>
+            <legend className="sr-only">Datos del cupón</legend>
+            <FormField label="Nombre" required>
+              <Input name="nombre" maxLength={80} required {...campo("nombre")} />
+            </FormField>
+            <FormField label="Puntos requeridos" required>
+              <Input name="puntos_requeridos" type="number" min="1" inputMode="numeric" required {...campo("puntos_requeridos")} />
+            </FormField>
+            <FormField label="Tipo de descuento" required>
+              <Select name="tipo_descuento" required {...campo("tipo_descuento")}>
+                <option value="MONTO">Monto fijo (S/)</option>
+                <option value="PORCENTAJE">Porcentaje (%)</option>
+              </Select>
+            </FormField>
+            <FormField label="Valor del descuento" required>
+              <Input name="valor" type="number" step="0.01" min="0.01" inputMode="decimal" required {...campo("valor")} />
+            </FormField>
+            <FormField label="Pedido mínimo (S/)">
+              <Input name="monto_minimo_pedido" type="number" step="0.01" min="0" inputMode="decimal" {...campo("monto_minimo_pedido")} />
+            </FormField>
+            <FormField label="Vigencia en días desde el canje" required>
+              <Input name="vigencia_dias" type="number" min="1" inputMode="numeric" required {...campo("vigencia_dias")} />
+            </FormField>
+            <FormField label="Nivel mínimo">
+              <Select name="nivel_minimo" {...campo("nivel_minimo")}>
+                {Object.entries(NIVELES_ETIQUETA).map(([valor, etiqueta]) => <option key={valor} value={valor}>{etiqueta}</option>)}
+              </Select>
+            </FormField>
+          </fieldset>
           {errorModal && <Alert variant="error">{errorModal}</Alert>}
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="ghost" onClick={() => setModal(null)}>Cancelar</Button>
-            <Button type="submit" variant="orange" disabled={guardandoItem}>
+          <div className="fidelizacion-modal-acciones">
+            <Button type="button" variant="outline" className="fidelizacion-secundario" disabled={guardandoItem} onClick={() => setModal(null)}>Cancelar</Button>
+            <Button type="submit" variant="orange" className="fidelizacion-primario" disabled={guardandoItem}>
               {guardandoItem ? "Guardando…" : modal?.id ? "Guardar cambios" : "Crear cupón"}
             </Button>
           </div>

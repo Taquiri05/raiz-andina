@@ -1,7 +1,7 @@
 import { forwardRef, useEffect, useMemo, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Minus, Plus, CalendarCheck, CircleCheck, CircleX } from "lucide-react";
+import { Minus, Plus, CalendarCheck, CircleCheck, CircleX, Clock, GlassWater, Info, Phone, Search, User, Users } from "lucide-react";
 import { formatearHora12, formatearHorario12 } from "@/utils/fechaHora";
 import { generarFranjas, hoyLima } from "@/utils/franjasReserva";
 import { MAX_PERSONAS_RESERVA, OPCIONES_OCASION, ocasionCompatible, ocasionSugerida } from "@/utils/ocasionReserva";
@@ -20,9 +20,13 @@ const CAMPO = "min-h-12 text-base";
 const BOTON_CANTIDAD =
   "flex h-12 w-12 shrink-0 items-center justify-center rounded-[10px] border-2 border-brand-field bg-brand-surface text-brand-ink transition-colors hover:border-brand-brick hover:bg-brand-cream focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-gold disabled:cursor-not-allowed disabled:opacity-50";
 
+function EtiquetaReserva({ icono: Icono, children }) {
+  return <span className="reservas-etiqueta-campo"><Icono aria-hidden="true" /> {children}</span>;
+}
+
 /** Número de personas con − / + visibles. Sigue siendo un `input` numérico (escribir también funciona). */
 const CampoPersonas = forwardRef(({ onMenos, onMas, valor, ...props }, ref) => (
-  <div className="flex items-center gap-2">
+  <div className="reservas-personas flex items-center gap-2">
     <button type="button" className={BOTON_CANTIDAD} onClick={onMenos} disabled={!(valor > 1)} aria-label="Quitar una persona">
       <Minus className="h-5 w-5" aria-hidden="true" />
     </button>
@@ -46,6 +50,8 @@ export function FormularioReserva({
   onListaEspera,
   anotando = false,
   sede = null,
+  contextoSede,
+  aviso,
 }) {
   const {
     register,
@@ -109,34 +115,42 @@ export function FormularioReserva({
   const registroPersonas = register("num_personas", { valueAsNumber: true });
 
   return (
-    <Card className="shadow-elevated">
-      <CardContent className="p-5 sm:p-8">
-        <h2 className="mb-6 font-display text-2xl font-extrabold text-brand-ink">Datos de la reserva</h2>
+    <Card className="reservas-panel">
+      <CardContent className="reservas-panel-contenido">
+        <header className="reservas-panel-titulo">
+          <CalendarCheck aria-hidden="true" />
+          <div>
+            <h2>Datos de la reserva</h2>
+            <p>Completa el formulario y te asignaremos la mesa ideal automáticamente.</p>
+          </div>
+        </header>
+        {contextoSede}
+        {aviso}
         <form
           onSubmit={handleSubmit(onSubmit)}
-          className="space-y-6 [&_input]:text-base [&_label]:text-base [&_select]:text-base"
+          className="reservas-formulario"
           noValidate
         >
-          <div className="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2">
+          <div className="reservas-campos">
             {sesionCliente && (
-              <p className="text-base text-brand-ink md:col-span-2">
+              <p className="reservas-campo-completo text-brand-ink">
                 Usaremos el nombre y el teléfono de tu cuenta. Puedes cambiarlos solo para esta reserva.
               </p>
             )}
-            <FormField label="Nombre completo" required={!sesionCliente} error={errors.cliente_nombre?.message}>
+            <FormField label={<EtiquetaReserva icono={User}>Nombre completo</EtiquetaReserva>} required={!sesionCliente} error={errors.cliente_nombre?.message}>
               <Input {...register("cliente_nombre")} className={CAMPO} placeholder="Ej: Juan Pérez" autoComplete="name" error={errors.cliente_nombre} />
             </FormField>
 
-            <FormField label="Teléfono de contacto" required={!sesionCliente} error={errors.cliente_contacto?.message}>
+            <FormField label={<EtiquetaReserva icono={Phone}>Teléfono de contacto</EtiquetaReserva>} required={!sesionCliente} error={errors.cliente_contacto?.message}>
               <InputCelular {...register("cliente_contacto")} className={CAMPO} error={errors.cliente_contacto} />
             </FormField>
 
-            <FormField label="Fecha" required error={errors.fecha?.message}>
+            <FormField label={<EtiquetaReserva icono={CalendarCheck}>Fecha</EtiquetaReserva>} required error={errors.fecha?.message}>
               <Input type="date" min={hoy} {...register("fecha")} className={CAMPO} error={errors.fecha} />
             </FormField>
 
             <div>
-              <FormField label="Número de personas" required error={errors.num_personas?.message}>
+              <FormField label={<EtiquetaReserva icono={Users}>Número de personas</EtiquetaReserva>} required error={errors.num_personas?.message}>
                 <CampoPersonas
                   valor={num_personas}
                   onMenos={() => cambiarPersonas(-1)}
@@ -152,8 +166,8 @@ export function FormularioReserva({
               )}
             </div>
 
-            <div className="md:col-span-2">
-              <FormField label="Hora" required error={errors.hora?.message}>
+            <div className={fecha && franjas.length ? "reservas-campo-completo" : undefined}>
+              <FormField label={<EtiquetaReserva icono={Clock}>Hora</EtiquetaReserva>} required error={errors.hora?.message}>
                 <SelectorHora
                   franjas={fecha ? franjas : []}
                   valor={hora}
@@ -166,22 +180,19 @@ export function FormularioReserva({
                 />
               </FormField>
               <input type="hidden" {...register("hora")} />
-              <p className="mt-2 text-sm text-brand-muted">
-                {horarioSede ? `Horario de atención: ${horarioSede}. ` : ""}Reserva con al menos 1 hora de anticipación; las horas van de 30 en 30 minutos.
-              </p>
               {formatearHora12(hora) && (
                 <p className="mt-1 text-base font-semibold text-brand-ink" data-hora-12>Hora elegida: {formatearHora12(hora)}</p>
               )}
             </div>
 
-            <div className="md:col-span-2">
-              <FormField label="Tipo de ocasión" required error={errors.tipo_ocasion?.message}>
+            <div className={fecha && franjas.length ? "reservas-campo-completo" : undefined}>
+              <FormField label={<EtiquetaReserva icono={GlassWater}>Tipo de ocasión</EtiquetaReserva>} required error={errors.tipo_ocasion?.message}>
                 <Select {...register("tipo_ocasion")} className={CAMPO} error={errors.tipo_ocasion}>
                   {OPCIONES_OCASION.map((o) => {
                     const compatible = ocasionCompatible(o, num_personas);
                     return (
                       <option key={o.value} value={o.value} disabled={!compatible && o.value !== tipo_ocasion}>
-                        {o.label} — {o.descripcion}
+                        {o.label}
                         {!compatible ? ` (${o.nota})` : ""}
                       </option>
                     );
@@ -191,9 +202,17 @@ export function FormularioReserva({
               <p className={"mt-1.5 text-sm " + (ocasionIncoherente ? "font-semibold text-brand-error" : "text-brand-muted")}>
                 {ocasionIncoherente
                   ? `Este tipo no es para ${num_personas} ${num_personas === 1 ? "persona" : "personas"}: ${opcionElegida.nota.toLowerCase()}.`
-                  : "Se elige solo según el número de personas; las opciones que no corresponden aparecen desactivadas."}
+                  : opcionElegida?.descripcion ?? "Se elige según el número de personas."}
               </p>
             </div>
+          </div>
+
+          <div className="reservas-horario">
+            <Info aria-hidden="true" />
+            <p>
+              {horarioSede && <strong>Horario de atención: {horarioSede}. </strong>}
+              Reserva con al menos 1 hora de anticipación; las horas van de 30 en 30 minutos.
+            </p>
           </div>
 
           {disponibilidad && (
@@ -252,7 +271,7 @@ export function FormularioReserva({
             </div>
           )}
 
-          <div className="flex flex-col gap-3 border-t border-brand-line pt-5 sm:flex-row sm:justify-end">
+          <div className="reservas-acciones">
             <Button
               type="button"
               variant="outline"
@@ -260,7 +279,7 @@ export function FormularioReserva({
               onClick={handleConsultar}
               disabled={consultando}
             >
-              {consultando ? <Spinner size="sm" label="Consultando disponibilidad" /> : "Consultar disponibilidad"}
+              {consultando ? <Spinner size="sm" label="Consultando disponibilidad" /> : <><Search aria-hidden="true" /> Consultar disponibilidad</>}
             </Button>
             <Button type="submit" variant="orange" className="min-h-12 w-full px-8 text-base font-extrabold sm:w-auto" disabled={loading}>
               {loading ? <Spinner size="sm" label="Guardando reserva" /> : <><CalendarCheck className="h-5 w-5" aria-hidden="true" /> Confirmar reserva</>}

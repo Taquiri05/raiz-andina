@@ -63,3 +63,6 @@ backend/var/
 .claude/
 .agents/
 skills-lock.json
+
+# Configuracion local de Codex
+/.codex/

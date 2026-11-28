@@ -1,0 +1,152 @@
+.panel-sede-ancho:has(> .sede-categorias) { max-width: none; }
+.sede-categorias {
+  --categoria-muted: #644531;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .9em;
+  min-width: 0;
+  color: var(--sede-tinta);
+  font-size: clamp(1rem, 1.02vw, 1.6rem);
+}
+.sede-categorias-titulo {
+  padding-inline-start: .7em;
+  border-inline-start: .28em solid var(--sede-acento);
+}
+.sede-categorias-titulo h2 {
+  font: 650 clamp(1.65rem, 2.35vw, 3.65rem) / 1.09 "Fraunces Portada", Georgia, serif;
+}
+.sede-categorias-titulo p { font-size: max(1rem, .86em); }
+
+.sede-categorias-resumen, .sede-categorias-lista {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .5em;
+}
+.sede-categorias-resumen {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(.35rem, 1vw, 1.1rem);
+}
+.sede-categorias-resumen li {
+  --categoria-estado-tinta: #843513;
+  --categoria-estado-fondo: #f5dbc0;
+  display: flex;
+  flex-direction: column;
+  gap: .4em .65em;
+  align-items: flex-start;
+  min-width: 0;
+  padding: clamp(.52rem, 1.1vw, 1.45rem);
+  border: 1px solid var(--sede-borde);
+  border-radius: .75em;
+  background: #fff0e0;
+}
+.sede-categorias-resumen li[data-filtro="visibles"] {
+  --categoria-estado-tinta: #31501c;
+  --categoria-estado-fondo: #dfe9cb;
+  border-color: #c5cfb1;
+  background: #eef1e3;
+}
+.sede-categorias-resumen li[data-filtro="ocultas"] {
+  --categoria-estado-tinta: #674732;
+  --categoria-estado-fondo: #eee0d1;
+  background: #f6ede4;
+}
+.sede-categorias-icono, .sede-categoria-posicion {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.25em;
+  aspect-ratio: 1;
+  border-radius: .6em;
+  background: var(--categoria-estado-fondo, #f4e1cc);
+  color: var(--categoria-estado-tinta, var(--sede-acento));
+}
+.sede-categorias-icono svg { width: 58%; height: 58%; }
+.sede-categorias-resumen li div { min-width: 0; }
+.sede-categorias-resumen li div > span { font-size: .86em; font-weight: 750; overflow-wrap: anywhere; }
+.sede-categorias-resumen strong {
+  display: block;
+  margin-top: .12em;
+  font: 700 1.8em / 1 "Fraunces Portada", Georgia, serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.sede-categorias-herramientas, .sede-categorias-filtros {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: .55em;
+  min-width: 0;
+}
+.sede-categorias-estados {
+  display: flex;
+  justify-self: start;
+  flex-wrap: wrap;
+  gap: .23em;
+  padding: .18em;
+  border: 1px solid var(--sede-borde);
+  border-radius: .65em;
+  background: var(--sede-panel);
+}
+.sede-categorias button { min-height: max(44px, 2.1em); }
+.sede-categorias-estados button {
+  border-radius: .5em;
+  padding: .35em .55em;
+  font-size: max(.85rem, .79em);
+  font-weight: 740;
+}
+.sede-categorias-estados button:hover { background: #f4e3cf; }
+.sede-categorias-estados button[aria-pressed="true"] { background: var(--sede-acento); color: #fff8ed; }
+.sede-categorias .sede-productos-busqueda { grid-column: auto; }
+.sede-categorias-crear, .sede-categoria-renombrar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: .45em;
+  min-width: 0;
+}
+.sede-categorias-crear input, .sede-categoria-renombrar input { min-width: 0; min-height: max(44px, 2.1em); font-size: max(1rem, .85em); }
+.sede-categorias-crear button { justify-content: center; font-size: max(.9rem, .85em); }
+
+.sede-categoria-fila {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: .55em;
+  min-width: 0;
+  padding: .6em .68em;
+  border: 1px solid var(--sede-borde);
+  border-radius: .7em;
+  background: #fff9f1;
+  box-shadow: 0 .12em .35em #6e421415;
+}
+.sede-categoria-fila[data-oculta="true"] { background: #f6ede4; }
+.sede-categoria-posicion { width: 2em; font-size: .85em; font-weight: 800; font-variant-numeric: tabular-nums; }
+.sede-categoria-identidad { display: flex; flex-wrap: wrap; align-items: center; gap: .3em .55em; min-width: 0; }
+.sede-categoria-identidad h3 { font: 650 1.15em / 1.12 "Fraunces Portada", Georgia, serif; overflow-wrap: anywhere; }
+.sede-categoria-estado { display: inline-flex; align-items: center; gap: .25em; padding: .17em .52em; border-radius: 1em; background: #e1ebd2; color: #294b15; }
+.sede-categoria-estado svg { width: 1em; height: 1em; }
+.sede-categoria-fila[data-oculta="true"] .sede-categoria-estado { background: #fae2c8; color: #753609; }
+.sede-categoria-estado, .sede-categoria-productos { font-size: .84em; font-weight: 720; }
+.sede-categoria-productos { color: var(--categoria-muted); }
+.sede-categoria-acciones { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .35em; }
+.sede-categoria-acciones button { min-width: 44px; padding-inline: .55em; font-size: max(.86rem, .83em); }
+.sede-categoria-acciones button:nth-child(-n + 2) { padding-inline: .45em; }
+.sede-categoria-acciones button.sede-categoria-eliminar:not(:disabled) { color: #8b2b23; border-color: #a85245; }
+.sede-categoria-acciones button.sede-categoria-eliminar:hover:not(:disabled) { background: #fbe6dd; }
+.sede-categorias button:focus-visible { outline: 2px solid var(--sede-acento); outline-offset: 2px; }
+.sede-categorias-vacio { border: 1px dashed var(--sede-borde); border-radius: .75em; background: var(--sede-panel); padding-inline: .9em; }
+
+@media (min-width: 30rem) {
+  .sede-categorias-crear, .sede-categoria-renombrar { grid-template-columns: minmax(0, 1fr) auto; }
+}
+@media (min-width: 42rem) {
+  .sede-categorias-resumen li { flex-direction: row; align-items: center; }
+  .sede-categorias-icono { width: 2.6em; }
+  .sede-categorias-filtros { grid-template-columns: minmax(0, 1fr) auto; }
+  .sede-categoria-fila { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .sede-categoria-acciones { grid-column: auto; }
+  .sede-categoria-renombrar { grid-column: 2 / -1; }
+}
+@media (min-width: 81rem) {
+  .sede-categorias-herramientas { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
+}

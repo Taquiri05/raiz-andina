@@ -25,12 +25,12 @@ function useAnchoDe(ref) {
  * Los días sin ventas se dibujan en cero. Una tabla equivalente oculta acompaña a lectores de pantalla.
  * `indiceInicial` solo sirve para dejar un tooltip abierto (pruebas).
  */
-export function GraficoVentasDia({ filas, indiceInicial = null }) {
+export function GraficoVentasDia({ filas, indiceInicial = null, alto = ALTO }) {
   const contenedor = useRef(null);
   const ancho = useAnchoDe(contenedor);
   const [activo, setActivo] = useState(indiceInicial);
   const idTooltip = useId();
-  const g = geometriaGrafico(filas, ancho, ALTO);
+  const g = geometriaGrafico(filas, ancho, alto);
   const barraActiva = activo !== null ? g.barras[activo] : null;
 
   const alTeclado = useCallback((evento) => {
@@ -61,7 +61,7 @@ export function GraficoVentasDia({ filas, indiceInicial = null }) {
         onFocus={() => setActivo((i) => (i === null ? filas.length - 1 : i))}
         onBlur={() => setActivo(null)}
         onMouseLeave={() => setActivo(null)}
-        className="rounded-lg focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent focus-visible:ring-offset-2"
+        className="reporte-grafico-interactivo"
         data-grafico-interactivo
       >
         <svg
@@ -73,18 +73,24 @@ export function GraficoVentasDia({ filas, indiceInicial = null }) {
           aria-label="Gráfico de ventas netas y cantidad de ventas por día"
         >
           <title>Ventas netas y cantidad de ventas por día</title>
+          <defs>
+            <linearGradient id={`${idTooltip}-barra`} x1="0" y1="0" x2="0" y2="1">
+              <stop stopColor="#c2602a" />
+              <stop offset="100%" stopColor="#8b3310" />
+            </linearGradient>
+          </defs>
           {g.marcasY.map((marca) => (
             <g key={marca.valor} data-marca-y>
-              <line x1={g.margen.izquierda} x2={g.ancho - g.margen.derecha} y1={marca.y} y2={marca.y} stroke="var(--ra-linea)" strokeWidth="1" opacity={marca.valor === 0 ? 1 : 0.6} />
+              <line x1={g.margen.izquierda} x2={g.ancho - g.margen.derecha} y1={marca.y} y2={marca.y} stroke="var(--ra-linea)" strokeWidth="1" opacity={marca.valor === 0 ? 1 : 0.6} strokeDasharray={marca.valor === 0 ? undefined : "3 3"} />
               <text x={g.margen.izquierda - 8} y={marca.y + 4} textAnchor="end" fontSize="13" fill="var(--ra-secundario)">{marca.etiqueta}</text>
             </g>
           ))}
           {g.barras.map((barra) => (
-            <g key={barra.fila.fecha} onMouseEnter={() => setActivo(barra.indice)}>
+            <g key={barra.fila.fecha} onMouseEnter={() => setActivo(barra.indice)} onClick={() => setActivo(barra.indice)}>
               <rect x={g.margen.izquierda + barra.indice * g.ranura} y={g.margen.arriba} width={g.ranura} height={g.altoUtil} fill="transparent" />
               <rect
                 x={barra.x} y={barra.y} width={g.anchoBarra} height={Math.max(barra.alto, 0)} rx="2"
-                fill="var(--ra-acento)" opacity={activo === null || activo === barra.indice ? 1 : 0.55}
+                fill={`url(#${idTooltip}-barra)`} opacity={activo === null || activo === barra.indice ? 1 : 0.55}
                 data-barra-dia={barra.fila.fecha}
               />
             </g>

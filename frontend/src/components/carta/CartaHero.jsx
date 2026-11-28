@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Pause, Play, Plus, Check, Sparkles, Flame, Utensils } from "lucide-react";
+import { ArrowDown, ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Pause, Play, Plus, Check, Sparkles, Flame, Utensils } from "lucide-react";
+import { Link } from "react-router-dom";
 import { formatearPrecio } from "@/utils/formatters";
 import { imagenResponsiva } from "@/utils/imagenes";
 import { Button } from "@/components/ui/Button";
 import { ImagenProducto } from "@/components/ui/ImagenProducto";
 import { FondoCerros } from "./FondoCerros";
 import { PlacaSede } from "./PlacaSede";
+import "./carta-hero.css";
 
 const INTERVALO_MS = 6000;
 const MAXIMO_DESTACADOS = 3; // un tríptico: recomendado de hoy, más vendidos y, si faltan, otros platos con foto
@@ -134,7 +136,7 @@ function SlidePlatos({ grupo, activo, onAgregar, movil, etiqueta, fondo }) {
       aria-roledescription="diapositiva"
       aria-label={etiqueta}
       {...(activo ? {} : { inert: "" })}
-      className="relative flex h-full w-full shrink-0 items-center justify-center gap-3 overflow-hidden p-3 sm:p-4"
+      className="carta-hero-platos relative flex h-full w-full shrink-0 items-center justify-center gap-3 overflow-hidden p-3 sm:p-4"
     >
       <FondoPlatos foto={fondo} />
       {grupo.map((slide) => (
@@ -145,7 +147,7 @@ function SlidePlatos({ grupo, activo, onAgregar, movil, etiqueta, fondo }) {
 }
 
 /** Diapositiva a ancho completo: una foto de la galería (cover, centrada) o, sin fotos, el paisaje de cerros. */
-function SlideSede({ diapositiva, sede, activo, etiqueta }) {
+function SlideSede({ diapositiva, activo, etiqueta }) {
   const { tipo, foto, primera } = diapositiva;
   const imagen = foto ? imagenResponsiva(foto.url, 1600) : null;
   return (
@@ -162,17 +164,11 @@ function SlideSede({ diapositiva, sede, activo, etiqueta }) {
           srcSet={imagen.srcSet}
           alt=""
           loading={primera ? "eager" : "lazy"}
-          className="absolute inset-0 h-full w-full object-cover object-center"
+          className="carta-hero-foto absolute inset-0 h-full w-full object-cover"
           {...(primera ? { "data-portada-sede": true } : {})}
         />
       ) : (
         <FondoCerros parallax />
-      )}
-      {primera && (
-        <>
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-brand-ink/55 via-brand-ink/15 to-transparent" />
-          <PlacaSede sede={sede} Titulo="h1" grande />
-        </>
       )}
     </div>
   );
@@ -180,7 +176,7 @@ function SlideSede({ diapositiva, sede, activo, etiqueta }) {
 
 /**
  * Cabecera de la carta, tipo carrusel y de borde a borde. Cada foto de la galería de la sede es una diapositiva a
- * ancho completo (la primera lleva la placa con nombre, dirección y horario); sin fotos, el paisaje de cerros andinos.
+ * ancho completo con la presentación y los datos de la sede; sin fotos, el paisaje de cerros andinos.
  * Después, una diapositiva con hasta 3 platos con foto (recomendado, más vendidos y otros de la sede), sobre la primera foto desenfocada: tríptico de cuadros iguales en
  * escritorio y tablet (los que haya, centrados y sin estirarse), un plato por diapositiva en celular. Máximo 6
  * diapositivas. Flechas, puntos, pausa, teclado y deslizar con el dedo; avanza sola cada 6 s y se detiene con el
@@ -205,6 +201,8 @@ export function CartaHero({ sede, destacados = [], onAgregar }) {
   const [pausado, setPausado] = useState(false);
   const [reducido] = useState(prefiereMenosMovimiento);
   const toque = useRef(null);
+  const mostrarPortada = diapositivas[indice]?.tipo !== "platos";
+
 
   const ir = useCallback((n) => setIndice(((n % total) + total) % total), [total]);
 
@@ -232,7 +230,9 @@ export function CartaHero({ sede, destacados = [], onAgregar }) {
       aria-roledescription="carrusel"
       aria-label={total > 1 ? "Cabecera de la sede y platos destacados" : "Cabecera de la sede"}
       data-cabecera-carrusel
-      className="relative h-[470px] w-full touch-pan-y overflow-hidden bg-gradient-to-b from-[#2E1C12] via-[#5a2f1c] to-[#c4742f] md:h-[max(60vh,calc((100vw_-_3.5rem)/3_+_2rem))] md:min-h-[480px]"
+      id="portada"
+      tabIndex={-1}
+      className="carta-hero touch-pan-y"
       onMouseEnter={() => setEncima(true)}
       onMouseLeave={() => setEncima(false)}
       onTouchStart={(e) => {
@@ -244,74 +244,118 @@ export function CartaHero({ sede, destacados = [], onAgregar }) {
         toque.current = null;
         if (Math.abs(dx) > 40) ir(dx < 0 ? indice + 1 : indice - 1);
       }}
-      onFocus={() => setEnfocado(true)}
+      onFocus={(e) => {
+        if (e.target !== e.currentTarget) setEnfocado(true);
+      }}
       onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget)) setEnfocado(false);
+        if (e.relatedTarget === e.currentTarget || !e.currentTarget.contains(e.relatedTarget)) setEnfocado(false);
       }}
       onKeyDown={(e) => {
         if (e.key === "ArrowLeft") ir(indice - 1);
         if (e.key === "ArrowRight") ir(indice + 1);
       }}
     >
-      <div
-        className="flex h-full transition-transform duration-500 ease-out motion-reduce:transition-none"
-        style={{ transform: `translateX(-${indice * 100}%)` }}
-        aria-live={automatico ? "off" : "polite"}
-      >
-        {diapositivas.map((d, i) =>
-          d.tipo === "platos" ? (
-            <SlidePlatos key={d.clave} grupo={d.grupo} activo={indice === i} onAgregar={onAgregar} movil={movil} etiqueta={etiquetaDe(d, i)} fondo={fotos[0]} />
-          ) : (
-            <SlideSede key={d.clave} diapositiva={d} sede={sede} activo={indice === i} etiqueta={etiquetaDe(d, i)} />
-          )
+      <div className="carta-hero-escena">
+        <div
+          className="carta-hero-pista flex transition-transform duration-500 ease-out motion-reduce:transition-none"
+          style={{ transform: `translateX(-${indice * 100}%)` }}
+          aria-live={automatico ? "off" : "polite"}
+        >
+          {diapositivas.map((d, i) =>
+            d.tipo === "platos" ? (
+              <SlidePlatos key={d.clave} grupo={d.grupo} activo={indice === i} onAgregar={onAgregar} movil={movil} etiqueta={etiquetaDe(d, i)} fondo={fotos[0]} />
+            ) : (
+              <SlideSede key={d.clave} diapositiva={d} activo={indice === i} etiqueta={etiquetaDe(d, i)} />
+            )
+          )}
+        </div>
+        {mostrarPortada && (
+          <>
+            <div className="carta-hero-velo" aria-hidden="true" />
+            <div className="carta-hero-tela carta-hero-tela-arriba" aria-hidden="true" />
+            <div className="carta-hero-tela carta-hero-tela-abajo" aria-hidden="true" />
+          </>
+        )}
+        <div className={mostrarPortada ? "carta-hero-copia" : "carta-hero-copia invisible"} aria-hidden={!mostrarPortada}>
+          <p className="carta-hero-etiqueta">Sabores de nuestra tierra</p>
+          <h1>Raíz Andina</h1>
+          <p className="carta-hero-subtitulo">Cocina Ayacuchana</p>
+          <p className="carta-hero-descripcion">
+            Disfruta de la auténtica gastronomía ayacuchana con ingredientes de nuestra tierra, tradición y un servicio de calidad.
+          </p>
+          <div className="carta-hero-acciones">
+            <Link to="/#carta" className="carta-hero-accion carta-hero-accion-primaria">
+              <Utensils size={20} aria-hidden="true" /> Ver nuestra Carta <ArrowRight size={17} aria-hidden="true" />
+            </Link>
+            <Link to="/reservas" className="carta-hero-accion carta-hero-accion-secundaria">
+              <CalendarDays size={20} aria-hidden="true" /> Reservar Mesa
+            </Link>
+          </div>
+          <PlacaSede sede={sede} />
+        </div>
+
+        {total > 1 && (
+          <>
+            <button
+              type="button"
+              onClick={() => ir(indice - 1)}
+              aria-label="Diapositiva anterior"
+              className="carta-hero-flecha carta-hero-anterior"
+            >
+              <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => ir(indice + 1)}
+              aria-label="Diapositiva siguiente"
+              className="carta-hero-flecha carta-hero-siguiente"
+            >
+              <ChevronRight className="h-5 w-5" aria-hidden="true" />
+            </button>
+            <div className="carta-hero-controles">
+              {diapositivas.map((d, i) => (
+                <button
+                  key={d.clave}
+                  type="button"
+                  onClick={() => ir(i)}
+                  aria-label={`Ir a la diapositiva ${i + 1} de ${total}: ${etiquetaDe(d, i)}`}
+                  aria-current={i === indice ? "true" : undefined}
+                  className="carta-hero-punto"
+                >
+                  <span aria-hidden="true" />
+                </button>
+              ))}
+              {!reducido && (
+                <button
+                  type="button"
+                  onClick={() => setPausado((p) => !p)}
+                  aria-label={pausado ? "Reanudar avance automático" : "Pausar avance automático"}
+                  aria-pressed={pausado}
+                  className="carta-hero-pausa"
+                >
+                  {pausado ? <Play className="h-4 w-4" aria-hidden="true" /> : <Pause className="h-4 w-4" aria-hidden="true" />}
+                </button>
+              )}
+            </div>
+          </>
+        )}
+        {mostrarPortada && (
+          <svg className="carta-hero-montanas" viewBox="0 0 380 110" aria-hidden="true">
+            <path d="m0 103 77-31 41 8 74-58 66 46 43-18 79 47v13H0Z" fill="#8e3f24" />
+            <path d="m38 97 39-25 17 13 24-5 74-58 66 46 15-5-57-21-33 32 15-29-63 47 24-28-72 35 18-15Z" fill="#e59149" />
+            <path d="m205 32 52 37 44-19 79 47-73-35 8 17-24-16-30 15Z" fill="#bb5d33" />
+          </svg>
         )}
       </div>
-
-      {total > 1 && (
-        <>
-          <button
-            type="button"
-            onClick={() => ir(indice - 1)}
-            aria-label="Diapositiva anterior"
-            className="absolute left-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-brand-surface/90 text-brand-ink shadow-card transition hover:bg-brand-surface focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-gold sm:left-4"
-          >
-            <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            onClick={() => ir(indice + 1)}
-            aria-label="Diapositiva siguiente"
-            className="absolute right-2 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-brand-surface/90 text-brand-ink shadow-card transition hover:bg-brand-surface focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-gold sm:right-4"
-          >
-            <ChevronRight className="h-5 w-5" aria-hidden="true" />
-          </button>
-          <div className="absolute right-3 top-3 flex items-center gap-1 rounded-full bg-brand-ink/70 px-2 py-0.5 sm:right-6 sm:top-5">
-            {diapositivas.map((d, i) => (
-              <button
-                key={d.clave}
-                type="button"
-                onClick={() => ir(i)}
-                aria-label={`Ir a la diapositiva ${i + 1} de ${total}: ${etiquetaDe(d, i)}`}
-                aria-current={i === indice ? "true" : undefined}
-                className="flex h-8 w-8 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-gold"
-              >
-                <span className={`block h-2.5 rounded-full bg-brand-cream transition-all duration-300 motion-reduce:transition-none ${i === indice ? "w-6" : "w-2.5 opacity-60"}`} />
-              </button>
-            ))}
-            {!reducido && (
-              <button
-                type="button"
-                onClick={() => setPausado((p) => !p)}
-                aria-label={pausado ? "Reanudar avance automático" : "Pausar avance automático"}
-                aria-pressed={pausado}
-                className="ml-1 flex h-8 w-8 items-center justify-center rounded-full text-brand-cream focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-gold"
-              >
-                {pausado ? <Play className="h-4 w-4" aria-hidden="true" /> : <Pause className="h-4 w-4" aria-hidden="true" />}
-              </button>
-            )}
-          </div>
-        </>
-      )}
+      <div className="carta-hero-cierre">
+        <svg className="carta-hero-ola" viewBox="0 0 1440 40" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 28C276-12 394 46 648 37s404-48 617-28l175 22v9H0Z" fill="currentColor" />
+          <path d="M0 28C276-12 394 46 648 37s404-48 617-28l175 22" fill="none" stroke="#e78c49" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+        </svg>
+        <Link to="/#carta" className="carta-hero-bajar" aria-label="Bajar a la carta">
+          <ArrowDown size={22} aria-hidden="true" />
+        </Link>
+      </div>
     </div>
   );
 }

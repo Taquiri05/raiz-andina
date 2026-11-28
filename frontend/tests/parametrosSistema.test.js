@@ -6,7 +6,7 @@ import { StaticRouter } from "react-router-dom/server";
 import { SeccionParametros, FilaParametro, EsqueletoParametros, BarraParametros, Resaltado } from "@/components/parametros/SeccionesParametros";
 import { ModalEditarParametro } from "@/components/parametros/ModalEditarParametro";
 import {
-  agruparParametros, columnasDeGrupo, esMismoValor, filtrarParametros, formatearValorParametro, guardarPestana, leerPestanaGuardada, pestanasDeGrupos, rangoParametro, resaltarCoincidencias, resolverPestana, resumenCambio, sufijoParametro, textoModificado, textoResultados, validarValorParametro, valorParaEnviar,
+  agruparParametros, columnasDeGrupo, esMismoValor, filtrarParametros, formatearValorParametro, guardarPestana, leerPestanaGuardada, pestanasDeGrupos, rangoParametro, resaltarCoincidencias, resolverPestana, resumenCambio, resumirParametros, sufijoParametro, textoModificado, textoResultados, validarValorParametro, valorParaEnviar,
 } from "@/utils/parametros";
 
 const P = (extra) => ({
@@ -211,17 +211,17 @@ test("un solo grupo se ve a la vez: la lista se arma con el grupo de la pestaña
   assert.equal(visibles("Reservas")[0].parametros[0].nombre, "Duración de una reserva");
 });
 
-test("la barra es fija, tiene fondo sólido y se desplaza horizontalmente sin partir el texto", () => {
+test("el buscador y las pestañas adaptables están en la misma barra", () => {
   const html = barra();
-  assert.match(html, /data-barra-parametros[^>]*class="sticky top-0 z-30[^"]*bg-brand-cream[^"]*shadow-/);
-  assert.match(html, /data-scroll-interno[^>]*class="[^"]*overflow-x-auto/);
-  assert.match(html, /class="[^"]*shrink-0 whitespace-nowrap/);
+  assert.match(html, /data-barra-parametros[\s\S]*id="parametros-buscar"[\s\S]*role="tablist"/);
+  assert.doesNotMatch(html, /Limpiar búsqueda/);
 });
 
 test("al buscar se oculta la barra de pestañas pero queda el buscador", () => {
   const html = barra({ busqueda: "reserva" });
   assert.doesNotMatch(html, /role="tablist"/);
   assert.match(html, /id="parametros-buscar"[^>]*value="reserva"/);
+  assert.match(html, /Limpiar búsqueda/);
   assert.match(barra({ busqueda: "  " }), /role="tablist"/);
 });
 
@@ -278,8 +278,7 @@ test("la fila es compacta: descripción de 2 líneas como máximo, modificado en
   const html = pintar(FilaParametro, { parametro: P({ modificado_en: "2026-11-09T21:05:00", modificado_por: "Ana" }), nombreSede: "x", onEditar: nada });
   assert.match(html, /data-descripcion[^>]*class="[^"]*line-clamp-2|class="[^"]*line-clamp-2[^"]*"[^>]*data-descripcion/);
   assert.match(html, /<p data-modificado[^>]*class="[^"]*text-sm[^"]*"[^>]*>Modificado el 09\/11\/2026 por Ana/);
-  assert.match(html, /sm:flex-row sm:items-center sm:justify-between/);
-  assert.match(html, /flex shrink-0 items-center gap-3[\s\S]*data-valor[\s\S]*Editar<\/button>/);   // valor y botón en la misma línea
+  assert.match(html, /parametros-fila-acciones[\s\S]*data-valor[\s\S]*Editar<\/button>/);
   assert.match(html, /<summary[^>]*>Ver detalle<\/summary>/);
 });
 
@@ -295,4 +294,15 @@ test("Fidelización no tiene botones Editar ni en la búsqueda", () => {
 test("el estado vacío de la búsqueda: nada que mostrar", () => {
   assert.deepEqual(filtrarParametros(TODOS_GRUPOS, "zzzz"), []);
   assert.deepEqual(agruparParametros(filtrarParametros(TODOS_GRUPOS, "zzzz")), []);
+});
+
+test("el resumen cuenta los editables y compara las modificaciones en hora de Lima", () => {
+  const resumido = resumirParametros([
+    P({ modificado_en: "2026-11-09T23:00:00Z" }),
+    P({ modificado_en: "2026-11-09T19:00:00", solo_lectura: true }),
+    PUNTOS,
+    P({ modificado_en: "fecha inválida" }),
+  ]);
+  assert.deepEqual(resumido, { total: 4, editables: 2, ultimaActualizacion: "2026-11-09T19:00:00" });
+  assert.deepEqual(resumirParametros([]), { total: 0, editables: 0, ultimaActualizacion: null });
 });

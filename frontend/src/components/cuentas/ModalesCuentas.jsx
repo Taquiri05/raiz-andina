@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { InputCelular } from "@/components/ui/InputCelular";
 import { Select } from "@/components/ui/Select";
-import { FormField } from "@/components/ui/Label";
+import { FormError, FormField, Label } from "@/components/ui/Label";
 import { Alert, Spinner } from "@/components/ui/Spinner";
 import { cuentaEdicionSchema, cuentaSchema } from "@/schemas/cuentaSchema";
 import { getErrorMessage } from "@/services/api";
@@ -222,26 +222,30 @@ export function ModalFormularioCuenta({ modo, cuenta, sedesActivas, onGuardar, o
               </Select>
             </FormField>
             <div>
-              <FormField label="Contraseña" required error={errores.password?.message}>
-                <div className="relative">
-                  <Input
-                    className="pr-14 text-base"
-                    type={verPassword ? "text" : "password"}
-                    autoComplete="new-password"
-                    aria-describedby="cuenta-password-reglas"
-                    {...form.register("password")}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setVerPassword((v) => !v)}
-                    aria-pressed={verPassword}
-                    aria-label={verPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
-                    className="absolute inset-y-0 right-0 flex min-w-11 items-center justify-center rounded-r-[10px] text-brand-muted hover:text-brand-ink focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent"
-                  >
-                    {verPassword ? <EyeOff className="h-5 w-5" aria-hidden="true" /> : <Eye className="h-5 w-5" aria-hidden="true" />}
-                  </button>
-                </div>
-              </FormField>
+              <Label htmlFor="cuenta-password" required>Contraseña</Label>
+              <div className="relative">
+                <Input
+                  id="cuenta-password"
+                  className="pr-14 text-base"
+                  type={verPassword ? "text" : "password"}
+                  autoComplete="new-password"
+                  aria-required="true"
+                  aria-invalid={errores.password ? true : undefined}
+                  aria-describedby={errores.password ? "cuenta-password-error cuenta-password-reglas" : "cuenta-password-reglas"}
+                  error={errores.password}
+                  {...form.register("password")}
+                />
+                <button
+                  type="button"
+                  onClick={() => setVerPassword((v) => !v)}
+                  aria-label={verPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                  aria-controls="cuenta-password"
+                  className="absolute inset-y-0 right-0 flex min-w-11 items-center justify-center rounded-r-[10px] text-brand-muted hover:text-brand-ink focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent"
+                >
+                  {verPassword ? <EyeOff className="h-5 w-5" aria-hidden="true" /> : <Eye className="h-5 w-5" aria-hidden="true" />}
+                </button>
+              </div>
+              <FormError id="cuenta-password-error" message={errores.password?.message} />
               <ReglasPassword id="cuenta-password-reglas" valor={password} />
             </div>
           </>

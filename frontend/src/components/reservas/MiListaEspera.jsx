@@ -27,14 +27,9 @@ export function MiListaEspera() {
   if (entradas.length === 0) return null;
 
   return (
-    <section aria-labelledby="mi-lista-espera-title" data-mi-lista-espera>
-      <div className="mb-5 flex items-center gap-2">
-        <BellRing className="h-6 w-6 text-brand-orange" aria-hidden="true" />
-        <h2 id="mi-lista-espera-title" className="font-display text-2xl font-extrabold text-brand-ink sm:text-3xl">
-          Mi lista de espera
-        </h2>
-      </div>
-      <div className="space-y-4">
+    <section className="cuenta-panel" aria-labelledby="mi-lista-espera-title" data-mi-lista-espera>
+      <h2 id="mi-lista-espera-title" className="cuenta-franja"><BellRing aria-hidden="true" /> Mi lista de espera</h2>
+      <div className="cuenta-panel-cuerpo space-y-4">
         {entradas.map((entrada) => (
           <Card key={entrada.id}>
             <CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">

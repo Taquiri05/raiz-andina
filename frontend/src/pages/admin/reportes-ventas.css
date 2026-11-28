@@ -1,0 +1,153 @@
+.panel-sede-con-reportes .panel-sede-ancho { max-width: none; }
+.panel-sede-con-reportes .panel-sede-main {
+  padding: clamp(.9rem, 1.65vw, 2.85rem);
+  background: radial-gradient(ellipse at 73% 1%, #f7e4ce, #f9eee1 58%);
+}
+
+.reporte-ventas {
+  --reporte-tinta: #371b11;
+  --reporte-acento: #923911;
+  --reporte-muted: #614533;
+  --reporte-superficie: #fff7ed;
+  --reporte-borde: #dec2a8;
+  --reporte-espacio: clamp(.65rem, .85vw, 1.4rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--reporte-espacio);
+  min-width: 0;
+  color: var(--reporte-tinta);
+  font-size: clamp(1rem, .98vw, 1.55rem);
+}
+.reporte-cabecera { display: flex; align-items: center; gap: .75em; min-width: 0; padding-block: .12em .45em; }
+.reporte-cabecera > div { min-width: 0; }
+.reporte-cabecera :is(h1, h2) { font: 650 clamp(2rem, 3.15vw, 5.2rem) / 1.05 "Fraunces Portada", Georgia, serif; }
+.reporte-cabecera p { margin-top: .25em; color: var(--reporte-muted); }
+.reporte-icono, .reporte-metrica-icono {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.65em;
+  aspect-ratio: 1;
+  color: var(--reporte-acento);
+  background: #f8dfc1;
+  border-radius: .65em;
+}
+.reporte-icono { width: clamp(2.65rem, 4.1vw, 5.6rem); border-radius: 50%; background: var(--reporte-acento); color: #fff7e9; }
+.reporte-icono svg, .reporte-metrica-icono svg { width: 55%; height: 55%; }
+.reporte-montanas { display: none; width: min(29%, 25em); height: auto; margin-inline-start: auto; color: #bb7847; opacity: .68; }
+
+.reporte-filtros, .reporte-panel, .reporte-metrica {
+  min-width: 0;
+  padding: var(--reporte-espacio);
+  border: 1px solid var(--reporte-borde);
+  border-radius: .78em;
+  background: var(--reporte-superficie);
+  box-shadow: 0 .23em .55em #6c3c1515;
+}
+.reporte-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: .65em .9em; }
+.reporte-filtros-titulo, .reporte-panel-cabecera h3 { display: flex; align-items: center; gap: .43em; font-weight: 800; }
+.reporte-filtros-titulo { flex: 1 0 100%; }
+.reporte-filtros-titulo svg, .reporte-panel-cabecera svg { width: 1.2em; height: 1.2em; color: var(--reporte-acento); flex: none; }
+.reporte-atajos, .reporte-acciones { display: flex; flex-wrap: wrap; gap: .35em; }
+.reporte-filtros button { min-height: max(44px, 2.13em); padding-inline: .62em; font-size: max(.88rem, .82em); white-space: normal; }
+.reporte-atajos button[aria-pressed="true"] { background: var(--reporte-acento); color: #fff7ed; }
+.reporte-fechas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); flex: 1 0 100%; gap: .45em; min-width: 0; }
+.reporte-fechas label { min-width: 0; font-size: max(.82rem, .8em); }
+.reporte-fechas :is(input, select), .reporte-orden-control { min-height: max(44px, 2.2em); font-size: max(1rem, .88em); }
+.reporte-sede { grid-column: 1 / -1; }
+.reporte-acciones button.reporte-excel:not(:disabled) { color: #285131; border-color: #497453; }
+.reporte-acciones button.reporte-pdf:not(:disabled) { color: #861f21; border-color: #a14240; }
+.reporte-acciones button.reporte-excel:hover:not(:disabled) { background: #eaf0e5; }
+.reporte-acciones button.reporte-pdf:hover:not(:disabled) { background: #fce9e4; }
+
+.reporte-contenido { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--reporte-espacio); }
+.reporte-metricas, .reporte-desgloses { display: grid; gap: var(--reporte-espacio); grid-template-columns: repeat(2, minmax(0, 1fr)); min-width: 0; }
+.reporte-desgloses { grid-template-columns: minmax(0, 1fr); align-items: start; }
+.reporte-metrica { display: grid; align-content: start; justify-items: start; gap: .45em .55em; }
+.reporte-metrica > div { min-width: 0; }
+.reporte-metrica[data-principal="true"] { border-inline-start: .3em solid var(--reporte-acento); background: #fff1e1; }
+.reporte-metrica-etiqueta { font-weight: 800; }
+.reporte-metrica-valor {
+  margin-top: .13em;
+  font: 700 clamp(1.25rem, 1.72vw, 2.8rem) / 1.08 "Fraunces Portada", Georgia, serif;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.reporte-metrica-descripcion, .reporte-nota { font-size: .85em; color: var(--reporte-muted); }
+.reporte-variacion { width: fit-content; margin-top: .35em; border-radius: .4em; padding: .13em .34em; font-size: .78em; font-weight: 700; background: #f4e6d8; }
+.reporte-variacion[data-variacion="bueno"] { background: #e6eddb; }
+.reporte-variacion[data-variacion="malo"] { background: #fae4dd; }
+.reporte-metrica-descripcion { margin-top: .2em; }
+
+.reporte-panel-cabecera { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .45em; margin-bottom: .55em; }
+.reporte-panel-cabecera h3 { font: 650 1.3em / 1.16 "Fraunces Portada", Georgia, serif; }
+.reporte-total { padding: .35em .6em; border-radius: .55em; background: #f8e2c8; font-size: .86em; }
+.reporte-total strong { margin-inline-start: .2em; font-variant-numeric: tabular-nums; }
+.reporte-ventas :is(.reporte-grafico-interactivo, .reporte-tabla-region):focus-visible { outline: 2px solid var(--reporte-acento); outline-offset: -2px; border-radius: .45em; }
+.reporte-ventas [data-tooltip-grafico] { color: #fff7ed; background: #56240e; }
+.reporte-ventas [data-tooltip-grafico] p { color: inherit; }
+
+.reporte-tabla-region { max-width: 100%; min-width: 0; overflow-x: auto; }
+.reporte-tabla { width: 100%; text-align: start; font-size: max(.85rem, .82em); }
+.panel-personal .reporte-ventas .reporte-tabla :is(th, td) { padding: .5em .55em; font-size: inherit; }
+.reporte-ventas .reporte-tabla thead th { background: #f6e4cf; color: var(--reporte-tinta); font-weight: 800; letter-spacing: normal; text-transform: none; text-align: start; }
+.reporte-ventas .reporte-tabla th.text-right { text-align: end; }
+.reporte-ventas .reporte-tabla tbody tr { border-top: 1px solid var(--reporte-borde); }
+.reporte-ventas .reporte-tabla tbody tr:hover { background: #f8eada; }
+.reporte-tabla .reporte-cifra { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.reporte-tabla td:first-child { min-width: 6.6em; }
+.reporte-tabla-etiqueta { display: inline-block; margin: .1em 0 .1em .4em; font-size: .85em; white-space: nowrap; }
+.reporte-modalidad { white-space: nowrap; }
+.reporte-metodo { display: inline-flex; align-items: center; gap: .38em; }
+.reporte-metodo svg { width: 1.1em; height: 1.1em; color: var(--reporte-acento); flex: none; }
+.reporte-nota-panel { margin-bottom: .5em; }
+.reporte-barra { height: .58em; min-width: 3.4em; border-radius: .35em; background: #f3ddc4; }
+.reporte-barra div { height: 100%; border-radius: inherit; background: #a94e20; }
+.reporte-posicion, .reporte-muestra { display: inline-block; margin-inline-end: .45em; vertical-align: middle; }
+.reporte-muestra { width: .78em; aspect-ratio: 1; border-radius: .2em; }
+.reporte-posicion { min-width: 1.55em; padding-inline: .15em; border-radius: .35em; text-align: center; background: #f3d5ac; font-weight: 800; }
+.reporte-orden { display: flex; align-items: center; flex-wrap: wrap; gap: .35em; font-size: max(.85rem, .8em); font-weight: 650; }
+.reporte-orden-control { max-width: 100%; padding-inline: .45em; border: 1px solid var(--ra-linea-campo); border-radius: .5em; background: var(--reporte-superficie); }
+.reporte-orden-control:focus-visible { outline: 2px solid var(--reporte-acento); outline-offset: 2px; }
+.reporte-con-dona { display: grid; align-items: center; justify-items: stretch; gap: .6em; }
+.reporte-dona {
+  width: clamp(7.3rem, 11vw, 13rem);
+  aspect-ratio: 1;
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.reporte-dona div {
+  width: 73%;
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  text-align: center;
+  background: var(--reporte-superficie);
+  font-size: .77em;
+}
+
+@media (min-width: 42rem) {
+  .reporte-montanas { display: block; }
+  .reporte-fechas { grid-template-columns: repeat(auto-fit, minmax(8em, 1fr)); }
+  .reporte-sede { grid-column: auto; }
+  .reporte-metricas { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .reporte-con-dona { grid-template-columns: auto minmax(0, 1fr); }
+}
+@media (min-width: 73rem) {
+  .reporte-fechas { flex: 1 1 19em; }
+  .reporte-metricas { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .reporte-desgloses { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+  .reporte-metrica { grid-template-columns: auto minmax(0, 1fr); }
+  .reporte-metrica-icono { width: 2.15em; }
+  .reporte-metrica > div { display: contents; }
+  .reporte-metrica-etiqueta { align-self: center; }
+  .reporte-metrica :is(.reporte-metrica-valor, .reporte-variacion, .reporte-metrica-descripcion) { grid-column: 1 / -1; min-width: 0; }
+}
+@media (min-width: 90rem) {
+  .reporte-filtros-titulo { flex: 0 0 auto; }
+}

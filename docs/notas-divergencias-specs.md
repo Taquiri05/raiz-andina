@@ -734,4 +734,3 @@ Se encontraron al escribir la documentación OpenAPI (IS-488, etapa 2). Están d
 | 10 | Reactivar un insumo de otra sede responde 403; el resto de Inventario responde 404 | `reactivar_insumo` (decisión comentada en el código) | Leído |
 | 11 | Un fallo de Cloudinary al subir una imagen de platillo o portada responde 500 genérico (relacionado con §36.1) | `cloudinary_storage.py` | Leído |
 | 12 | `/api/dev/*` no exige autenticación en ningún entorno distinto de `production` (incluye confirmar pagos y leer correos simulados): una instancia expuesta en `development` quedaría abierta | `app/__init__.py`, `routes/dev_routes.py` | Comprobado en `testing` (diseño previsto) |
-

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { SearchX } from "lucide-react";
+import { SearchX, SlidersHorizontal } from "lucide-react";
 import { adminService } from "@/services/adminService";
 import { sedeService } from "@/services/sedeService";
 import { getErrorMessage } from "@/services/api";
@@ -10,10 +10,13 @@ import {
   BarraParametros, EsqueletoParametros, SeccionParametros, idPanelGrupo, idPestanaGrupo, idTituloGrupo,
 } from "@/components/parametros/SeccionesParametros";
 import { ModalEditarParametro } from "@/components/parametros/ModalEditarParametro";
+import { ResumenParametros } from "@/components/parametros/ResumenParametros";
+import { SuperAdminTitulo } from "./SuperAdminTitulo";
 import {
   agruparParametros, columnasDeGrupo, filtrarParametros, guardarPestana, leerPestanaGuardada, pestanasDeGrupos, resolverPestana,
-  resumenCambio, textoResultados, ANCHO_DOS_COLUMNAS,
+  resumenCambio, resumirParametros, textoResultados,
 } from "@/utils/parametros";
+import "./super-admin-parametros.css";
 
 /** Ancho de la ventana (solo interesa si llega a 1280 px: dos columnas en los grupos grandes). */
 function useAnchoVentana() {
@@ -63,6 +66,7 @@ function PaginaParametros() {
 
   const nombreDeSede = (sedeId) => sedes.find((s) => s.id === sedeId)?.nombre ?? `Sede ${sedeId}`;
   const pestanas = useMemo(() => pestanasDeGrupos(parametros), [parametros]);
+  const resumen = useMemo(() => resumirParametros(parametros), [parametros]);
   const activa = resolverPestana(elegida, pestanas);
   const buscando = busqueda.trim() !== "";
   const encontrados = useMemo(() => filtrarParametros(parametros, busqueda), [parametros, busqueda]);
@@ -71,8 +75,8 @@ function PaginaParametros() {
     [buscando, encontrados, parametros, activa]
   );
 
-  const elegirPestana = (id) => {
-    enfocarTitulo.current = id !== activa;
+  const elegirPestana = (id, { enfocarContenido = true } = {}) => {
+    enfocarTitulo.current = enfocarContenido && id !== activa;
     setElegida(id);
     guardarPestana(id);
   };
@@ -100,11 +104,14 @@ function PaginaParametros() {
   };
 
   return (
-    <div>
-      <div className="mb-4">
-        <h2 className="font-display text-2xl font-bold text-brand-brick">Parámetros del sistema</h2>
-        <p className="text-base text-brand-muted">Los cambios se aplican en la siguiente operación, sin reiniciar el sistema.</p>
-      </div>
+    <div className="super-admin-parametros">
+      <SuperAdminTitulo
+        titulo="Parámetros del sistema"
+        descripcion="Los cambios se aplican en la siguiente operación, sin reiniciar el sistema."
+        icono={SlidersHorizontal}
+      />
+
+      {!cargando && (!errorCarga || parametros.length > 0) && <ResumenParametros resumen={resumen} categorias={pestanas.length} />}
 
       <BarraParametros
         busqueda={busqueda} onBuscar={setBusqueda} pestanas={pestanas} activa={activa} onElegir={elegirPestana}
@@ -115,7 +122,7 @@ function PaginaParametros() {
       {errorCarga && (
         <Alert variant="error" className="mb-4">
           <p>{errorCarga}</p>
-          <Button variant="outline" size="sm" className="mt-2 text-base" onClick={() => { setCargando(true); cargar(); }}>Reintentar</Button>
+          <Button variant="outline" size="sm" className="parametros-secundario mt-2 text-base" onClick={() => { setCargando(true); cargar(); }}>Reintentar</Button>
         </Alert>
       )}
 
@@ -127,7 +134,6 @@ function PaginaParametros() {
         <div className="flex flex-col items-center gap-3 py-12 text-center" data-vacio-parametros>
           <SearchX className="h-10 w-10 text-brand-accent" aria-hidden="true" />
           <p className="text-lg text-brand-muted">Ningún parámetro coincide con «{busqueda}».</p>
-          <Button variant="outline" className="text-base" onClick={() => setBusqueda("")}>Limpiar búsqueda</Button>
         </div>
       ) : (
         <div className="space-y-6">
@@ -140,7 +146,7 @@ function PaginaParametros() {
               />
             ))
           ) : (
-            <div role="tabpanel" id={idPanelGrupo} aria-labelledby={idPestanaGrupo(activa)}>
+            <div role="tabpanel" id={idPanelGrupo} aria-labelledby={idPestanaGrupo(activa)} tabIndex={0}>
               {grupos.map((grupo) => (
                 <SeccionParametros
                   key={grupo.id} grupo={grupo} nombreDeSede={nombreDeSede} idResaltado={idResaltado}

@@ -1,0 +1,228 @@
+@font-face {
+  font-family: 'Fraunces';
+  src: url('@fontsource/fraunces/files/fraunces-latin-600-normal.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
+
+.auth-page {
+  --auth-ink: #421e12;
+  --auth-muted: #62432f;
+  --auth-accent: #a33713;
+  --auth-accent-hover: #7e280c;
+  --auth-field: #956c4b;
+  display: grid;
+  min-height: 100vh;
+  min-height: 100dvh;
+  place-items: center;
+  padding: clamp(1rem, 3.5vh, 2.75rem) 1rem;
+  color: var(--auth-ink);
+  background: #efd9bc url('/images/acceso-ayacucho.webp') center / cover no-repeat;
+}
+
+.auth-panel {
+  width: min(100%, 33.5rem);
+  padding: clamp(1.25rem, 3.6vw, 2.125rem);
+  background: linear-gradient(155deg, #fff8ef, #faecd7);
+  border: 1px solid #fff3e2;
+  border-radius: clamp(1.5rem, 3vw, 2.25rem);
+  box-shadow: 0 1.125rem 3rem rgb(86 42 16 / 22%), 0 .25rem .75rem rgb(86 42 16 / 10%);
+  overflow-wrap: anywhere;
+}
+
+.auth-header {
+  display: grid;
+  justify-items: center;
+  gap: .75rem;
+  margin-block-end: 1.375rem;
+  text-align: center;
+}
+
+.auth-logo {
+  width: clamp(4.75rem, 9vw, 6rem);
+  height: auto;
+  border-radius: 50%;
+}
+
+.auth-header h1 {
+  font: 600 clamp(1.875rem, 4vw, 2.625rem)/1.05 'Fraunces', Georgia, serif;
+  letter-spacing: -.045em;
+  text-wrap: balance;
+}
+
+.auth-header p {
+  max-width: 34ch;
+  color: var(--auth-muted);
+  font-size: clamp(.9375rem, 1.5vw, 1.0625rem);
+  text-wrap: pretty;
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: .9rem;
+  color: #a96132;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  width: 2.625rem;
+  height: 1px;
+  background: currentColor;
+  content: '';
+}
+
+.auth-divider span {
+  width: .9rem;
+  aspect-ratio: 1;
+  border: 3px double var(--auth-accent);
+  outline: 1px solid #bd8753;
+  outline-offset: 2px;
+  transform: rotate(45deg);
+}
+
+.auth-form {
+  display: grid;
+  gap: .875rem;
+}
+
+.auth-form label {
+  color: var(--auth-ink);
+  font-size: .9375rem;
+}
+
+.auth-input {
+  position: relative;
+}
+
+.auth-input input {
+  min-height: 3.25rem;
+  padding-inline-start: 2.75rem;
+  border-color: var(--auth-field);
+  border-radius: .9rem;
+  background: #fffaf4;
+  font-size: 1rem;
+}
+
+.auth-input input[aria-invalid='true'] {
+  border-color: var(--ra-error);
+}
+
+.auth-input-password input {
+  padding-inline-end: 3.25rem;
+}
+
+.auth-input-icon {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: .95rem;
+  width: 1.125rem;
+  height: 1.125rem;
+  transform: translateY(-50%);
+  color: var(--auth-field);
+  pointer-events: none;
+}
+
+.auth-visibility {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: .25rem;
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  transform: translateY(-50%);
+  border-radius: .7rem;
+  color: var(--auth-muted);
+}
+
+.auth-primary,
+.auth-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.auth-primary {
+  width: 100%;
+  min-height: 3.5rem;
+  padding: .65rem 1rem;
+  border-radius: .95rem;
+  background: var(--auth-accent);
+  color: #fff8ef;
+  font: 600 1.25rem/1.2 'Fraunces', Georgia, serif;
+  text-align: center;
+}
+
+.auth-primary:hover:not(:disabled),
+.auth-primary:active:not(:disabled) {
+  background: var(--auth-accent-hover);
+}
+
+.auth-primary:disabled {
+  cursor: wait;
+  background: #edd5bb;
+  color: var(--auth-muted);
+  font-family: inherit;
+  font-size: 1rem;
+}
+
+.auth-primary svg,
+.auth-link svg,
+.auth-visibility svg {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.auth-footer {
+  margin-block-start: .625rem;
+  text-align: center;
+  color: var(--auth-muted);
+}
+
+.auth-link {
+  min-height: 2.75rem;
+  border-radius: .35rem;
+  color: var(--auth-accent);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: #bc886d;
+  text-underline-offset: .18em;
+}
+
+.auth-link:hover {
+  color: var(--auth-accent-hover);
+  text-decoration-color: currentColor;
+}
+
+.auth-visibility:hover {
+  background: #f2e1cd;
+}
+
+.auth-primary:focus-visible,
+.auth-link:focus-visible,
+.auth-visibility:focus-visible {
+  outline: 2px solid var(--auth-accent-hover);
+  outline-offset: 2px;
+}
+
+.auth-message {
+  margin-block-end: 1rem;
+}
+
+@media (max-width: 37.5rem) {
+  .auth-page {
+    background-position: 28% center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-primary,
+  .auth-link {
+    transition: none;
+  }
+}

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { CalendarClock, CalendarX, Clock, Phone, Search, Users, UtensilsCrossed } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowRight, CalendarClock, CalendarDays, CalendarX, Clock, ListFilter, Phone, Search, Users, UtensilsCrossed } from "lucide-react";
 import { salonService } from "@/services/salonService";
 import { getErrorMessage } from "@/services/api";
 import { formatearFechaLima, formatearHora12, nombreDiaSemana } from "@/utils/fechaHora";
@@ -10,11 +10,10 @@ import { textoPersonas, textoTipoMesa } from "@/utils/resumenReserva";
 import { Paginador } from "@/components/admin/Paginador";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Card, CardContent } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
-import { Alert, EmptyState, LoadingPage } from "@/components/ui/Spinner";
-import { cn } from "@/lib/utils";
+import { Alert, Spinner } from "@/components/ui/Spinner";
+import "./agenda-reservas.css";
 
 const POR_PAGINA = 10;
 const MOTIVO_OTRO_DIA = "Disponible el día de la reserva";
@@ -66,77 +65,57 @@ function FilaReserva({ reserva, hoy, procesando, onAccion }) {
   const telefono = formatearTelefono(reserva.cliente_contacto);
 
   return (
-    <li data-reserva-dia={reserva.codigo_confirmacion}>
-      <Card className={cn("min-w-0", cancelada && "border-dashed bg-brand-cream shadow-none")}>
-        <CardContent className="flex flex-col gap-4 p-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="min-w-0 space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className={cn("font-mono text-xl font-bold tracking-wide", cancelada ? "text-brand-muted" : "text-brand-ink")}>
-                {reserva.codigo_confirmacion}
-              </span>
-              <Badge variant={info.variante}>{info.etiqueta}</Badge>
-            </div>
-            <p className={cn("text-lg font-semibold", cancelada ? "text-brand-muted" : "text-brand-ink")}>
-              {formatearNombre(reserva.cliente_nombre)}
-              {telefono && (
-                <span className="ml-3 inline-flex items-center gap-1.5 text-base font-medium text-brand-muted">
-                  <Phone className="h-4 w-4" aria-hidden="true" />
-                  {telefono}
-                </span>
-              )}
-            </p>
-            <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-base font-medium text-brand-muted">
-              <span className="inline-flex items-center gap-1.5">
-                <Clock className="h-4 w-4" aria-hidden="true" />
-                {formatearFechaLima(reserva.fecha)} · {formatearHora12(reserva.hora)}
-              </span>
-              {personas && (
-                <span className="inline-flex items-center gap-1.5">
-                  <Users className="h-4 w-4" aria-hidden="true" />
-                  {personas}
-                </span>
-              )}
-              {reserva.mesa?.numero != null && (
-                <span className="inline-flex items-center gap-1.5">
-                  <UtensilsCrossed className="h-4 w-4" aria-hidden="true" />
-                  Mesa {reserva.mesa.numero}
-                  {tipo ? " · " + tipo : ""}
-                </span>
-              )}
-            </p>
-          </div>
-
-          {activa && (
-            <div className="flex shrink-0 flex-col gap-2 lg:items-end">
-              <div className="flex flex-wrap items-center gap-2">
-                {reserva.estado === "pendiente" && (
-                  <Button size="sm" variant="outline" className="min-h-11 border-2" disabled={procesando}
-                    onClick={() => onAccion(() => salonService.confirmarReserva(reserva.id), "Reserva confirmada.")}>
-                    Confirmar
-                  </Button>
-                )}
-                {reserva.estado === "confirmada" && (
-                  <Button size="sm" variant="orange" className="min-h-11" disabled={procesando || !esHoy}
-                    aria-describedby={!esHoy ? motivoId : undefined}
-                    onClick={() => onAccion(() => salonService.marcarAsistio(reserva.id), "Llegada registrada: la mesa quedó ocupada.")}>
-                    Asistió
-                  </Button>
-                )}
-                <Button size="sm" variant="ghost" className="min-h-11 text-brand-muted underline underline-offset-4" disabled={procesando || !esHoy}
-                  aria-describedby={!esHoy ? motivoId : undefined}
-                  onClick={() => onAccion(() => salonService.marcarNoShow(reserva.id), "Reserva marcada como No-show.")}>
-                  No se presentó
-                </Button>
-              </div>
-              {!esHoy && (
-                <p id={motivoId} className="text-sm font-medium text-brand-muted">
-                  {MOTIVO_OTRO_DIA}
-                </p>
-              )}
-            </div>
+    <li className="sede-agenda-reserva" data-reserva-dia={reserva.codigo_confirmacion} data-cancelada={cancelada}>
+      <div className="sede-agenda-hora">
+        <Clock aria-hidden="true" />
+        <time dateTime={reserva.fecha + "T" + reserva.hora}>{formatearHora12(reserva.hora)}</time>
+      </div>
+      <div className="sede-agenda-cliente">
+        <div className="sede-agenda-identidad">
+          <strong>{formatearNombre(reserva.cliente_nombre)}</strong>
+          <Badge variant={info.variante}>{info.etiqueta}</Badge>
+        </div>
+        <p className="sede-agenda-codigo">{reserva.codigo_confirmacion}</p>
+        <div className="sede-agenda-meta">
+          {personas && <span><Users aria-hidden="true" /> {personas}</span>}
+          {reserva.mesa?.numero != null && (
+            <span><UtensilsCrossed aria-hidden="true" /> Mesa {reserva.mesa.numero}{tipo ? " · " + tipo : ""}</span>
           )}
-        </CardContent>
-      </Card>
+          {telefono && (
+            <span><Phone aria-hidden="true" /> {telefono}</span>
+          )}
+        </div>
+      </div>
+
+      {activa && (
+        <div className="sede-agenda-acciones">
+          <div className="flex flex-wrap items-center gap-2">
+            {reserva.estado === "pendiente" && (
+              <Button size="sm" variant="outline" className="min-h-11 border-2" disabled={procesando}
+                onClick={() => onAccion(() => salonService.confirmarReserva(reserva.id), "Reserva confirmada.")}>
+                Confirmar
+              </Button>
+            )}
+            {reserva.estado === "confirmada" && (
+              <Button size="sm" variant="orange" className="min-h-11" disabled={procesando || !esHoy}
+                aria-describedby={!esHoy ? motivoId : undefined}
+                onClick={() => onAccion(() => salonService.marcarAsistio(reserva.id), "Llegada registrada: la mesa quedó ocupada.")}>
+                Asistió
+              </Button>
+            )}
+            <Button size="sm" variant="outline" className="min-h-11" disabled={procesando || !esHoy}
+              aria-describedby={!esHoy ? motivoId : undefined}
+              onClick={() => onAccion(() => salonService.marcarNoShow(reserva.id), "Reserva marcada como No-show.")}>
+              No se presentó
+            </Button>
+          </div>
+          {!esHoy && (
+            <p id={motivoId} className="text-sm font-medium text-brand-muted">
+              {MOTIVO_OTRO_DIA}
+            </p>
+          )}
+        </div>
+      )}
     </li>
   );
 }
@@ -156,6 +135,7 @@ export function AgendaReservas({ version, procesando, onAccion }) {
   const [datos, setDatos] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
+  const solicitud = useRef(0);
   const hoy = hoyLima();
 
   // El buscador no consulta en cada tecla: espera a que la persona deje de escribir.
@@ -183,14 +163,16 @@ export function AgendaReservas({ version, procesando, onAccion }) {
   }, [atajo, desde, hasta, estado, busqueda, pagina, hoy]);
 
   const cargar = useCallback(async () => {
+    const id = ++solicitud.current;
     setCargando(true);
+    setError("");
     try {
-      setDatos(await salonService.listarAgenda(parametros));
-      setError("");
+      const resultado = await salonService.listarAgenda(parametros);
+      if (solicitud.current === id) setDatos(resultado);
     } catch (err) {
-      setError(getErrorMessage(err));
+      if (solicitud.current === id) setError(getErrorMessage(err));
     } finally {
-      setCargando(false);
+      if (solicitud.current === id) setCargando(false);
     }
   }, [parametros]);
 
@@ -213,34 +195,57 @@ export function AgendaReservas({ version, procesando, onAccion }) {
     return lista;
   }, [datos]);
 
-  const vacio = ATAJOS.find((a) => a.id === atajo)?.vacio || "No hay reservas.";
+  const periodo = ATAJOS.find((a) => a.id === atajo);
   const hayFiltros = Boolean(estado || busqueda);
+  const puedeRestablecer = Boolean(estado || texto || atajo !== "desde_hoy");
+  const restablecer = () => {
+    setAtajo("desde_hoy");
+    setDesde("");
+    setHasta("");
+    setEstado("");
+    setTexto("");
+    setBusqueda("");
+    setPagina(1);
+  };
 
   return (
-    <section aria-labelledby="reservas-titulo" className="space-y-5">
-      <h3 id="reservas-titulo" className="flex items-center gap-2 font-display text-2xl font-extrabold text-brand-ink">
-        <CalendarClock className="h-6 w-6 text-brand-orange" aria-hidden="true" /> Reservas
-      </h3>
+    <section aria-labelledby="reservas-titulo" className="sede-agenda">
+      <header className="sede-agenda-cabecera">
+        <span className="sede-agenda-icono"><CalendarClock aria-hidden="true" /></span>
+        <div>
+          <h3 id="reservas-titulo">Agenda de reservas</h3>
+          <p>Consulta reservas por fecha y registra la llegada de los clientes.</p>
+        </div>
+        <span className="sede-agenda-hoy"><CalendarDays aria-hidden="true" /> Hoy, {formatearFechaLima(hoy)}</span>
+      </header>
 
-      <div className="space-y-4 rounded-xl border border-brand-line bg-brand-surface p-4 shadow-card">
-        <div role="group" aria-label="Rango de fechas" className="flex flex-wrap gap-2">
-          {ATAJOS.map((a) => (
-            <button
-              key={a.id}
-              type="button"
-              aria-pressed={atajo === a.id}
-              onClick={() => cambiar(setAtajo)(a.id)}
-              className={cn(
-                "min-h-11 rounded-full border-2 px-4 text-base font-bold transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-gold",
-                atajo === a.id ? "border-brand-brick bg-brand-brick text-brand-surface" : "border-brand-line bg-brand-surface text-brand-ink hover:border-brand-brick"
-              )}
-            >
-              {a.etiqueta}
-            </button>
-          ))}
+      <div className="sede-agenda-filtros">
+        <h4><ListFilter aria-hidden="true" /> Filtros</h4>
+        <label className="sede-agenda-buscar">
+          Buscar
+          <span className="relative block">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-brand-muted" aria-hidden="true" />
+            <Input type="search" className={CAMPO} placeholder="Código o cliente" value={texto}
+              onChange={(e) => setTexto(e.target.value)} maxLength={60} />
+          </span>
+        </label>
+        <div className="sede-agenda-periodo">
+          <span>Período</span>
+          <div role="group" aria-label="Rango de fechas" className="sede-agenda-atajos">
+            {ATAJOS.map((a) => (
+              <button
+                key={a.id}
+                type="button"
+                aria-pressed={atajo === a.id}
+                onClick={() => cambiar(setAtajo)(a.id)}
+              >
+                {a.etiqueta}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="sede-agenda-campos">
           {atajo === "rango" && (
             <>
               <label className="block text-base font-semibold text-brand-ink">
@@ -253,7 +258,7 @@ export function AgendaReservas({ version, procesando, onAccion }) {
               </label>
             </>
           )}
-          <label className="block text-base font-semibold text-brand-ink">
+          <label className="sede-agenda-estado">
             Estado
             <Select className={CAMPO} value={estado} onChange={(e) => cambiar(setEstado)(e.target.value)}>
               <option value="">Todos los estados</option>
@@ -262,57 +267,56 @@ export function AgendaReservas({ version, procesando, onAccion }) {
               ))}
             </Select>
           </label>
-          <label className="block text-base font-semibold text-brand-ink sm:col-span-2">
-            Buscar
-            <span className="relative block">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-brand-muted" aria-hidden="true" />
-              <Input
-                type="search"
-                className={CAMPO + " pl-10"}
-                placeholder="Código o nombre del cliente"
-                value={texto}
-                onChange={(e) => setTexto(e.target.value)}
-                maxLength={60}
-              />
-            </span>
-          </label>
         </div>
+        {puedeRestablecer && <Button variant="outline" className="min-h-11" onClick={restablecer}>Restablecer filtros</Button>}
       </div>
 
-      {error && <Alert variant="error">{error}</Alert>}
-
-      {cargando && !datos ? (
-        <LoadingPage message="Cargando las reservas…" />
-      ) : grupos.length === 0 && !error ? (
-        <EmptyState
-          icon={CalendarX}
-          title={hayFiltros ? "No hay reservas con estos filtros" : vacio}
-          description={hayFiltros ? "Prueba con otro estado o borra la búsqueda." : "Cuando alguien reserve, aparecerá aquí con su fecha y hora."}
-        />
-      ) : (
-        <div className="space-y-6" aria-busy={cargando}>
-          {grupos.map((grupo) => {
-            const { titulo, detalle } = encabezadoDia(grupo.fecha, hoy);
-            return (
-              <div key={grupo.fecha} className="space-y-3" data-dia-reservas={grupo.fecha}>
-                <h4 className="flex flex-wrap items-baseline gap-x-3 border-b-2 border-brand-line pb-2 font-display text-xl font-extrabold text-brand-ink">
-                  {titulo}
-                  {detalle && <span className="text-base font-semibold text-brand-muted">{detalle}</span>}
-                </h4>
-                <ul className="space-y-3">
-                  {grupo.reservas.map((r) => (
-                    <FilaReserva key={r.id} reserva={r} hoy={hoy} procesando={procesando} onAccion={onAccion} />
-                  ))}
-                </ul>
-              </div>
-            );
-          })}
+      <div className="sede-agenda-resultados" aria-busy={cargando}>
+        <div className="sede-agenda-resultados-titulo">
+          <h4>{periodo.etiqueta}</h4>
+          <span role="status">{!cargando && !error && datos && `${datos.total} ${datos.total === 1 ? "reserva" : "reservas"}`}</span>
         </div>
-      )}
 
-      {datos && datos.total > 0 && (
-        <Paginador total={datos.total} page={datos.page} pages={datos.pages} onChange={setPagina} cargando={cargando} etiqueta="reservas" />
-      )}
+        {error && (
+          <Alert variant="error" className="sede-agenda-error">
+            <span>{error}</span><Button variant="outline" onClick={cargar}>Reintentar</Button>
+          </Alert>
+        )}
+        {cargando && grupos.length === 0 ? (
+          <p className="sede-agenda-cargando" role="status"><Spinner /> Cargando las reservas…</p>
+        ) : !error && grupos.length === 0 ? (
+          <div className="sede-agenda-vacio">
+            <span className="sede-agenda-vacio-icono"><CalendarX aria-hidden="true" /></span>
+            <h5>{hayFiltros ? "No hay reservas con estos filtros" : periodo.vacio}</h5>
+            <p>{hayFiltros ? "Prueba con otro estado o borra la búsqueda." : "Cuando alguien reserve, aparecerá aquí con su fecha y hora."}</p>
+            {!hayFiltros && (
+              <Button variant="outline" className="min-h-11" onClick={() => cambiar(setAtajo)(atajo === "anteriores" ? "desde_hoy" : "anteriores")}>
+                {atajo === "anteriores" ? "Ver reservas desde hoy" : "Ver reservas anteriores"} <ArrowRight aria-hidden="true" />
+              </Button>
+            )}
+          </div>
+        ) : !error && (
+          <div className="sede-agenda-dias">
+            {grupos.map((grupo) => {
+              const { titulo, detalle } = encabezadoDia(grupo.fecha, hoy);
+              return (
+                <div key={grupo.fecha} className="sede-agenda-dia" data-dia-reservas={grupo.fecha}>
+                  <h5><CalendarDays aria-hidden="true" /> {titulo}{detalle && <span>{detalle}</span>}</h5>
+                  <ul>
+                    {grupo.reservas.map((r) => (
+                      <FilaReserva key={r.id} reserva={r} hoy={hoy} procesando={procesando || cargando} onAccion={onAccion} />
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {!error && datos && datos.total > 0 && (
+          <Paginador total={datos.total} page={datos.page} pages={datos.pages} onChange={setPagina} cargando={cargando} etiqueta="reservas" />
+        )}
+      </div>
     </section>
   );
 }

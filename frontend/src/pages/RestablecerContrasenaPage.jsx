@@ -1,15 +1,14 @@
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
+import { LockKeyhole } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { restablecerContrasenaSchema } from "@/schemas/authSchema";
 import { authService } from "@/services/authService";
 import { getErrorMessage } from "@/services/api";
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
+import { AuthInput, AuthLayout, AuthLink, AuthSubmit } from "@/components/auth/AuthLayout";
 import { FormField } from "@/components/ui/Label";
-import { Alert, Spinner } from "@/components/ui/Spinner";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/Card";
+import { Alert } from "@/components/ui/Spinner";
 
 /**
  * /restablecer-contrasena?token=... — Elige la nueva contraseña (RF-AUT-07,
@@ -43,74 +42,57 @@ export default function RestablecerContrasenaPage() {
   };
 
   return (
-    <div className="min-h-[calc(100vh-8rem)] flex items-center justify-center px-4 py-12">
-      <Card className="w-full max-w-md shadow-elevated" data-animar-entrada>
-        <CardHeader className="text-center">
-          <img src="/brand/logo-58.png" srcSet="/brand/logo-58.png 1x, /brand/logo-116.png 2x" width="76" height="76" alt="Raíz Andina" className="mx-auto mb-2 h-[76px] w-[76px] rounded-full" />
-          <CardTitle>{listo ? "Contraseña actualizada" : "Nueva contraseña"}</CardTitle>
-          <CardDescription>
-            {listo ? "Ya puedes iniciar sesión con tu nueva contraseña." : "Elige una contraseña nueva para tu cuenta."}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {listo ? (
-            <div data-animar-entrada data-estado="restablecida">
-              <Link to="/login">
-                <Button variant="orange" className="w-full">
-                  Ir a iniciar sesión
-                </Button>
-              </Link>
+    <AuthLayout
+      title={listo ? "Contraseña actualizada" : "Nueva contraseña"}
+      description={listo ? "Ya puedes iniciar sesión con tu nueva contraseña." : "Elige una contraseña nueva para tu cuenta."}
+      footer={!listo && <AuthLink to="/login" back>Volver a iniciar sesión</AuthLink>}
+    >
+      {listo ? (
+        <div data-estado="restablecida">
+          <AuthLink to="/login" primary>Ir a iniciar sesión</AuthLink>
+        </div>
+      ) : !token ? (
+        <div data-estado="sin-token">
+          <Alert className="auth-message">
+            El enlace está incompleto. Abre el enlace del correo o solicita uno nuevo.
+          </Alert>
+          <AuthLink to="/olvide-contrasena" primary>Solicitar un enlace nuevo</AuthLink>
+        </div>
+      ) : (
+        <>
+          {error && (
+            <div className="auth-message">
+              <Alert>{error}</Alert>
+              <AuthLink to="/olvide-contrasena">Solicitar un enlace nuevo</AuthLink>
             </div>
-          ) : !token ? (
-            <div data-estado="sin-token">
-              <Alert variant="error">
-                El enlace está incompleto. Abre el enlace del correo o solicita uno nuevo.
-              </Alert>
-              <p className="text-center text-sm mt-4">
-                <Link to="/olvide-contrasena" className="text-brand-orange hover:underline font-medium">
-                  Solicitar un enlace nuevo
-                </Link>
-              </p>
-            </div>
-          ) : (
-            <>
-              {error && (
-                <div className="mb-4" data-animar-entrada>
-                  <Alert variant="error">{error}</Alert>
-                  <p className="text-center text-sm mt-3">
-                    <Link to="/olvide-contrasena" className="text-brand-orange hover:underline font-medium">
-                      Solicitar un enlace nuevo
-                    </Link>
-                  </p>
-                </div>
-              )}
-              <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-                <FormField label="Nueva contraseña" required error={errors.password?.message}>
-                  <Input
-                    type="password"
-                    placeholder="Mínimo 8 caracteres"
-                    autoComplete="new-password"
-                    {...register("password")}
-                    error={errors.password}
-                  />
-                </FormField>
-                <FormField label="Confirmar contraseña" required error={errors.confirmar?.message}>
-                  <Input
-                    type="password"
-                    placeholder="Repite la contraseña"
-                    autoComplete="new-password"
-                    {...register("confirmar")}
-                    error={errors.confirmar}
-                  />
-                </FormField>
-                <Button type="submit" variant="orange" className="w-full" disabled={loading}>
-                  {loading ? <Spinner size="sm" /> : "Restablecer contraseña"}
-                </Button>
-              </form>
-            </>
           )}
-        </CardContent>
-      </Card>
-    </div>
+          <form onSubmit={handleSubmit(onSubmit)} className="auth-form">
+            <FormField label="Nueva contraseña" required error={errors.password?.message}>
+              <AuthInput
+                icon={LockKeyhole}
+                type="password"
+                visibilityTarget="nueva contraseña"
+                placeholder="Mínimo 8 caracteres"
+                autoComplete="new-password"
+                aria-required="true"
+                {...register("password")}
+              />
+            </FormField>
+            <FormField label="Confirmar contraseña" required error={errors.confirmar?.message}>
+              <AuthInput
+                icon={LockKeyhole}
+                type="password"
+                visibilityTarget="confirmación de contraseña"
+                placeholder="Repite la contraseña"
+                autoComplete="new-password"
+                aria-required="true"
+                {...register("confirmar")}
+              />
+            </FormField>
+            <AuthSubmit loading={loading} pending="Actualizando contraseña…">Restablecer contraseña</AuthSubmit>
+          </form>
+        </>
+      )}
+    </AuthLayout>
   );
 }

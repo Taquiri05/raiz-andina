@@ -1,4 +1,4 @@
-import { X } from "lucide-react";
+import { Eraser, Filter, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { ComboUsuario } from "@/components/auditoria/ComboUsuario";
 import { chipsDeFiltros, opcionesAcciones, opcionesEntidades, validarRangoFechas } from "@/utils/auditoria";
@@ -18,7 +18,8 @@ export function FiltrosAuditoria({ borrador, onCambiar, onAplicar, onLimpiar, on
 
   return (
     <div className="mb-3" data-filtros-auditoria>
-      <form onSubmit={onAplicar} className="grid gap-x-4 gap-y-3 sm:grid-cols-2 xl:grid-cols-4" noValidate>
+      <form onSubmit={onAplicar} className="auditoria-formulario grid gap-x-4 gap-y-3 sm:grid-cols-2 xl:grid-cols-4" aria-labelledby="auditoria-filtros-titulo" noValidate>
+        <h3 id="auditoria-filtros-titulo"><Filter aria-hidden="true" /> Filtros de consulta</h3>
         <ComboUsuario usuarios={usuarios} valor={borrador.usuario_id} onElegir={(id) => onCambiar("usuario_id", id)} abiertoInicial={comboAbierto} />
         <div>
           <label htmlFor="auditoria-sede" className={ETIQUETA}>Sede</label>
@@ -51,8 +52,8 @@ export function FiltrosAuditoria({ borrador, onCambiar, onAplicar, onLimpiar, on
           <input id="auditoria-hasta" name="fecha_hasta" type="date" value={borrador.fecha_hasta} onChange={cambiar} className={CONTROL} aria-invalid={errorFechas ? true : undefined} aria-describedby={errorFechas ? "auditoria-error-fechas" : undefined} />
         </div>
         <div className="flex flex-wrap items-end gap-3 sm:col-span-2" data-botones-filtros>
-          <Button type="submit" className="text-base" disabled={cargando || Boolean(errorFechas)}>Filtrar</Button>
-          <Button type="button" variant="outline" className="text-base" disabled={cargando} onClick={onLimpiar}>Limpiar filtros</Button>
+          <Button type="submit" className="text-base" disabled={cargando || Boolean(errorFechas)}><Search aria-hidden="true" /> Filtrar</Button>
+          <Button type="button" variant="outline" className="auditoria-secundario text-base" disabled={cargando} onClick={onLimpiar}><Eraser aria-hidden="true" /> Limpiar filtros</Button>
         </div>
         {errorFechas && <p id="auditoria-error-fechas" role="alert" className="text-base font-semibold text-brand-error sm:col-span-2 xl:col-span-4">{errorFechas}</p>}
       </form>

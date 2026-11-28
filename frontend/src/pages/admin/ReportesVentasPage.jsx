@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Download, FileSpreadsheet, FileText, RotateCw } from "lucide-react";
+import { CalendarDays, ChartNoAxesColumnIncreasing, Download, FileSpreadsheet, FileText, ListFilter, RotateCw } from "lucide-react";
 import { io } from "socket.io-client";
 import { adminService } from "@/services/adminService";
 import { sedeService } from "@/services/sedeService";
@@ -7,11 +7,11 @@ import { getErrorMessage } from "@/services/api";
 import { useAuthStore } from "@/store/authStore";
 import { Button } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Spinner";
-import { PanelTitulo } from "@/components/admin/PanelTitulo";
 import { ContenidoReporte } from "@/components/reportes/ContenidoReporte";
 import { EsqueletoReporte } from "@/components/reportes/EsqueletoReporte";
 import { diasEntre, formatearFechaPeruana, hoyLimaISO, parsearFechaPeruana, validarRangoPersonalizado } from "@/utils/movimientos";
 import { RANGOS_RAPIDOS, rangoRapido } from "@/utils/reportesVentas";
+import "./reportes-ventas.css";
 
 const CONTROL = "min-h-11 w-full rounded-[10px] border border-brand-field bg-brand-surface px-3 py-2 text-base font-medium focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent focus-visible:ring-offset-2";
 const SOCKET_URL = (import.meta.env.VITE_API_URL || "http://localhost:5000/api").replace(/\/api\/?$/, "");
@@ -145,10 +145,20 @@ export default function ReportesVentasPage({ sedeIdInicial = null, puedeCambiarS
   };
 
   return (
-    <section className="min-w-0 space-y-6" data-pantalla="reportes-ventas">
-      <PanelTitulo titulo="Ventas y reportes">Los montos se atribuyen a pagos confirmados; ventas y productos, al primer pago válido del pedido.</PanelTitulo>
-      <form onSubmit={aplicar} className="space-y-4 rounded-xl border border-brand-line bg-brand-surface p-4" noValidate>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Periodos rápidos">
+    <section className={puedeCambiarSede ? "reporte-ventas reporte-super-admin" : "reporte-ventas"} data-pantalla="reportes-ventas">
+      <header className="reporte-cabecera">
+        <span className="reporte-icono"><ChartNoAxesColumnIncreasing aria-hidden="true" /></span>
+        <div>
+          {puedeCambiarSede ? <h2>Ventas y reportes</h2> : <h1>Ventas y reportes</h1>}
+          <p>Consulta las ventas, los pedidos pagados y las tendencias del periodo.</p>
+        </div>
+        <svg className="reporte-montanas" viewBox="0 0 350 80" aria-hidden="true" fill="none" stroke="currentColor">
+          <path d="M1 74 60 51l27 4 29-23 20 9L195 6l52 35 19-12 36 26 18-1 29 20M72 68l44-36-3 18 14-6m23 22 45-60-8 33 16-12 33 34m12-9 18-23-1 14 13 3m19 17 5-8" />
+        </svg>
+      </header>
+      <form onSubmit={aplicar} className="reporte-filtros" noValidate>
+        <h3 className="reporte-filtros-titulo"><ListFilter aria-hidden="true" /> Periodo de análisis</h3>
+        <div className="reporte-atajos" role="group" aria-label="Periodos rápidos">
           {RANGOS_RAPIDOS.map((r) => (
             <Button
               key={r.clave} type="button" size="sm" variant={rapidoActivo === r.clave ? "default" : "outline"}
@@ -159,25 +169,46 @@ export default function ReportesVentasPage({ sedeIdInicial = null, puedeCambiarS
             </Button>
           ))}
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {[["desde", "Desde"], ["hasta", "Hasta"]].map(([campo, rotulo]) => (
-            <label key={campo} className="text-base font-semibold">
-              {rotulo} (dd/mm/aaaa)
+        <div className="reporte-fechas">
+          {[["desde", "Desde"], ["hasta", "Hasta"]].map(([campo, rotulo]) => {
+            const idError = `reporte-fecha-${campo}-error`;
+            const entrada = (
               <input
                 className={CONTROL} inputMode="numeric" placeholder="dd/mm/aaaa" maxLength={10} autoComplete="off"
                 value={borrador[campo]} aria-invalid={Boolean(erroresFecha[campo])}
+                aria-describedby={puedeCambiarSede && erroresFecha[campo] ? idError : undefined}
                 onChange={(e) => setBorrador({ ...borrador, [campo]: e.target.value })}
               />
-              {erroresFecha[campo] && <span className="mt-1 block text-base text-brand-error" role="alert">{erroresFecha[campo]}</span>}
-            </label>
-          ))}
-          {puedeCambiarSede && <label className="text-base font-semibold">Sede<select className={CONTROL} value={sedeId || ""} onChange={(e) => setSedeId(e.target.value ? Number(e.target.value) : null)}><option value="">Todas las sedes</option>{sedes.map((sede) => <option key={sede.id} value={sede.id}>{sede.nombre + (sede.activa ? "" : " (Inactiva)")}</option>)}</select></label>}
+            );
+            const errorFecha = erroresFecha[campo] && <span id={idError} className="mt-1 block text-base text-brand-error" role="alert">{erroresFecha[campo]}</span>;
+
+            if (!puedeCambiarSede) {
+              return <label key={campo} className="text-base font-semibold">{rotulo} (dd/mm/aaaa){entrada}{errorFecha}</label>;
+            }
+
+            return (
+              <div className="reporte-fecha" key={campo}>
+                <label className="text-base font-semibold">
+                  {rotulo}<span className="sr-only"> (dd/mm/aaaa)</span>
+                  <span className="reporte-fecha-control"><CalendarDays aria-hidden="true" />{entrada}</span>
+                </label>
+                {errorFecha}
+              </div>
+            );
+          })}
+          {puedeCambiarSede && <label className="reporte-sede text-base font-semibold">Sede<select className={CONTROL} value={sedeId || ""} onChange={(e) => setSedeId(e.target.value ? Number(e.target.value) : null)}><option value="">Todas las sedes</option>{sedes.map((sede) => <option key={sede.id} value={sede.id}>{sede.nombre + (sede.activa ? "" : " (Inactiva)")}</option>)}</select></label>}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button type="submit" disabled={cargando}>Aplicar</Button>
-          <Button type="button" variant="ghost" aria-label="Recargar reporte" onClick={() => setRecarga((valor) => valor + 1)} disabled={cargando}><RotateCw className="h-4 w-4" aria-hidden="true" /> Recargar</Button>
-          <Button type="button" variant="outline" aria-label="Exportar Excel" onClick={() => exportar("xlsx")} disabled={!datos || cargando || Boolean(exportando)}><FileSpreadsheet className="h-4 w-4" aria-hidden="true" /> {exportando === "xlsx" ? "Exportando..." : "Excel"}</Button>
-          <Button type="button" variant="outline" aria-label="Exportar PDF" onClick={() => exportar("pdf")} disabled={!datos || cargando || Boolean(exportando)}><FileText className="h-4 w-4" aria-hidden="true" /> {exportando === "pdf" ? "Exportando..." : "PDF"}</Button>
+        <div className="reporte-acciones">
+          <Button type="submit" className="reporte-aplicar" disabled={cargando}><ListFilter aria-hidden="true" /> Aplicar</Button>
+          <Button type="button" variant="ghost" className="reporte-recargar" aria-label="Recargar reporte" title={puedeCambiarSede ? "Recargar reporte" : undefined} onClick={() => setRecarga((valor) => valor + 1)} disabled={cargando}>
+            <RotateCw aria-hidden="true" /> <span>Recargar</span>
+          </Button>
+          <Button type="button" variant="outline" className="reporte-excel" aria-label={puedeCambiarSede && exportando === "xlsx" ? "Exportando Excel" : "Exportar Excel"} onClick={() => exportar("xlsx")} disabled={!datos || cargando || Boolean(exportando)}>
+            <FileSpreadsheet aria-hidden="true" /> {exportando === "xlsx" ? "Exportando..." : puedeCambiarSede ? "Excel" : "Exportar Excel"}
+          </Button>
+          <Button type="button" variant="outline" className="reporte-pdf" aria-label={puedeCambiarSede && exportando === "pdf" ? "Exportando PDF" : "Exportar PDF"} onClick={() => exportar("pdf")} disabled={!datos || cargando || Boolean(exportando)}>
+            <FileText aria-hidden="true" /> {exportando === "pdf" ? "Exportando..." : puedeCambiarSede ? "PDF" : "Exportar PDF"}
+          </Button>
         </div>
       </form>
       {exportacionLarga?.estado === "PENDIENTE" && <Alert variant="info" role="status">Generando reporte de {exportacionLarga.formato.toUpperCase()}… estará disponible durante una hora.</Alert>}

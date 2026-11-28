@@ -7,7 +7,7 @@ export function EsqueletoReporte() {
   return (
     <div className="space-y-6" role="status" aria-live="polite" aria-busy="true" data-esqueleto-reporte>
       <span className="sr-only">Calculando reporte de ventas...</span>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="reporte-metricas">
         {Array.from({ length: 5 }, (_, i) => <Bloque key={i} className="h-28" />)}
       </div>
       <Bloque className="h-72" />

@@ -1,0 +1,280 @@
+@font-face {
+  font-family: "Fraunces Portada";
+  src: url("@fontsource/fraunces/files/fraunces-latin-600-normal.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
+
+.carta-hero {
+  --hero-fondo: #211309;
+  --hero-crema: #fff4e4;
+  --hero-luz: #f99045;
+  --hero-cta: #a34716;
+  --hero-cta-hover: #843610;
+  --hero-ola: clamp(2rem, 4.5vw, 4.75rem);
+  width: 100%;
+  overflow: hidden;
+  background: var(--hero-fondo);
+  color: var(--hero-crema);
+}
+
+.carta-hero-escena {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  min-height: max(36rem, calc(100svh - var(--altura-navbar-carta, 92px) - var(--hero-ola)));
+  overflow: hidden;
+}
+
+.carta-hero-pista,
+.carta-hero-velo {
+  position: absolute;
+  inset: 0;
+}
+
+.carta-hero-pista { z-index: -2; }
+.carta-hero-foto { object-position: left center; }
+.carta-hero-velo {
+  z-index: -1;
+  background: linear-gradient(
+    90deg,
+    rgb(33 19 9 / 96%),
+    rgb(33 19 9 / 87%) max(34rem, 34%),
+    rgb(33 19 9 / 22%) max(39rem, 39%),
+    transparent max(45rem, 47%)
+  );
+}
+
+.carta-hero-copia {
+  box-sizing: content-box;
+  min-width: 0;
+  width: min(clamp(27rem, 29vw, 64rem), 100% - 8rem);
+  padding: clamp(3.75rem, 8vw, 6.5rem) 0 clamp(6.5rem, 10vw, 9rem);
+  margin-left: clamp(4rem, 5.8vw, 14rem);
+}
+
+.carta-hero-etiqueta {
+  font-weight: 700;
+  font-size: clamp(.85rem, 1.18vw, 2.65rem);
+  text-transform: uppercase;
+  letter-spacing: .025em;
+}
+
+.carta-hero-etiqueta::after {
+  content: "";
+  display: block;
+  width: clamp(3.4rem, 4vw, 8rem);
+  height: 3px;
+  margin-top: clamp(.85rem, 1vw, 2.35rem);
+  background: var(--hero-luz);
+}
+
+.carta-hero-copia h1,
+.carta-hero-subtitulo {
+  font-family: "Fraunces Portada", Georgia, serif;
+  font-weight: 600;
+  letter-spacing: -.018em;
+  line-height: 1.06;
+}
+
+.carta-hero-copia h1 {
+  margin-top: clamp(1.25rem, 1.55vw, 3.5rem);
+  font-size: clamp(3.2rem, 4.65vw, 10.25rem);
+  white-space: nowrap;
+}
+
+.carta-hero-subtitulo {
+  margin-top: clamp(.55rem, .72vw, 1.5rem);
+  color: var(--hero-luz);
+  font-size: clamp(1.65rem, 2.5vw, 5.4rem);
+}
+
+.carta-hero-descripcion {
+  max-width: 36ch;
+  margin-top: clamp(1.2rem, 1.6vw, 3.6rem);
+  font-size: clamp(1rem, 1.3vw, 2.8rem);
+  line-height: 1.5;
+}
+
+.carta-hero-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(.9rem, 1.15vw, 2.5rem);
+  margin-top: clamp(1.5rem, 1.8vw, 4rem);
+}
+
+.carta-hero-accion {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .6em;
+  min-height: 3.15em;
+  padding: .65em 1.05em;
+  border: 1px solid transparent;
+  border-radius: .75em;
+  color: var(--hero-crema);
+  font-size: clamp(1rem, 1.06vw, 2.35rem);
+  font-weight: 700;
+}
+
+.carta-hero-accion svg { flex-shrink: 0; width: 1.15em; height: 1.15em; }
+.carta-hero-accion-primaria { background: var(--hero-cta); }
+.carta-hero-accion-primaria:hover { background: var(--hero-cta-hover); }
+.carta-hero-accion-secundaria { border-color: currentColor; }
+.carta-hero-accion-secundaria:hover { background: var(--hero-fondo); }
+
+.carta-hero-copia [data-placa-sede] {
+  position: static;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .25rem .7rem;
+  margin-top: clamp(1.1rem, 1.15vw, 2.6rem);
+  padding: 0;
+  background: transparent;
+  color: var(--hero-crema);
+  box-shadow: none;
+  backdrop-filter: none;
+  overflow-wrap: anywhere;
+}
+
+.carta-hero-copia [data-placa-sede] > p {
+  font: 700 clamp(.875rem, .86vw, 1.75rem)/1.4 "DM Sans Variable", sans-serif;
+}
+
+.carta-hero-copia [data-placa-sede] > div {
+  align-self: center;
+  margin: 0;
+  gap: .25rem .75rem;
+  font-size: clamp(.875rem, .86vw, 1.75rem);
+}
+
+.carta-hero-copia [data-placa-sede] svg { width: 1em; height: 1em; }
+.carta-hero-tela {
+  position: absolute;
+  z-index: -1;
+  left: -4rem;
+  width: 15rem;
+  height: 3.65rem;
+  border-block: 4px double #dfa06b;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(45deg, transparent 0 6px, #efa665 7px 8px, transparent 9px 15px),
+    repeating-linear-gradient(-45deg, transparent 0 6px, #4b1b14 7px 9px, transparent 10px 15px),
+    linear-gradient(#7b2425 0 20%, #ba5531 20% 40%, #74252b 40% 64%, #bd6437 64% 84%, #651e23 84%);
+}
+
+.carta-hero-tela-arriba { top: 1.3rem; transform: rotate(-53deg); }
+.carta-hero-tela-abajo { bottom: 3.3rem; transform: rotate(57deg); }
+.carta-hero-montanas {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: clamp(8rem, 24vw, 24rem);
+  pointer-events: none;
+}
+
+.carta-hero-escena .carta-hero-platos { padding: 1rem 3.5rem 4.75rem; }
+.carta-hero-flecha,
+.carta-hero-punto,
+.carta-hero-pausa,
+.carta-hero-bajar { display: grid; place-items: center; border-radius: 50%; }
+
+.carta-hero-flecha {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  background: var(--hero-crema);
+  color: var(--hero-fondo);
+  box-shadow: 0 2px 8px #21130966;
+}
+
+.carta-hero-flecha:hover { background: #fff; }
+.carta-hero-anterior { left: clamp(.5rem, 1.5vw, 1.35rem); }
+.carta-hero-siguiente { right: clamp(.5rem, 1.5vw, 1.35rem); }
+.carta-hero-controles {
+  position: absolute;
+  left: 50%;
+  bottom: 2.5rem;
+  display: flex;
+  align-items: center;
+  transform: translateX(-50%);
+  padding-inline: .2rem;
+  border-radius: 2rem;
+  background: var(--hero-fondo);
+}
+
+.carta-hero-punto { width: 32px; height: 40px; }
+.carta-hero-punto span { width: 12px; height: 12px; border-radius: 50%; background: var(--hero-crema); }
+.carta-hero-punto[aria-current] span { background: var(--hero-luz); }
+.carta-hero-pausa { width: 40px; height: 40px; }
+.carta-hero-pausa:hover { background: #56301a; }
+
+.carta-hero-cierre { position: relative; height: var(--hero-ola); background: var(--hero-fondo); }
+.carta-hero-ola {
+  pointer-events: none;
+  position: absolute;
+  bottom: calc(100% - 1px);
+  width: 100%;
+  height: clamp(1.25rem, 3vw, 2.5rem);
+  color: var(--hero-fondo);
+}
+
+.carta-hero-bajar {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -43%);
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--hero-crema);
+  background: var(--hero-fondo);
+}
+
+.carta-hero-bajar:hover { background: #56301a; }
+.carta-hero :is(button, a):focus-visible {
+  outline: 2px solid var(--hero-crema);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--hero-fondo);
+}
+
+@media (max-width: 999px) {
+  .carta-hero-velo { background: linear-gradient(90deg, rgb(33 19 9 / 95%), rgb(33 19 9 / 85%)); }
+}
+
+@media (min-width: 1000px) {
+  .carta-hero-foto {
+    transform: scale(1.17);
+    transform-origin: left center;
+  }
+}
+
+@media (max-width: 767px) {
+  .carta-hero-escena { min-height: max(33rem, calc(100svh - var(--altura-navbar-carta, 72px) - var(--hero-ola))); }
+  .carta-hero-foto { object-position: 45% center; }
+  .carta-hero-copia { width: auto; margin-inline: clamp(1.25rem, 7vw, 2.25rem); padding-block: 3.7rem 6.5rem; }
+  .carta-hero-copia h1 { font-size: clamp(2.7rem, 11vw, 4rem); white-space: normal; }
+  .carta-hero-acciones { gap: .85rem; }
+  .carta-hero-tela { left: -6rem; height: 2.5rem; }
+  .carta-hero-tela-arriba { top: -1.7rem; }
+  .carta-hero-tela-abajo { bottom: .15rem; }
+  .carta-hero-montanas { width: 7rem; }
+  .carta-hero-flecha { top: auto; bottom: 1.7rem; transform: none; }
+  .carta-hero-controles { bottom: 1.8rem; }
+  .carta-hero-escena .carta-hero-platos { padding: .75rem .75rem 4.8rem; }
+}
+
+@media (max-width: 480px) {
+  .carta-hero-acciones {
+    display: grid;
+    width: min(100%, 19rem);
+  }
+}
+
+@media (max-width: 359px) {
+  .carta-hero-punto { width: 26px; }
+}

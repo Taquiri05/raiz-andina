@@ -54,3 +54,35 @@ Veredictos reproducidos del [resumen de carga, §6](evidencias/carga/RESUMEN.md#
 - Carga en entorno local, con una repetición por etapa y dos corridas de R1 que comparan antes y después del cortocircuito. Queda por medir la caída de una réplica (ESC-06) y completar los alcances pendientes de la tabla anterior. La comparación A/B tampoco controló la alimentación del equipo.
 - Jest cubre cerca del 25 % de líneas del frontend. Quedan flujos completos de página, servicios e integración real. Los defectos conocidos están en [las notas de divergencias, §36](notas-divergencias-specs.md#36-carrito-rediseñado-y-usar-mi-ubicación-actual-p1p2).
 - El **95,55 %** de líneas backend es provisional. El [XML archivado](evidencias/cobertura-backend/coverage.xml) acredita el **94,96 %** de la corrida exitosa del 24/11/2026, con 1857 pruebas. La [síntesis SDD](../.kiro/specs/especificaciones-raiz-andina.md#pruebas) distingue estos cortes del histórico de Fase 01.
+
+## Actualización del 27/11/2026
+
+Validación posterior al rediseño del frontend.
+
+| Indicador | Resultado |
+|---|---:|
+| Pruebas Jest aprobadas | 188/188 |
+| Suites aprobadas | 20/20 |
+| Pruebas fallidas | 0 |
+| Cobertura de líneas | 23.88 % |
+| Cobertura de sentencias | 23.41 % |
+| Cobertura de ramas | 23.16 % |
+| Cobertura de funciones | 20.43 % |
+| Contraste de colores | 25/25 |
+| Compilación de producción | Exitosa |
+
+### Evidencias actualizadas
+
+- [Resumen de cobertura](evidencias/cobertura-frontend/2026-11-27/RESUMEN.md)
+- [Reporte JSON de Jest](evidencias/cobertura-frontend/2026-11-27/coverage-summary.json)
+
+### Estado de los entregables
+
+Los cinco entregables cuentan con documentación y evidencias.
+El quinto entregable dispone de resultados de validación,
+aunque algunos escenarios de calidad mantienen resultados
+parciales, negativos o pendientes de evaluación completa.
+
+Se conservan las mediciones históricas para mantener la
+trazabilidad. Las pruebas Playwright no se han repetido
+después del rediseño.

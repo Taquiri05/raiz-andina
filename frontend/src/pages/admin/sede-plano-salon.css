@@ -1,0 +1,153 @@
+.panel-sede-con-plano .panel-sede-ancho { max-width: none; }
+.panel-sede-con-plano .panel-sede-main {
+  padding: clamp(.85rem, 2vw, 3.25rem);
+  background: radial-gradient(ellipse at 32% 5%, #fff6eb, #f7ebdc 68%);
+}
+.panel-sede-con-plano {
+  border-block-end: .48rem solid #8f3812;
+  border-image: repeating-linear-gradient(115deg, #391d12 0 5px, #d38a45 5px 8px, #85311c 8px 13px) 1;
+}
+.panel-sede-con-plano .panel-sede-lateral { background: linear-gradient(160deg, #482410, #28160d 68%); }
+.panel-sede-con-plano .panel-sede-sesion button { font-size: max(1rem, .8em); }
+[data-pantalla="mesas-sede"] { font-size: clamp(1rem, 1.05vw, 1.7rem); }
+[data-pantalla="mesas-sede"] :is(#panel-salon, #panel-reservas) { font-size: inherit; }
+.sede-plano-cabecera { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .8em 1.4em; }
+.sede-plano-cabecera h1 {
+  display: flex;
+  align-items: center;
+  gap: .26em;
+  color: var(--sede-tinta);
+  font: 650 clamp(2rem, 3.4vw, 5.4rem) / 1.04 "Fraunces Portada", Georgia, serif;
+  letter-spacing: -.025em;
+}
+.sede-plano-cabecera h1 svg { width: .94em; height: .94em; color: var(--sede-acento); flex: none; }
+.sede-plano-cabecera p { margin-top: .32em; color: #674431; }
+.sede-plano-pestanas {
+  display: inline-flex;
+  gap: .2em;
+  padding: .22em;
+  border: 1px solid var(--sede-borde);
+  border-radius: .65em;
+  background: var(--sede-panel);
+}
+.sede-plano-pestanas button { font-size: max(1rem, .86em); padding-inline: .75em; }
+[data-pantalla="mesas-sede"] .sede-operativa-resumen > li { padding: .85em; gap: .65em; }
+[data-pantalla="mesas-sede"] .sede-operativa-icono { width: 2.9em; }
+[data-pantalla="mesas-sede"] .sede-operativa-icono svg { width: 1.45em; height: 1.45em; }
+[data-pantalla="mesas-sede"] .sede-operativa-resumen strong { font-size: 1.9em; }
+[data-pantalla="mesas-sede"] .sede-operativa-filtros button, .sede-mesa-detalle .sede-mesa-accesos button { font-size: max(1rem, .85em); }
+.sede-mesas-distribucion > .sede-operativa-panel { padding: clamp(.68rem, 1.14vw, 1.82rem); box-shadow: 0 .2em .7em #65391210; }
+
+.sede-plano-superficie { position: relative; }
+.sede-plano-planta {
+  position: absolute;
+  z-index: 1;
+  width: clamp(1.35rem, 2.6vw, 3.3rem);
+  pointer-events: none;
+}
+.sede-plano-planta:first-child { top: .68em; left: .67em; transform: rotate(-13deg); }
+.sede-plano-planta:nth-child(2) { right: .68em; bottom: .67em; transform: rotate(10deg); }
+.sede-mesas-lista[data-presentacion="salon"] {
+  --pared: clamp(.3rem, .5vw, .7rem);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(.65rem, 1.2vw, 2rem);
+  position: relative;
+  isolation: isolate;
+  padding: clamp(1rem, 2vw, 3.1rem) clamp(.4rem, 1.4vw, 2.4rem);
+  border: var(--pared) solid #8b6043;
+  border-radius: 1.2em 1.2em 1.65em 1.65em;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 calc(2em - 1px), #ae6b3820 calc(2em - 1px) 2em),
+    radial-gradient(ellipse at center, #fff1dc, #f5d8b4);
+  box-shadow: inset 0 0 0 2px #e3ad78, inset 0 0 1.2em #77452229, 0 .2em .35em #64371326;
+}
+.sede-mesas-lista[data-presentacion="salon"]::before {
+  content: "";
+  position: absolute;
+  left: 12%;
+  top: calc(var(--pared) * -.35);
+  width: 76%;
+  height: .44em;
+  border-radius: 0 0 .24em .24em;
+  background: repeating-linear-gradient(135deg, #854624 0 5px, #d49960 5px 9px, #ad602f 9px 13px);
+  pointer-events: none;
+}
+.sede-mesas-lista[data-presentacion="salon"]::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--pared) * -1);
+  width: min(26%, 7em);
+  height: .86em;
+  transform: translateX(-50%);
+  border: 2px solid #a66438;
+  border-block-end: 0;
+  border-radius: 1.2em 1.2em 0 0;
+  background: repeating-linear-gradient(45deg, #a4552d 0 5px, #efb77c 5px 10px, #903a23 10px 15px);
+  pointer-events: none;
+}
+.sede-plano-nota { margin-top: .65em; color: var(--operativa-muted); font-size: .85em; }
+.sede-plano-superficie + .sede-mesa-accesos, .sede-plano-nota + .sede-mesa-accesos { margin-top: .65em; }
+.sede-mesas-lista[data-presentacion="salon"][data-grupo-corto="true"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.sede-mesas-lista[data-presentacion="salon"] > li:only-child { grid-column: 1 / -1; }
+
+.sede-mesa-mueble { position: relative; display: grid; place-items: center; width: 5em; max-width: 100%; flex: none; }
+.sede-mesa-mueble > span { position: absolute; color: #fff9ec; font: 750 1.55em / 1 "Fraunces Portada", Georgia, serif; font-variant-numeric: tabular-nums; }
+.sede-mesa-dibujo { display: block; width: 100%; filter: drop-shadow(0 .15em .13em #5c361745); }
+.sede-mesa-sillas { fill: #9b5f39; stroke: #6c432d; stroke-width: 2px; }
+.sede-mesa-tablero { fill: var(--mesa-tablero, #805534); stroke: #fff4df; stroke-width: 2px; }
+[data-pantalla="mesas-sede"] [data-estado="LIBRE"] { --mesa-tablero: #526e2d; }
+[data-pantalla="mesas-sede"] [data-estado="OCUPADA"] { --mesa-tablero: #a03527; }
+[data-pantalla="mesas-sede"] [data-estado="RESERVADA"] { --mesa-tablero: #8b5309; }
+[data-presentacion="salon"] .sede-mesa-select {
+  align-items: center;
+  justify-content: center;
+  gap: .15em;
+  text-align: center;
+  padding: .35em .12em .45em;
+  border: 2px solid transparent;
+  background: transparent;
+}
+[data-presentacion="salon"] .sede-mesa-select:hover { background: #fff7e8; border-color: #b4815d; }
+[data-presentacion="salon"] .sede-mesa-select[aria-pressed="true"] { border-color: #a63f19; background: #fff7e8; box-shadow: none; }
+[data-presentacion="salon"] .sede-mesa-mueble { width: min(100%, 6.4em); }
+[data-presentacion="salon"] .sede-mesa-etiquetas { justify-items: center; }
+[data-presentacion="salon"] .sede-mesa-etiquetas strong {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+[data-presentacion="salon"] .sede-mesa-estado { border: 1px solid #fff8e9; }
+[data-presentacion="lista"] .sede-mesa-mueble { width: 3.65em; }
+[data-presentacion="lista"] .sede-mesa-mueble > span { display: none; }
+.sede-mesa-detalle-encabezado { padding: .7em .85em; }
+.sede-mesa-detalle-encabezado h4 { font: 650 1.6em / 1.14 "Fraunces Portada", Georgia, serif; }
+.sede-mesa-datos dt { display: inline-flex; align-items: center; gap: .55em; }
+.sede-mesa-datos dt svg { width: 1.05em; height: 1.05em; color: var(--sede-acento); }
+.sede-mesa-detalle .sede-mesa-accesos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sede-mesa-detalle .sede-mesa-accesos button:first-child:nth-last-child(3) { grid-column: 1 / -1; }
+.sede-mesa-detalle .sede-mesa-pedidos { display: grid; }
+.sede-mesa-detalle .sede-mesa-pedidos a {
+  width: 100%;
+  background: var(--sede-acento);
+  color: #fff8ec;
+}
+.sede-mesa-detalle .sede-mesa-pedidos a:hover { background: #71300f; }
+
+@media (min-width: 72rem) {
+  .panel-sede-con-plano .panel-sede-nav { font-size: clamp(1rem, 1.05vw, 1.45rem); }
+  .sede-mesas-distribucion { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); }
+  .sede-mesas-lista[data-presentacion="salon"][data-grupo-corto="true"] {
+    padding-inline: clamp(1rem, 5vw, 7rem);
+  }
+}
+@container (min-width: 39rem) {
+  .sede-mesas-lista[data-presentacion="salon"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@container (min-width: 25rem) and (max-width: 38.99rem) {
+  .sede-mesas-lista[data-presentacion="salon"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

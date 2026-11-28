@@ -1,0 +1,172 @@
+.v1-public > main:has(> .comprobante-pagina) {
+  display: flex;
+  flex-direction: column;
+}
+
+.comprobante-pagina {
+  --comprobante-tinta: #32180f;
+  --comprobante-suave: #634634;
+  --comprobante-acento: #923710;
+  --comprobante-borde: #e1c4a7;
+  --comprobante-panel: #fcf3e7;
+  flex: 1;
+  padding-bottom: clamp(2rem, 5vw, 5.5rem);
+  background: #f7ebdc;
+  color: var(--comprobante-tinta);
+  font-size: clamp(1rem, 1.08vw, 1.75rem);
+}
+
+.comprobante-ancho {
+  width: calc(100% - 2 * clamp(1rem, 6.4vw, 10rem));
+  max-width: 140rem;
+  margin-inline: auto;
+}
+
+.comprobante-cabecera {
+  border-bottom: 1px solid var(--comprobante-borde);
+  background: radial-gradient(ellipse at 75% 110%, #f1d6b7, #f9e9d7 70%);
+}
+.comprobante-titulo {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .65em .8em;
+  padding-block: clamp(1.55rem, 3vw, 4.5rem);
+}
+.comprobante-titulo h1 { font: 600 clamp(2rem, 3.6vw, 5.75rem) / 1.08 "Fraunces Portada", Georgia, serif; }
+.comprobante-titulo [data-sello-reembolsado] { justify-self: start; font-size: .88em; }
+.comprobante-sello {
+  display: grid;
+  place-items: center;
+  align-self: start;
+  width: 2.75em;
+  height: 2.75em;
+  margin-top: .13em;
+  border-radius: .7em;
+  background: #efdbc6;
+  color: var(--comprobante-acento);
+}
+.comprobante-sello svg { width: 1.55em; height: 1.55em; }
+
+.comprobante-grilla, .comprobante-no-disponible {
+  display: grid;
+  align-items: start;
+  gap: clamp(1rem, 1.8vw, 2.5rem);
+  padding-top: clamp(1rem, 2.1vw, 3rem);
+}
+.comprobante-grilla { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); }
+.comprobante-no-disponible { max-width: 48rem; }
+.comprobante-columna { display: grid; gap: .9em; min-width: 0; }
+.comprobante-panel {
+  min-width: 0;
+  padding: clamp(.95rem, 1.7vw, 2.5rem);
+  border: 1px solid var(--comprobante-borde);
+  border-radius: .82em;
+  background: var(--comprobante-panel);
+  box-shadow: 0 .22em .65em #63341112;
+}
+.comprobante-panel h2 {
+  display: flex;
+  align-items: center;
+  gap: .48em;
+  margin-bottom: .63em;
+  font: 600 1.38em / 1.2 "Fraunces Portada", Georgia, serif;
+}
+.comprobante-panel h2 svg, .comprobante-descarga svg, .comprobante-volver svg { flex: none; width: 1.15em; height: 1.15em; }
+.comprobante-panel h2 svg { color: var(--comprobante-acento); }
+
+.comprobante-datos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .65em 1em;
+}
+.comprobante-datos > div:not(.comprobante-folio) { border-top: 1px solid var(--comprobante-borde); padding-top: .55em; }
+.comprobante-datos dt { color: var(--comprobante-suave); font-size: .88em; }
+.comprobante-datos dd { font-weight: 670; overflow-wrap: anywhere; }
+.comprobante-fecha { display: block; text-wrap: balance; }
+.comprobante-folio {
+  grid-column: 1 / -1;
+  padding: .55em .72em;
+  border-radius: .5em;
+  background: #f7ddc1;
+}
+.comprobante-folio dd {
+  color: var(--comprobante-acento);
+  font-size: clamp(1.2rem, 2.1vw, 2.9rem);
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+}
+
+.comprobante-lineas { width: 100%; }
+.comprobante-lineas :is(th, td) {
+  border-bottom: 1px solid var(--comprobante-borde);
+  padding: .65em .4em;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.comprobante-lineas th:first-child { padding-inline-start: 0; text-align: left; overflow-wrap: anywhere; }
+.comprobante-lineas thead { color: var(--comprobante-suave); font-size: .88em; }
+.comprobante-lineas td { white-space: nowrap; }
+.comprobante-lineas td:last-child { font-weight: 750; padding-inline-end: 0; }
+.comprobante-celda-etiqueta { display: none; }
+
+.comprobante-importes { display: grid; gap: .48em; }
+.comprobante-importes > div { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .2em .6em; }
+.comprobante-importes dd { font-weight: 750; font-variant-numeric: tabular-nums; }
+.comprobante-total { margin-top: .3em; padding: .48em .65em; border-radius: .48em; background: #f7ddc1; font-size: 1.28em; font-weight: 850; }
+.comprobante-total dd { color: var(--comprobante-acento); font-weight: 850; }
+.comprobante-aviso, .comprobante-leyenda { margin-top: .9em; }
+.comprobante-leyenda { border-top: 1px solid var(--comprobante-borde); padding-top: .85em; color: var(--comprobante-suave); font-size: .87em; }
+
+.comprobante-pagina :is(.comprobante-descarga, .comprobante-volver) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5em;
+  min-height: max(48px, 2.65em);
+  padding: .48em .8em;
+  border: 1px solid var(--comprobante-acento);
+  border-radius: .52em;
+  font-size: 1.04em;
+  font-weight: 800;
+  text-align: center;
+}
+.comprobante-pagina .comprobante-descarga { background: var(--comprobante-acento); color: #fff5e9; }
+.comprobante-pagina .comprobante-descarga:hover { background: #752908; }
+.comprobante-pagina .comprobante-descarga:disabled { border-color: var(--comprobante-borde); }
+.comprobante-pagina .comprobante-volver { background: var(--comprobante-panel); color: var(--comprobante-acento); }
+.comprobante-pagina .comprobante-volver:hover { background: #f5ddc3; }
+.comprobante-pagina :is(a, button):focus-visible { outline: 3px solid var(--comprobante-acento); outline-offset: 3px; }
+
+@media (max-width: 53rem) {
+  .comprobante-grilla { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 38rem) {
+  .comprobante-titulo { grid-template-columns: auto minmax(0, 1fr); }
+  .comprobante-titulo [data-sello-reembolsado] { grid-column: 2; }
+  .comprobante-sello { width: 2.1em; height: 2.1em; }
+  .comprobante-sello svg { width: 1.25em; height: 1.25em; }
+  .comprobante-datos { gap: .6em .72em; }
+  .comprobante-lineas, .comprobante-lineas tbody { display: block; }
+  .comprobante-lineas thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .comprobante-lineas tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, .65fr) repeat(2, minmax(0, 1fr));
+    gap: .25em .3em;
+    padding-block: .65em;
+    border-top: 1px solid var(--comprobante-borde);
+  }
+  .comprobante-lineas tbody :is(th, td) { border: 0; padding: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+  .comprobante-lineas tbody th { grid-column: 1 / -1; }
+  .comprobante-celda-etiqueta { display: block; margin-top: .2em; color: var(--comprobante-suave); font-size: .8em; font-weight: 650; }
+}

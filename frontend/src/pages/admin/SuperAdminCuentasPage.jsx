@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Plus, SearchX } from "lucide-react";
+import { Plus, SearchX, Users } from "lucide-react";
 import { usuarioService } from "@/services/usuarioService";
 import { sedeService } from "@/services/sedeService";
 import { getErrorMessage } from "@/services/api";
@@ -14,10 +14,12 @@ import {
 import {
   FILTROS_CUENTAS_VACIOS, contarPorEstado, filtrarCuentas, mensajeVacioCuentas, resumirCuentas, soloPersonal,
 } from "@/utils/cuentas";
+import { SuperAdminTitulo } from "./SuperAdminTitulo";
+import "./super-admin-cuentas.css";
 
 /** Tabla en escritorio y tarjetas en móvil/tablet; solo se dibuja una de las dos. */
 function useEsEscritorio() {
-  const consulta = "(min-width: 1024px)";
+  const consulta = "(min-width: 1280px)";
   const [escritorio, setEscritorio] = useState(() => (typeof window === "undefined" || !window.matchMedia ? true : window.matchMedia(consulta).matches));
   useEffect(() => {
     if (!window.matchMedia) return undefined;
@@ -108,19 +110,15 @@ function PaginaCuentas() {
   };
 
   const Listado = escritorio ? TablaCuentas : TarjetasCuentas;
+  const nuevaCuenta = (
+    <Button variant="orange" onClick={() => alAccion("crear", null)} disabled={sedesActivas.length === 0}>
+      <Plus className="h-5 w-5" aria-hidden="true" /> Nueva cuenta
+    </Button>
+  );
 
   return (
-    <div>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-display text-2xl font-bold text-brand-brick">Cuentas de personal</h2>
-        <Button
-          variant="orange" className="min-h-11 whitespace-nowrap text-base max-sm:w-full"
-          onClick={() => alAccion("crear", null)} disabled={cargando || sedesActivas.length === 0}
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          Nueva cuenta
-        </Button>
-      </div>
+    <div className="super-admin-cuentas">
+      <SuperAdminTitulo titulo="Cuentas de personal" icono={Users} />
 
       <div aria-live="polite">{mensaje && <Alert variant={mensaje.variante} className="mb-4" data-mensaje-cuentas>{mensaje.texto}</Alert>}</div>
       {errorCarga && (
@@ -135,7 +133,7 @@ function PaginaCuentas() {
       ) : (
         <>
           <ResumenCuentas resumen={resumen} />
-          <FiltrosCuentas filtros={filtros} onCambiar={setFiltros} sedesActivas={sedesActivas} conteo={conteo} />
+          <FiltrosCuentas filtros={filtros} onCambiar={setFiltros} sedesActivas={sedesActivas} conteo={conteo} accion={nuevaCuenta} />
           <div role="tabpanel" id={ID_PANEL_CUENTAS} aria-labelledby={idPestana(filtros.estado)} tabIndex={-1}>
             {visibles.length === 0 ? (
               <div className="flex flex-col items-center gap-3 py-12 text-center" data-vacio-cuentas>

@@ -1,5 +1,5 @@
 import { Fragment, useId, useState } from "react";
-import { Info } from "lucide-react";
+import { Activity, ArrowDown, CirclePlus, Download, Eye, EyeOff, Info, LogIn, Pencil, RefreshCw, RotateCcw, Trash2 } from "lucide-react";
 import { DetalleAuditoria } from "@/components/auditoria/DetalleAuditoria";
 import { accionAuditoria, recursoLegible, resumenAuditoria, sedeDeFila } from "@/utils/auditoria";
 import { formatearFechaHora12ConSegundos } from "@/utils/fechaHora";
@@ -9,6 +9,7 @@ export const AYUDA_SEDE = "Sede a la que pertenece lo que se modificó. «Global
 // En tarjetas (menos de 768 px) cada celda lleva su rótulo delante.
 const ROTULO = "max-md:flex max-md:gap-2 max-md:before:w-20 max-md:before:shrink-0 max-md:before:font-semibold max-md:before:text-brand-muted max-md:before:content-[attr(data-label)]";
 const ENCABEZADO = "whitespace-nowrap px-3 py-3 align-bottom text-sm font-bold uppercase tracking-wide";
+const ICONOS_ACCION = { CREAR: CirclePlus, EDITAR: Pencil, ELIMINAR: Trash2, LOGIN: LogIn, EXPORTAR: Download, REEMBOLSAR: RotateCcw, CAMBIAR_ESTADO: RefreshCw };
 
 /** Título «Sede (del recurso)» en una línea, con un botón de información que abre una nota breve. */
 export function EncabezadoSede({ abiertaInicial = false }) {
@@ -48,10 +49,10 @@ function Fecha({ valor }) {
  * Tabla de eventos con columnas de ancho definido (se desplaza dentro de su contenedor si no cabe) que en menos de 768 px
  * pasa a tarjetas apiladas por evento. Acción con etiqueta, recurso con nombre y detalle plegable.
  */
-export function TablaAuditoria({ items, sedes = [], expandido = null, onAlternar, ayudaSedeAbierta = false }) {
+export function TablaAuditoria({ items, sedes = [], expandido = null, onAlternar, ayudaSedeAbierta = false, mensajeVacio = "No hay eventos para estos filtros." }) {
   const contexto = { sedes };
   return (
-    <table className="w-full min-w-[60rem] table-fixed text-left text-base max-md:block max-md:min-w-0">
+    <table className="auditoria-tabla w-full table-fixed text-left text-base max-md:block" role="table">
       <caption className="sr-only">Registro de auditoría</caption>
       <colgroup className="max-md:hidden">
         <col className="w-[8.5rem]" />
@@ -64,7 +65,7 @@ export function TablaAuditoria({ items, sedes = [], expandido = null, onAlternar
       </colgroup>
       <thead className="bg-brand-table text-brand-muted max-md:hidden">
         <tr>
-          <th scope="col" className={ENCABEZADO}>Fecha (Lima)</th>
+          <th scope="col" className={ENCABEZADO} aria-sort="descending">Fecha (Lima)<ArrowDown aria-hidden="true" className="auditoria-orden-icono" /></th>
           <th scope="col" className={ENCABEZADO}>Usuario</th>
           <th scope="col" className={ENCABEZADO}>Acción</th>
           <th scope="col" className={ENCABEZADO}>Recurso</th>
@@ -76,6 +77,7 @@ export function TablaAuditoria({ items, sedes = [], expandido = null, onAlternar
       <tbody className="max-md:block max-md:space-y-3 max-md:p-3">
         {items.map((fila) => {
           const accion = accionAuditoria(fila.accion);
+          const AccionIcono = ICONOS_ACCION[fila.accion] || Activity;
           const resumen = resumenAuditoria(fila, contexto);
           const abierto = expandido === fila.id;
           return (
@@ -90,7 +92,7 @@ export function TablaAuditoria({ items, sedes = [], expandido = null, onAlternar
                 </td>
                 <td data-label="Acción" className={"px-3 py-3 " + ROTULO}>
                   <span className="min-w-0">
-                    <span data-accion={fila.accion} className={"inline-flex whitespace-nowrap rounded-md border px-2 py-1 text-base font-semibold " + accion.clase}>{accion.texto}</span>
+                    <span data-accion={fila.accion} className={"auditoria-accion inline-flex rounded-md border px-2 py-1 text-base font-semibold " + accion.clase}>{accion.texto}<AccionIcono aria-hidden="true" /></span>
                     {resumen && <span data-resumen className="mt-1 block break-words text-sm text-brand-muted">{resumen}</span>}
                   </span>
                 </td>
@@ -100,9 +102,9 @@ export function TablaAuditoria({ items, sedes = [], expandido = null, onAlternar
                 <td className="px-3 py-1 md:py-2 max-md:pt-2">
                   <button
                     type="button" aria-expanded={abierto} aria-controls={`detalle-${fila.id}`} onClick={() => onAlternar(fila.id)}
-                    className="inline-flex min-h-11 items-center whitespace-nowrap rounded-[10px] px-3 text-base font-semibold text-brand-accent underline-offset-4 hover:bg-brand-orange-light hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent"
+                    className="auditoria-detalle-boton inline-flex min-h-11 items-center whitespace-nowrap rounded-[10px] px-3 text-base font-semibold text-brand-accent focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand-accent"
                   >
-                    {abierto ? "Ocultar" : "Ver detalle"}
+                    {abierto ? "Ocultar" : "Ver detalle"}{abierto ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
                   </button>
                 </td>
               </tr>
@@ -116,7 +118,7 @@ export function TablaAuditoria({ items, sedes = [], expandido = null, onAlternar
             </Fragment>
           );
         })}
-        {!items.length && <tr className="max-md:block"><td colSpan={7} className="py-12 text-center text-brand-muted max-md:block">No hay eventos para estos filtros.</td></tr>}
+        {!items.length && <tr className="max-md:block"><td colSpan={7} className="py-12 text-center text-brand-muted max-md:block">{mensajeVacio}</td></tr>}
       </tbody>
     </table>
   );

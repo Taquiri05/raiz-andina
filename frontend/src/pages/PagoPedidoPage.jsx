@@ -2,7 +2,7 @@ import { formatearFechaHora12 } from "@/utils/fechaHora";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, Navigate } from "react-router-dom";
 import { initMercadoPago, CardPayment } from "@mercadopago/sdk-react";
-import { ShieldCheck, CreditCard, Smartphone, Banknote, ExternalLink, RefreshCw, Check, Lock, TriangleAlert } from "lucide-react";
+import { ShieldCheck, CreditCard, Smartphone, Banknote, ExternalLink, RefreshCw, Check, Lock, TriangleAlert, ReceiptText } from "lucide-react";
 import { pagoService } from "@/services/pagoService";
 import { obtenerTokenSeguimiento } from "@/services/seguimientoTokenStorage";
 import { getErrorMessage } from "@/services/api";
@@ -10,14 +10,13 @@ import { useMercadoPagoSdk } from "@/hooks/useMercadoPagoSdk";
 import { mensajeErrorPago } from "@/utils/erroresPago";
 import { formatearPrecio } from "@/utils/formatters";
 import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
 import { InputCelular, InputDigitos } from "@/components/ui/InputCelular";
 import { MODO_PRUEBA_PAGOS, DATOS_PRUEBA_YAPE, TARJETA_PRUEBA } from "@/utils/modoPrueba";
 import { MENSAJE_CELULAR, esCelularDePrueba, esOtpValido, normalizarCelular } from "@/utils/peru";
 import { FormField } from "@/components/ui/Label";
 import { Alert, LoadingPage, Spinner } from "@/components/ui/Spinner";
 import { Card, CardContent } from "@/components/ui/Card";
-import { cn } from "@/lib/utils";
+import "./pago-pedido.css";
 
 const CLAVE_MP = import.meta.env.VITE_MP_PUBLIC_KEY;
 const FALTA_CLAVE_EN_DESARROLLO = Boolean(import.meta.env.DEV) && !CLAVE_MP;
@@ -63,6 +62,29 @@ function detalleErrorBrick(err) {
 const CAMPO =
   "min-h-14 rounded-xl border-2 border-brand-accent bg-brand-surface px-4 text-base font-semibold shadow-card placeholder:font-medium placeholder:text-brand-ink/75 " +
   "hover:border-brand-brick focus:border-brand-brick focus:ring-4 focus:ring-brand-gold focus:ring-offset-0";
+
+function EncabezadoPago({ titulo, codigo, icono: Icono = CreditCard }) {
+  return (
+    <header className="pago-cabecera">
+      <div className="pago-ancho pago-titulo">
+        <span className="pago-sello"><Icono aria-hidden="true" /></span>
+        <div>
+          <h1>{titulo}</h1>
+          {codigo && <p>Código de pedido <strong>{codigo}</strong></p>}
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function AvisoModoPago() {
+  if (!MODO_PRUEBA_PAGOS) return null;
+  return (
+    <p className="pago-modo-prueba" role="status" data-modo-prueba>
+      <TriangleAlert aria-hidden="true" /> Modo prueba: los pagos son simulados
+    </p>
+  );
+}
 
 /**
  * /checkout/pago — RF-PAG-01, HU-26. Llega acá solo desde /pedido/confirmacion
@@ -172,11 +194,14 @@ export default function PagoPedidoPage() {
   if (cargandoPedido && !pedido) return <LoadingPage message="Recuperando tu pedido..." />;
   if (errorPedido && !pedido) {
     return (
-      <div className="page-container max-w-lg mx-auto py-10">
-        <Alert variant="error">{errorPedido}</Alert>
-        <Button variant="outline" className="mt-4 w-full" onClick={() => navigate("/")}>
-          Volver a la carta
-        </Button>
+      <div className="pago-pagina">
+        <EncabezadoPago titulo="Pagar pedido" />
+        <div className="pago-ancho pago-estado">
+          <Alert variant="error">{errorPedido}</Alert>
+          <Button variant="outline" className="pago-accion-secundaria" onClick={() => navigate("/#carta")}>
+            Volver a la carta
+          </Button>
+        </div>
       </div>
     );
   }
@@ -321,251 +346,228 @@ export default function PagoPedidoPage() {
 
   if (instruccionesEfectivo) {
     return (
-      <div className="page-container max-w-lg mx-auto py-10">
-        <Card>
-          <CardContent className="pt-6 space-y-4 text-center">
-            <Banknote className="h-10 w-10 text-brand-orange mx-auto" aria-hidden="true" />
-            <h1 className="font-display text-2xl font-extrabold text-brand-ink">
-              Paga tu pedido {codigo} con PagoEfectivo
-            </h1>
-            <p className="text-base text-brand-muted">
+      <div className="pago-pagina">
+        <EncabezadoPago titulo="Paga tu pedido con PagoEfectivo" codigo={codigo} icono={Banknote} />
+        <div className="pago-ancho pago-estado">
+          <AvisoModoPago />
+          <section className="pago-panel pago-instrucciones" aria-labelledby="pago-instrucciones-titulo">
+            <h2 id="pago-instrucciones-titulo">Instrucciones de pago</h2>
+            <p>
               Muestra este código en un agente o banco, o págalo desde el enlace de abajo. Tu pedido pasa a cocina
               automáticamente en cuanto se registre el pago.
             </p>
             {instruccionesEfectivo.referencia && (
-              <p className="font-display text-3xl font-extrabold text-brand-orange tracking-wide py-2 break-all">
-                {instruccionesEfectivo.referencia}
-              </p>
+              <div className="pago-referencia">
+                <p>Código para pagar</p>
+                <strong>{instruccionesEfectivo.referencia}</strong>
+              </div>
             )}
             {instruccionesEfectivo.vencimiento && (
-              <p className="text-sm text-brand-muted">
+              <p className="pago-vencimiento">
                 Válido hasta {formatearFechaHora12(instruccionesEfectivo.vencimiento)}
               </p>
             )}
             {instruccionesEfectivo.url && (
-              <a href={instruccionesEfectivo.url} target="_blank" rel="noopener noreferrer">
-                <Button variant="orange" className="min-h-12 w-full">
-                  <ExternalLink className="h-4 w-4" />
-                  Ver instrucciones de pago
-                </Button>
+              <a className="pago-accion" href={instruccionesEfectivo.url} target="_blank" rel="noopener noreferrer">
+                <ExternalLink aria-hidden="true" /> Ver instrucciones de pago
               </a>
             )}
             <Button
               variant="outline"
-              className="min-h-12 w-full"
+              className="pago-accion-secundaria"
               onClick={() => navigate(`/pedido/${codigo}/seguimiento`, { state: { pedidoId } })}
             >
               Ir a seguimiento de mi pedido
             </Button>
-          </CardContent>
-        </Card>
+          </section>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="page-container mx-auto max-w-5xl py-8">
-      <div className="mb-6 text-center lg:text-left">
-        <h1 className="font-display text-3xl font-extrabold text-brand-ink sm:text-4xl">Pagar pedido</h1>
-        <p className="mt-1 text-base font-medium text-brand-muted">
-          Código <span className="font-bold text-brand-brick">{codigo}</span>
-        </p>
-      </div>
-
-      {MODO_PRUEBA_PAGOS && (
-        <p
-          role="status"
-          data-modo-prueba
-          className="mb-5 rounded-lg border border-brand-gold bg-brand-gold/20 px-3 py-2 text-center text-sm font-bold text-brand-ink lg:text-left"
-        >
-          Modo prueba: los pagos son simulados
-        </p>
-      )}
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-8">
-        <aside className="order-first min-w-0 lg:order-last lg:sticky lg:top-24">
-          <Card className="border-2 border-brand-line shadow-elevated">
-            <CardContent className="space-y-4 p-5">
-              <h2 className="font-display text-xl font-extrabold text-brand-ink">Tu pedido</h2>
+    <div className="pago-pagina">
+      <EncabezadoPago titulo="Pagar pedido" codigo={codigo} />
+      <div className="pago-ancho pago-contenido">
+        <AvisoModoPago />
+        <div className="pago-grilla">
+          <aside className="pago-resumen" aria-labelledby="pago-resumen-titulo">
+            <section className="pago-panel">
+              <h2 id="pago-resumen-titulo"><ReceiptText aria-hidden="true" /> Tu pedido</h2>
               {items.length > 0 && (
-                <ul className="space-y-1.5 text-base text-brand-ink">
+                <ul className="pago-platos">
                   {items.map((item) => (
                     <li key={item.id}>
-                      {item.cantidad}x {item.nombre_producto}
+                      <span>{item.cantidad}x</span>{item.nombre_producto}
                     </li>
                   ))}
                 </ul>
               )}
-              <div className="rounded-xl bg-brand-gold/20 p-4">
-                <p className="text-sm font-bold uppercase tracking-wider text-brand-brick">Total a pagar</p>
-                <p className="font-display text-4xl font-extrabold text-brand-orange" data-total-pago>
+              <div className="pago-total">
+                <p>Total a pagar</p>
+                <p data-total-pago>
                   {formatearPrecio(total)}
                 </p>
               </div>
-              <p className="flex items-start gap-2 text-sm font-medium text-brand-muted">
-                <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-brand-success" aria-hidden="true" />
+              <p className="pago-seguridad">
+                <ShieldCheck aria-hidden="true" />
                 Pago seguro procesado por Mercado Pago. Nunca guardamos los datos de tu tarjeta.
               </p>
-            </CardContent>
-          </Card>
-        </aside>
+            </section>
+          </aside>
 
-        <div className="min-w-0 space-y-5">
-          <section aria-labelledby="metodo-title" className="space-y-3">
-            <h2 id="metodo-title" className="font-display text-xl font-extrabold text-brand-ink sm:text-2xl">
-              Elige cómo pagar
-            </h2>
-            <div ref={metodosRef} className="grid grid-cols-1 gap-3">
-              {METODOS.map(({ value, label, descripcion, icono: Icono }) => {
-                const elegido = metodo === value;
-                return (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={elegido}
-                    onClick={() => cambiarMetodo(value)}
-                    className={cn(
-                      "flex min-h-20 w-full items-center gap-4 rounded-xl border-2 p-4 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-gold",
-                      elegido ? "border-brand-brick bg-brand-gold/20 shadow-card" : "border-brand-line bg-brand-surface hover:border-brand-accent"
-                    )}
-                  >
-                    <span className={cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-full", elegido ? "bg-brand-brick text-brand-surface" : "bg-brand-cream text-brand-brick")}>
-                      <Icono className="h-6 w-6" aria-hidden="true" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-lg font-bold text-brand-ink">{label}</span>
-                      <span className="block text-sm font-medium text-brand-muted">{descripcion}</span>
-                    </span>
-                    {elegido && <Check className="h-6 w-6 shrink-0 text-brand-brick" aria-hidden="true" />}
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          {mensajeError && (
-            <Alert variant="error" data-error-pago>
-              <p className="font-bold">No se pudo completar el pago</p>
-              <p className="mt-1">{mensajeError}</p>
-              <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-                <Button type="button" variant="orange" className="min-h-11" onClick={reintentar} disabled={reintentoBloqueado}>
-                  <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                  {etiquetaReintentar}
-                </Button>
-                <Button type="button" variant="outline" className="min-h-11 border-2" onClick={irAMetodos}>
-                  Cambiar de método
-                </Button>
-              </div>
-            </Alert>
-          )}
-
-          <Card>
-            <CardContent className="space-y-4 p-5 sm:p-6">
-              {metodo === "TARJETA" && MODO_PRUEBA_PAGOS && (
-                <details data-ayuda-tarjeta-prueba className="rounded-lg border border-brand-line bg-brand-cream px-4 py-3 text-sm text-brand-ink">
-                  <summary className="cursor-pointer font-bold">Datos de tarjeta de prueba</summary>
-                  <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-                    <dt className="font-semibold">Tarjeta</dt>
-                    <dd>Mastercard {TARJETA_PRUEBA.numero}</dd>
-                    <dt className="font-semibold">Vencimiento</dt>
-                    <dd>{TARJETA_PRUEBA.vencimiento}</dd>
-                    <dt className="font-semibold">Código (CVV)</dt>
-                    <dd>{TARJETA_PRUEBA.cvv}</dd>
-                    <dt className="font-semibold">Titular</dt>
-                    <dd>{TARJETA_PRUEBA.titular}</dd>
-                    <dt className="font-semibold">Documento</dt>
-                    <dd>{TARJETA_PRUEBA.documento}</dd>
-                  </dl>
-                </details>
-              )}
-
-              <div hidden={metodo !== "TARJETA"}>
-                {tarjetaFallo ? (
-                  <div className="space-y-3 text-center" data-tarjeta-fallo>
-                    <TriangleAlert className="mx-auto h-9 w-9 text-brand-warning" aria-hidden="true" />
-                    <p className="font-display text-xl font-extrabold text-brand-ink">No pudimos cargar el formulario de tarjeta</p>
-                    <p className="text-base text-brand-muted" role={limiteMp ? "alert" : undefined}>
-                      {limiteMp ? `${MENSAJE_LIMITE_MP}, o paga con Yape o PagoEfectivo.` : "Revisa tu conexión y vuelve a intentarlo, o paga con Yape o PagoEfectivo."}
-                    </p>
-                    {FALTA_CLAVE_EN_DESARROLLO && (
-                      <p className="text-xs text-brand-muted">Desarrollo: falta VITE_MP_PUBLIC_KEY en frontend/.env.</p>
-                    )}
-                    <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
-                      <Button type="button" variant="orange" className="min-h-11" onClick={reiniciarTarjeta} disabled={segundosEspera > 0}>
-                        <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                        {etiquetaReintentar}
-                      </Button>
-                      <Button type="button" variant="outline" className="min-h-11 border-2" onClick={irAMetodos}>
-                        Usar otro método
-                      </Button>
-                    </div>
-                  </div>
-                ) : (
-                  brickPermitido && (
-                    <CardPayment
-                      key={intentoTarjeta}
-                      initialization={inicializacionTarjeta}
-                      customization={personalizacionTarjeta}
-                      onReady={alEstarListaTarjeta}
-                      onSubmit={alEnviarTarjeta}
-                      onError={alFallarTarjeta}
-                    />
-                  )
-                )}
-              </div>
-
-              {metodo === "YAPE" && (
-                <form onSubmit={handleSubmitYape} noValidate className="space-y-4">
-                  <p className="text-base text-brand-muted">
-                    Abre tu app de Yape, genera un código de aprobación y complétalo acá.
-                  </p>
-                  {MODO_PRUEBA_PAGOS && (
-                    <Button
+          <div className="pago-metodos-columna">
+            <section aria-labelledby="metodo-title" className="pago-panel">
+              <h2 id="metodo-title">Elige cómo pagar</h2>
+              <div ref={metodosRef} className="pago-metodos">
+                {METODOS.map(({ value, label, descripcion, icono: Icono }) => {
+                  const elegido = metodo === value;
+                  return (
+                    <button
+                      key={value}
                       type="button"
-                      variant="outline"
-                      className="min-h-11 w-full border-2"
-                      onClick={() => {
-                        setTelefono("111 111 111");
-                        setOtp(DATOS_PRUEBA_YAPE.otp);
-                        setErroresYape({});
-                      }}
+                      aria-pressed={elegido}
+                      onClick={() => cambiarMetodo(value)}
+                      className="pago-metodo"
                     >
-                      Rellenar datos de prueba
-                    </Button>
-                  )}
-                  <FormField label="Número de celular" required error={erroresYape.telefono}>
-                    <InputCelular value={telefono} onChange={(e) => setTelefono(e.target.value)} required className={CAMPO} />
-                  </FormField>
-                  <FormField label="Código de aprobación (OTP)" required error={erroresYape.otp}>
-                    <InputDigitos maximo={6} placeholder="123456" value={otp} onChange={(e) => setOtp(e.target.value)} required className={CAMPO} />
-                  </FormField>
-                  <Button type="submit" variant="orange" className="min-h-14 w-full text-lg font-extrabold" disabled={!mp || procesandoYape}>
-                    {procesandoYape ? <Spinner size="sm" /> : "Pagar con Yape"}
-                  </Button>
-                </form>
-              )}
+                      <span className="pago-metodo-icono">
+                        <Icono aria-hidden="true" />
+                      </span>
+                      <span className="pago-metodo-texto">
+                        <strong>{label}</strong>
+                        <small>{descripcion}</small>
+                      </span>
+                      {elegido && <Check className="pago-metodo-marca" aria-hidden="true" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
 
-              {metodo === "PAGOEFECTIVO" && (
-                <div className="space-y-4 text-center">
-                  <p className="text-base text-brand-muted">
-                    Generas un código para pagar en efectivo en un agente o banco. Tu pedido queda reservado, pero pasa a
-                    cocina recién cuando se registre el pago.
-                  </p>
-                  <Button variant="orange" className="min-h-14 w-full text-lg font-extrabold" onClick={handleGenerarPagoEfectivo} disabled={procesandoYape}>
-                    {procesandoYape ? <Spinner size="sm" /> : "Generar código de pago"}
+            {mensajeError && (
+              <Alert variant="error" data-error-pago>
+                <p className="font-bold">No se pudo completar el pago</p>
+                <p className="mt-1">{mensajeError}</p>
+                <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                  <Button type="button" variant="orange" className="min-h-11" onClick={reintentar} disabled={reintentoBloqueado}>
+                    <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                    {etiquetaReintentar}
+                  </Button>
+                  <Button type="button" variant="outline" className="min-h-11 border-2" onClick={irAMetodos}>
+                    Cambiar de método
                   </Button>
                 </div>
-              )}
-            </CardContent>
-          </Card>
+              </Alert>
+            )}
 
-          <p className="flex items-center justify-center gap-1.5 text-center text-sm font-medium text-brand-muted">
-            <Lock className="h-4 w-4" aria-hidden="true" />
-            Conexión segura · tus datos viajan cifrados
-          </p>
-          {FALTA_CLAVE_EN_DESARROLLO && !tarjetaFallo && (
-            <p className="text-center text-xs text-brand-muted">Desarrollo: falta VITE_MP_PUBLIC_KEY en frontend/.env.</p>
-          )}
+            <Card className="pago-panel pago-formulario">
+              <CardContent className="pago-formulario-cuerpo">
+                {metodo === "TARJETA" && MODO_PRUEBA_PAGOS && (
+                  <details data-ayuda-tarjeta-prueba className="rounded-lg border border-brand-line bg-brand-cream px-4 py-3 text-sm text-brand-ink">
+                    <summary className="cursor-pointer font-bold">Datos de tarjeta de prueba</summary>
+                    <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+                      <dt className="font-semibold">Tarjeta</dt>
+                      <dd>Mastercard {TARJETA_PRUEBA.numero}</dd>
+                      <dt className="font-semibold">Vencimiento</dt>
+                      <dd>{TARJETA_PRUEBA.vencimiento}</dd>
+                      <dt className="font-semibold">Código (CVV)</dt>
+                      <dd>{TARJETA_PRUEBA.cvv}</dd>
+                      <dt className="font-semibold">Titular</dt>
+                      <dd>{TARJETA_PRUEBA.titular}</dd>
+                      <dt className="font-semibold">Documento</dt>
+                      <dd>{TARJETA_PRUEBA.documento}</dd>
+                    </dl>
+                  </details>
+                )}
+
+                <div className="pago-brick" hidden={metodo !== "TARJETA"}>
+                  {tarjetaFallo ? (
+                    <div className="space-y-3 text-center" data-tarjeta-fallo>
+                      <TriangleAlert className="mx-auto h-9 w-9 text-brand-warning" aria-hidden="true" />
+                      <p className="font-display text-xl font-extrabold text-brand-ink">No pudimos cargar el formulario de tarjeta</p>
+                      <p className="text-base text-brand-muted" role={limiteMp ? "alert" : undefined}>
+                        {limiteMp ? `${MENSAJE_LIMITE_MP}, o paga con Yape o PagoEfectivo.` : "Revisa tu conexión y vuelve a intentarlo, o paga con Yape o PagoEfectivo."}
+                      </p>
+                      {FALTA_CLAVE_EN_DESARROLLO && (
+                        <p className="text-xs text-brand-muted">Desarrollo: falta VITE_MP_PUBLIC_KEY en frontend/.env.</p>
+                      )}
+                      <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
+                        <Button type="button" variant="orange" className="min-h-11" onClick={reiniciarTarjeta} disabled={segundosEspera > 0}>
+                          <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                          {etiquetaReintentar}
+                        </Button>
+                        <Button type="button" variant="outline" className="min-h-11 border-2" onClick={irAMetodos}>
+                          Usar otro método
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    brickPermitido && (
+                      <CardPayment
+                        key={intentoTarjeta}
+                        initialization={inicializacionTarjeta}
+                        customization={personalizacionTarjeta}
+                        onReady={alEstarListaTarjeta}
+                        onSubmit={alEnviarTarjeta}
+                        onError={alFallarTarjeta}
+                      />
+                    )
+                  )}
+                </div>
+
+                {metodo === "YAPE" && (
+                  <form onSubmit={handleSubmitYape} noValidate className="pago-yape">
+                    <p className="text-base text-brand-muted">
+                      Abre tu app de Yape, genera un código de aprobación y complétalo acá.
+                    </p>
+                    {MODO_PRUEBA_PAGOS && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="min-h-11 w-full border-2"
+                        onClick={() => {
+                          setTelefono("111 111 111");
+                          setOtp(DATOS_PRUEBA_YAPE.otp);
+                          setErroresYape({});
+                        }}
+                      >
+                        Rellenar datos de prueba
+                      </Button>
+                    )}
+                    <FormField label="Número de celular" required error={erroresYape.telefono}>
+                      <InputCelular value={telefono} onChange={(e) => setTelefono(e.target.value)} required className={CAMPO} />
+                    </FormField>
+                    <FormField label="Código de aprobación (OTP)" required error={erroresYape.otp}>
+                      <InputDigitos maximo={6} placeholder="123456" value={otp} onChange={(e) => setOtp(e.target.value)} required className={CAMPO} />
+                    </FormField>
+                    <Button type="submit" variant="orange" className="pago-accion" disabled={!mp || procesandoYape}>
+                      {procesandoYape ? <Spinner size="sm" /> : "Pagar con Yape"}
+                    </Button>
+                  </form>
+                )}
+
+                {metodo === "PAGOEFECTIVO" && (
+                  <div className="pago-efectivo">
+                    <p className="text-base text-brand-muted">
+                      Generas un código para pagar en efectivo en un agente o banco. Tu pedido queda reservado, pero pasa a
+                      cocina recién cuando se registre el pago.
+                    </p>
+                    <Button variant="orange" className="pago-accion" onClick={handleGenerarPagoEfectivo} disabled={procesandoYape}>
+                      {procesandoYape ? <Spinner size="sm" /> : "Generar código de pago"}
+                    </Button>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            <p className="pago-seguridad pago-seguridad-pie">
+              <Lock aria-hidden="true" />
+              Conexión segura · tus datos viajan cifrados
+            </p>
+            {FALTA_CLAVE_EN_DESARROLLO && !tarjetaFallo && (
+              <p className="text-center text-xs text-brand-muted">Desarrollo: falta VITE_MP_PUBLIC_KEY en frontend/.env.</p>
+            )}
+          </div>
         </div>
       </div>
     </div>

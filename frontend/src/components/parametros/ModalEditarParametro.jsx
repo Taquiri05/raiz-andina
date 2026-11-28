@@ -31,8 +31,7 @@ export function ModalEditarParametro({ parametro, onGuardar, onCancelar, valorIn
 
   useEffect(() => {
     if (paso === "confirmar") botonConfirmar.current?.focus();
-    else if (paso === "editar" && enviando === false && error) campo.current?.focus();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    else campo.current?.focus();
   }, [paso]);
 
   const revisar = (evento) => {
@@ -65,9 +64,9 @@ export function ModalEditarParametro({ parametro, onGuardar, onCancelar, valorIn
   const idAyuda = "parametro-valor-ayuda";
 
   return (
-    <Modal open onClose={onCancelar} title="Editar parámetro">
+    <Modal open onClose={() => { if (!enviando) onCancelar(); }} title="Editar parámetro">
       <div className="space-y-4" data-modal-parametro>
-        <div>
+        <div className="parametros-modal-contexto">
           <p className="text-lg font-bold text-brand-ink">{parametro.nombre}</p>
           <p className="mt-1 text-base text-brand-muted">{parametro.descripcion}</p>
         </div>
@@ -76,7 +75,7 @@ export function ModalEditarParametro({ parametro, onGuardar, onCancelar, valorIn
           <form onSubmit={revisar} className="space-y-4" noValidate>
             <div>
               <Label htmlFor="parametro-valor">Valor</Label>
-              <div className="flex items-stretch gap-2">
+              <div className="parametros-modal-valor flex items-stretch gap-2">
                 <Input
                   ref={campo}
                   id="parametro-valor"
@@ -94,21 +93,21 @@ export function ModalEditarParametro({ parametro, onGuardar, onCancelar, valorIn
                 {sufijo && <span className="flex min-w-20 items-center rounded-[10px] bg-brand-cream px-3 text-base font-semibold text-brand-ink" data-sufijo>{sufijo}</span>}
               </div>
               <FormError id={idError} message={error} />
-              <div id={idAyuda} className="mt-2 space-y-1 text-base text-brand-muted">
+              <div id={idAyuda} className="parametros-modal-ayuda mt-2 space-y-1 text-base text-brand-muted">
                 {rango && <p data-rango>Rango permitido: {rango}</p>}
                 {defecto && <p data-defecto>Valor por defecto: {formatearValorParametro(parametro, defecto)}</p>}
               </div>
             </div>
             {errorGeneral && <Alert variant="error">{errorGeneral}</Alert>}
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="parametros-modal-pie">
               {defecto ? (
-                <Button type="button" variant="outline" className="text-base" onClick={() => { setTexto(defecto); setError(""); campo.current?.focus(); }}>
+                <Button type="button" variant="outline" className="parametros-secundario text-base" onClick={() => { setTexto(defecto); setError(""); campo.current?.focus(); }}>
                   <RotateCcw className="h-4 w-4" aria-hidden="true" /> Restablecer valor por defecto
                 </Button>
-              ) : <span />}
-              <div className="flex flex-col-reverse gap-3 sm:flex-row">
-                <Button type="button" variant="outline" className="text-base" onClick={onCancelar}>Cancelar</Button>
-                <Button type="submit" variant="orange" className="text-base">Guardar</Button>
+              ) : null}
+              <div className="parametros-modal-acciones">
+                <Button type="button" variant="outline" className="parametros-secundario text-base" onClick={onCancelar}>Cancelar</Button>
+                <Button type="submit" variant="orange" className="parametros-primario text-base">Guardar</Button>
               </div>
             </div>
           </form>
@@ -124,10 +123,10 @@ export function ModalEditarParametro({ parametro, onGuardar, onCancelar, valorIn
               <p className="mt-1">Se aplicará en la siguiente operación, sin reiniciar el sistema.</p>
             </Alert>
             {errorGeneral && <Alert variant="error">{errorGeneral}</Alert>}
-            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-              <Button type="button" variant="outline" className="text-base" onClick={() => setPaso("editar")} disabled={enviando}>Volver</Button>
-              <Button ref={botonConfirmar} type="button" variant="orange" className="text-base" onClick={aplicar} disabled={enviando}>
-                {enviando ? <Spinner size="sm" /> : "Confirmar y aplicar"}
+            <div className="parametros-modal-acciones">
+              <Button type="button" variant="outline" className="parametros-secundario text-base" onClick={() => setPaso("editar")} disabled={enviando}>Volver</Button>
+              <Button ref={botonConfirmar} type="button" variant="orange" className="parametros-primario text-base" onClick={aplicar} disabled={enviando}>
+                {enviando ? <><Spinner size="sm" /> Aplicando…</> : "Confirmar y aplicar"}
               </Button>
             </div>
           </div>

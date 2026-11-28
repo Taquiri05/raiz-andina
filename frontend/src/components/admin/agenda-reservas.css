@@ -1,0 +1,170 @@
+.sede-agenda {
+  --agenda-secundario: #654734;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: .85em;
+  color: var(--sede-tinta);
+}
+
+.sede-agenda-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .65em;
+  grid-column: 1 / -1;
+  padding-block: .35em .55em;
+}
+.sede-agenda-cabecera > div { flex: 1 1 12em; }
+.sede-agenda-cabecera h3 {
+  color: var(--sede-tinta);
+  font: 650 clamp(1.6rem, 2.15vw, 3.35rem) / 1.12 "Fraunces Portada", Georgia, serif;
+}
+.sede-agenda-cabecera p { margin-top: .2em; color: var(--agenda-secundario); }
+.sede-agenda-icono, .sede-agenda-vacio-icono {
+  display: grid;
+  place-items: center;
+  width: 2.8em;
+  aspect-ratio: 1;
+  color: var(--sede-acento);
+  background: #f5dec5;
+  border-radius: .72em;
+}
+.sede-agenda-icono svg, .sede-agenda-vacio-icono svg { width: 53%; height: 53%; }
+.sede-agenda-hoy {
+  display: flex;
+  align-items: center;
+  gap: .45em;
+  padding: .5em .78em;
+  border: 1px solid var(--sede-borde);
+  border-radius: .55em;
+  background: var(--sede-panel);
+  font-size: .88em;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+.sede-agenda :is(.sede-agenda-hoy, .sede-agenda-filtros h4, .sede-agenda-dia h5, .sede-agenda-meta, .sede-agenda-hora) svg {
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+  color: var(--sede-acento);
+}
+
+.sede-agenda-filtros, .sede-agenda-resultados {
+  min-width: 0;
+  border: 1px solid var(--sede-borde);
+  border-radius: .85em;
+  background: #fff8ef;
+  box-shadow: 0 .2em .65em #683b1312;
+}
+.sede-agenda-filtros {
+  display: grid;
+  gap: .85em;
+  padding: .9em;
+}
+.sede-agenda-filtros h4 { display: flex; align-items: center; gap: .45em; font-size: 1.05em; font-weight: 800; }
+.sede-agenda-filtros label, .sede-agenda-periodo > span {
+  display: grid;
+  gap: .3em;
+  min-width: 0;
+  color: var(--agenda-secundario);
+  font-weight: 700;
+}
+.sede-agenda-atajos, .sede-agenda-campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4em; }
+.sede-agenda-estado { grid-column: 1 / -1; }
+.sede-agenda-atajos button {
+  min-height: max(44px, 2.25em);
+  padding: .35em;
+  border: 1px solid var(--sede-borde);
+  border-radius: .55em;
+  background: var(--sede-panel);
+  font-size: max(.9rem, .8em);
+  font-weight: 720;
+  line-height: 1.2;
+}
+.sede-agenda-atajos button:hover { border-color: var(--sede-acento); }
+.sede-agenda-atajos button[aria-pressed="true"] { color: #fff8ef; background: var(--sede-acento); }
+.sede-agenda-filtros :is(input, select, label > span) { min-width: 0; }
+.sede-agenda-filtros :is(input, select) { min-height: max(44px, 2.25em); font-size: max(1rem, .86em); }
+.sede-agenda-buscar input[type="search"] { padding-inline-start: 2.75rem; }
+.sede-agenda button:focus-visible { outline: 2px solid var(--sede-acento); outline-offset: 2px; }
+
+.sede-agenda-resultados-titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .35em .7em;
+  padding: .85em 1em;
+  border-bottom: 1px solid var(--sede-borde);
+  border-radius: .85em .85em 0 0;
+  background: #f7e6d3;
+}
+.sede-agenda-resultados-titulo h4 { font-size: 1.1em; font-weight: 800; }
+.sede-agenda-resultados-titulo span { color: var(--agenda-secundario); font-size: .9em; font-weight: 650; }
+.sede-agenda-vacio {
+  display: grid;
+  justify-items: center;
+  gap: .55em;
+  padding: clamp(1.4rem, 4.4vw, 6rem) .8em;
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 35%, #f9ebd9, #fff8ef 65%);
+  border-radius: 0 0 .85em .85em;
+}
+.sede-agenda-vacio-icono {
+  width: 3.65em;
+  margin-bottom: .3em;
+  box-shadow: 0 0 0 .35em #fff8ef, 0 0 0 .39em #e4c3a4;
+}
+.sede-agenda-vacio h5 { max-width: 35ch; font-size: 1.22em; font-weight: 800; text-wrap: balance; }
+.sede-agenda-vacio p { max-width: 43ch; color: var(--agenda-secundario); text-wrap: pretty; }
+.sede-agenda-vacio button { margin-top: .27em; }
+.sede-agenda-error, .sede-agenda-cargando { display: flex; flex-wrap: wrap; align-items: center; gap: .6em; margin: .85em; }
+.sede-agenda-dias { display: grid; gap: .95em; padding: .6em .85em; }
+.sede-agenda-dia h5 { display: flex; flex-wrap: wrap; align-items: center; gap: .4em; padding: .5em 0; font-weight: 800; }
+.sede-agenda-dia h5 span { color: var(--agenda-secundario); font-size: .85em; font-weight: 550; }
+.sede-agenda-reserva {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: .6em;
+  padding: .75em;
+  border: 1px solid var(--sede-borde);
+  border-radius: .6em;
+  background: var(--sede-panel);
+}
+.sede-agenda-reserva + .sede-agenda-reserva { margin-top: .4em; }
+.sede-agenda-reserva[data-cancelada="true"] { border-style: dashed; background: #f8ede1; }
+.sede-agenda-hora {
+  display: inline-flex;
+  align-items: center;
+  gap: .35em;
+  justify-self: start;
+  padding: .35em .55em;
+  border-radius: .48em;
+  background: #f8e5ce;
+  font-size: .9em;
+  font-weight: 780;
+  font-variant-numeric: tabular-nums;
+}
+.sede-agenda-cliente { min-width: 0; overflow-wrap: anywhere; }
+.sede-agenda-identidad, .sede-agenda-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .3em .65em; }
+.sede-agenda-codigo, .sede-agenda-meta { color: var(--agenda-secundario); font-size: .86em; }
+.sede-agenda-meta { margin-top: .28em; }
+.sede-agenda-meta span { display: inline-flex; align-items: center; gap: .28em; }
+.sede-agenda-acciones p { margin-top: .3em; }
+.sede-agenda :is(.sede-agenda-acciones, .sede-agenda-vacio, .sede-agenda-filtros) button { font-size: max(.9rem, .84em); }
+.sede-agenda-resultados > :last-child:not(.sede-agenda-vacio, .sede-agenda-dias, .sede-agenda-resultados-titulo) { margin: .65em .85em; }
+
+@media (min-width: 43rem) {
+  .sede-agenda-reserva { grid-template-columns: minmax(7.25em, auto) minmax(0, 1fr); }
+  .sede-agenda-acciones { grid-column: 2; }
+}
+@media (min-width: 68rem) {
+  .sede-agenda { grid-template-columns: minmax(16rem, 15em) minmax(0, 1fr); }
+  .sede-agenda-resultados { container-type: inline-size; }
+}
+@container (min-width: 43rem) {
+  .sede-agenda-reserva { grid-template-columns: minmax(7.25em, auto) minmax(0, 1fr) minmax(0, 15em); }
+  .sede-agenda-acciones { grid-column: 3; }
+}

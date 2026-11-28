@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Alert, EmptyState, Spinner } from "@/components/ui/Spinner";
 import { agruparPorCategoria } from "@/utils/catalogoInsumos";
+import { normalizarTexto } from "@/utils/busqueda";
 import { cn } from "@/lib/utils";
 
 /**
@@ -67,8 +68,8 @@ export function RecetaProducto({ productos, insumos, onCambio }) {
   }, []);
 
   const visibles = useMemo(() => {
-    const texto = busqueda.trim().toLowerCase();
-    return productos.filter((p) => !texto || p.nombre.toLowerCase().includes(texto));
+    const texto = normalizarTexto(busqueda);
+    return productos.filter((p) => normalizarTexto(p.nombre).includes(texto));
   }, [productos, busqueda]);
 
   const insumoPorId = (id) => insumos.find((i) => i.id === Number(id));
@@ -102,18 +103,18 @@ export function RecetaProducto({ productos, insumos, onCambio }) {
   const insumoActual = nuevo.insumo_id ? insumoPorId(nuevo.insumo_id) : null;
 
   return (
-    <section aria-labelledby="recetas-heading" className="space-y-4">
+    <section id="inventario-recetas" aria-labelledby="recetas-heading" className="inventario-seccion inventario-recetas" tabIndex={-1}>
       <h3 id="recetas-heading" className="flex items-center gap-2 font-display text-2xl font-extrabold text-brand-ink">
         <Settings2 className="h-6 w-6 text-brand-orange" aria-hidden="true" /> Receta de producto
       </h3>
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+      <div className="inventario-receta-grilla">
         <Card>
           <CardContent className="space-y-3 p-4">
             <label className="block text-base font-semibold text-brand-ink">
               Buscar producto
-              <span className="relative mt-1 block">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-brand-muted" aria-hidden="true" />
-                <Input type="search" className="min-h-11 pl-10 text-base" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Nombre del plato" />
+              <span className="inventario-busqueda">
+                <Search aria-hidden="true" />
+                <input type="search" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Nombre del plato" />
               </span>
             </label>
             {revisando && <p className="flex items-center gap-2 text-sm text-brand-muted"><Spinner size="sm" /> Revisando recetas…</p>}
@@ -191,7 +192,7 @@ export function RecetaProducto({ productos, insumos, onCambio }) {
                       </p>
                     )}
 
-                    <div className="grid items-end gap-3 sm:grid-cols-[1fr_11rem_auto]">
+                    <div className="inventario-receta-ingrediente">
                       <FormField label="Insumo">
                         <Select className="min-h-12 text-base" value={nuevo.insumo_id} onChange={(e) => setNuevo((p) => ({ ...p, insumo_id: e.target.value }))}>
                           <option value="">Elige un insumo</option>

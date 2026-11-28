@@ -2,11 +2,12 @@ import { useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Plus, Pencil, Eye, EyeOff, Ban, CircleCheck, UtensilsCrossed, Sparkles } from "lucide-react";
+import { Plus, Pencil, Eye, EyeOff, Ban, CircleCheck, Coins, Flame, Search, Sparkles, Tags } from "lucide-react";
 import { ETIQUETAS_PRODUCTO, ORDEN_ETIQUETAS } from "@/components/carta/etiquetas";
 import { ImagenProducto } from "@/components/ui/ImagenProducto";
 import { categoriaService } from "@/services/categoriaService";
 import { cartaService } from "@/services/cartaService";
+import { adminService } from "@/services/adminService";
 import { getErrorMessage } from "@/services/api";
 import { productoSchema, validarImagenProducto } from "@/schemas/productoSchema";
 import { formatearPrecio } from "@/utils/formatters";
@@ -19,6 +20,9 @@ import { Badge } from "@/components/ui/Badge";
 import { Card, CardContent } from "@/components/ui/Card";
 import { LoadingPage, Alert, Spinner } from "@/components/ui/Spinner";
 import { PanelTitulo } from "@/components/admin/PanelTitulo";
+import { PlatilloSinFoto } from "@/components/carta/PlatilloSinFoto";
+import { normalizarTexto } from "@/utils/busqueda";
+import { hoyLimaISO } from "@/utils/movimientos";
 
 /**
  * /admin/sede/productos — CRUD de productos de la sede administrada
@@ -42,6 +46,10 @@ export default function AdminSedeProductosPage() {
   const [accionesEnVuelo, setAccionesEnVuelo] = useState(new Set());
   const [etiquetasEditadas, setEtiquetasEditadas] = useState([]);
   const [recomendadoId, setRecomendadoId] = useState(null);
+  const [busqueda, setBusqueda] = useState("");
+  const [filtroCategoria, setFiltroCategoria] = useState("");
+  const [filtroEstado, setFiltroEstado] = useState("");
+  const [ventasDia, setVentasDia] = useState(null);
 
   const form = useForm({ resolver: zodResolver(productoSchema) });
 
@@ -72,8 +80,30 @@ export default function AdminSedeProductosPage() {
   };
 
   useEffect(() => {
+    setBusqueda("");
+    setFiltroCategoria("");
+    setFiltroEstado("");
     if (sedeId) cargar();
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sedeId]);
+
+  useEffect(() => {
+    if (!sedeId) return undefined;
+    let vigente = true;
+    setVentasDia(null);
+    const hoy = hoyLimaISO();
+    adminService.obtenerDashboardVentas({ sede_id: sedeId, desde: hoy, hasta: hoy })
+      .then(({ resumen }) => {
+        if (vigente) setVentasDia({
+          sedeId,
+          monto: resumen?.ventas_netas ?? null,
+          cantidad: resumen?.cantidad_ventas ?? null,
+        });
+      })
+      .catch(() => {
+        if (vigente) setVentasDia({ sedeId, monto: null });
+      });
+    return () => { vigente = false; };
   }, [sedeId]);
 
   const abrirCrear = () => {
@@ -193,50 +223,101 @@ export default function AdminSedeProductosPage() {
 
   if (loading) return <LoadingPage message="Cargando productos..." />;
 
+  const esAgotado = (producto) => producto.agotado_manual || producto.agotado_auto;
+  const activos = productos.filter((producto) => producto.activo).length;
+  const ventas = ventasDia?.sedeId === sedeId ? ventasDia : null;
+  const resumen = [
+    {
+      titulo: "Ventas del día",
+      valor: !ventas ? "Consultando…" : ventas.monto == null ? "No disponible" : formatearPrecio(ventas.monto),
+      detalle: ventas?.cantidad != null ? `${ventas.cantidad} ${ventas.cantidad === 1 ? "pedido pagado" : "pedidos pagados"}` : null,
+      Icono: Coins,
+      tono: "ventas",
+    },
+    { titulo: "Productos activos", valor: activos, Icono: CircleCheck, tono: "activo" },
+    { titulo: "Productos ocultos", valor: productos.length - activos, Icono: EyeOff, tono: "oculto" },
+    { titulo: "Productos agotados", valor: productos.filter(esAgotado).length, Icono: Ban, tono: "agotado" },
+  ];
+  const consulta = normalizarTexto(busqueda);
+  const productosVisibles = productos.filter((producto) =>
+    (!filtroCategoria || String(producto.categoria_id) === filtroCategoria)
+    && (!filtroEstado || (filtroEstado === "agotados" ? esAgotado(producto) : producto.activo === (filtroEstado === "activos")))
+    && normalizarTexto(producto.nombre).includes(consulta)
+  );
+
   return (
-    <div>
-      <PanelTitulo className="mb-6" titulo="Productos de la sede" acciones={<Button variant="orange" onClick={abrirCrear} disabled={categorias.length === 0}>
-          <Plus className="h-4 w-4" />
+    <div className="sede-productos">
+      {error && <Alert variant="error" className="mb-4">{error}</Alert>}
+      {!error && (
+        <ul className="sede-productos-resumen" aria-label="Resumen de productos">
+          {resumen.map(({ titulo, valor, detalle, Icono, tono }) => (
+            <li key={titulo} data-tono={tono}>
+              <span className="sede-productos-icono"><Icono aria-hidden="true" /></span>
+              <div><span>{titulo}</span><strong>{valor}</strong>{detalle && <small>{detalle}</small>}</div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <PanelTitulo className="sede-productos-titulo" titulo="Productos de la sede" acciones={<Button className="sede-productos-nuevo" variant="orange" onClick={abrirCrear} disabled={categorias.length === 0}>
+          <Plus aria-hidden="true" />
           Nuevo producto
         </Button>}>Platos y bebidas de tu carta: precio, disponibilidad y etiquetas.</PanelTitulo>
-
-      {error && <Alert variant="error" className="mb-4">{error}</Alert>}
 
       {productos.length === 0 ? (
         <p className="text-center text-brand-muted py-12">
           Esta sede todavía no tiene productos. Crea el primero.
         </p>
       ) : (
-        <div className="grid gap-3">
-          {productos.map((p) => {
-            const enVuelo = accionesEnVuelo.has(p.id);
-            return (
-              <Card key={p.id} data-producto={p.nombre} data-disponible={p.disponible}>
-                <CardContent className="flex flex-wrap items-center gap-4 pt-6 sm:flex-nowrap">
-                  <ImagenProducto
-                    url={p.imagen_url}
-                    alt={p.nombre}
-                    ancho={128}
-                    proporcion="1/1"
-                    className="h-16 w-16 shrink-0 rounded-lg"
-                    fallback={
-                      <div className="flex h-full w-full items-center justify-center">
-                        <UtensilsCrossed className="h-6 w-6 text-brand-orange/40" />
-                      </div>
-                    }
-                  />
+        <>
+          <div className="sede-productos-filtros">
+            <label className="sede-productos-busqueda">
+              <span className="sr-only">Buscar producto</span>
+              <Search aria-hidden="true" />
+              <input type="search" placeholder="Buscar producto…" value={busqueda} onChange={(evento) => setBusqueda(evento.target.value)} />
+            </label>
+            <Select aria-label="Filtrar productos por categoría" value={filtroCategoria} onChange={(evento) => setFiltroCategoria(evento.target.value)}>
+              <option value="">Todas las categorías</option>
+              {categorias.map((categoria) => <option key={categoria.id} value={categoria.id}>{categoria.nombre}</option>)}
+            </Select>
+            <Select aria-label="Filtrar productos por estado" value={filtroEstado} onChange={(evento) => setFiltroEstado(evento.target.value)}>
+              <option value="">Todos los estados</option>
+              <option value="activos">Activos</option>
+              <option value="ocultos">Ocultos</option>
+              <option value="agotados">Agotados</option>
+            </Select>
+          </div>
+          {productosVisibles.length === 0 && <p className="sede-productos-vacio" role="status">No hay productos que coincidan con los filtros.</p>}
+          <div className="sede-productos-lista">
+            {productosVisibles.map((p) => {
+              const enVuelo = accionesEnVuelo.has(p.id);
+              return (
+                <Card key={p.id} className="sede-producto-fila" data-producto={p.nombre} data-disponible={p.disponible}>
+                  <CardContent className="sede-producto-contenido">
+                    <ImagenProducto
+                      url={p.imagen_url}
+                      alt={p.nombre}
+                      ancho={220}
+                      proporcion={null}
+                      forzarCover
+                      className="sede-producto-foto"
+                      fallback={<PlatilloSinFoto compacto />}
+                    />
 
-                  <div className="min-w-0 flex-1 basis-[12rem]">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="truncate font-display text-xl font-extrabold text-brand-ink">{p.nombre}</h3>
-                      <Badge variant={p.activo ? "success" : "danger"}>
+                    <div className="sede-producto-identidad">
+                      <h3>{p.nombre}</h3>
+                      <p><Tags aria-hidden="true" /> {p.categoria}</p>
+                    </div>
+                    <strong className="sede-producto-precio">{formatearPrecio(p.precio)}</strong>
+                    <div className="sede-producto-estados">
+                      <Badge className="sede-producto-visibilidad" variant={p.activo ? "success" : "danger"} data-activo={p.activo}>
+                        {p.activo ? <CircleCheck aria-hidden="true" /> : <EyeOff aria-hidden="true" />}
                         {p.activo ? "Activo" : "Inactivo"}
                       </Badge>
                       {recomendadoId === p.id && <Badge variant="info" data-recomendado-hoy>Recomendado hoy</Badge>}
                       {(p.etiquetas || []).map((e) => (
                         e === "MAS_VENDIDO" ? (
-                          <Badge key={e} variant={ETIQUETAS_PRODUCTO[e].variant} data-etiqueta-calculada aria-label="Más vendido. Calculada automáticamente">
-                            Más vendido · Calculada automáticamente
+                          <Badge key={e} className="sede-producto-mas-vendido" variant={ETIQUETAS_PRODUCTO[e].variant} data-etiqueta-calculada title="Calculada automáticamente">
+                            <Flame aria-hidden="true" /> Más vendido<span className="sr-only">. Calculada automáticamente</span>
                           </Badge>
                         ) : <Badge key={e} variant={ETIQUETAS_PRODUCTO[e]?.variant}>{ETIQUETAS_PRODUCTO[e]?.label || e}</Badge>
                       ))}
@@ -245,60 +326,56 @@ export default function AdminSedeProductosPage() {
                         <Badge variant="warning">Agotado (auto)</Badge>
                       )}
                     </div>
-                    <p className="mt-1 text-base text-brand-muted">
-                      <span className="font-display text-xl font-extrabold tabular-nums text-brand-orange">{formatearPrecio(p.precio)}</span> · {p.categoria}
-                    </p>
-                  </div>
-
-                  <div className="flex w-full shrink-0 flex-wrap gap-2 pt-1 sm:w-auto sm:justify-end">
-                    <Button variant="outline" size="sm" className="min-h-11" onClick={() => abrirEditar(p)} disabled={enVuelo} aria-label={`Editar ${p.nombre}`} title={`Editar ${p.nombre}`}>
-                      <Pencil className="h-4 w-4" />
-                      Editar
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => alternarRecomendado(p)}
-                      disabled={enVuelo || (!p.activo && recomendadoId !== p.id)}
-                      aria-pressed={recomendadoId === p.id}
-                      aria-label={recomendadoId === p.id ? `Quitar ${p.nombre} como destacado de hoy` : `Destacar ${p.nombre} hoy`}
-                      title={recomendadoId === p.id ? "Quitar destacado de hoy" : "Destacar hoy"}
-                      data-recomendar
-                      className="min-h-11"
-                    >
-                      <Sparkles className={`h-4 w-4 ${recomendadoId === p.id ? "text-brand-orange" : ""}`} />
-                      {recomendadoId === p.id ? "Quitar destacado" : "Destacar"}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => toggleAgotado(p)}
-                      disabled={enVuelo}
-                      aria-label={p.agotado_manual ? `Marcar disponible: ${p.nombre}` : `Marcar agotado: ${p.nombre}`}
-                      title={p.agotado_manual ? "Marcar disponible" : "Marcar agotado"}
-                      className="min-h-11"
-                    >
-                      {p.agotado_manual ? <CircleCheck className="h-4 w-4" /> : <Ban className="h-4 w-4" />}
-                      {p.agotado_manual ? "Marcar disponible" : "Marcar agotado"}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => toggleActivo(p)}
-                      disabled={enVuelo}
-                      aria-label={p.activo ? `Ocultar ${p.nombre}` : `Mostrar ${p.nombre}`}
-                      title={p.activo ? "Ocultar" : "Mostrar"}
-                      className="min-h-11"
-                    >
-                      {p.activo ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                      {p.activo ? "Ocultar" : "Mostrar"}
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
+                    <div className="sede-producto-acciones">
+                      <Button variant="outline" size="sm" className="min-h-11" onClick={() => abrirEditar(p)} disabled={enVuelo} aria-label={`Editar ${p.nombre}`} title={`Editar ${p.nombre}`}>
+                        <Pencil className="h-4 w-4" />
+                        Editar
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => alternarRecomendado(p)}
+                        disabled={enVuelo || (!p.activo && recomendadoId !== p.id)}
+                        aria-pressed={recomendadoId === p.id}
+                        aria-label={recomendadoId === p.id ? `Quitar ${p.nombre} como destacado de hoy` : `Destacar ${p.nombre} hoy`}
+                        title={recomendadoId === p.id ? "Quitar destacado de hoy" : "Destacar hoy"}
+                        data-recomendar
+                        className="min-h-11"
+                      >
+                        <Sparkles className={`h-4 w-4 ${recomendadoId === p.id ? "text-brand-orange" : ""}`} />
+                        {recomendadoId === p.id ? "Quitar destacado" : "Destacar"}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => toggleAgotado(p)}
+                        disabled={enVuelo}
+                        aria-label={p.agotado_manual ? `Marcar disponible: ${p.nombre}` : `Marcar agotado: ${p.nombre}`}
+                        title={p.agotado_manual ? "Marcar disponible" : "Marcar agotado"}
+                        className="min-h-11"
+                      >
+                        {p.agotado_manual ? <CircleCheck className="h-4 w-4" /> : <Ban className="h-4 w-4" />}
+                        {p.agotado_manual ? "Marcar disponible" : "Marcar agotado"}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => toggleActivo(p)}
+                        disabled={enVuelo}
+                        aria-label={p.activo ? `Ocultar ${p.nombre}` : `Mostrar ${p.nombre}`}
+                        title={p.activo ? "Ocultar" : "Mostrar"}
+                        className="min-h-11"
+                      >
+                        {p.activo ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        {p.activo ? "Ocultar" : "Mostrar"}
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        </>
       )}
 
       <Modal

@@ -2,7 +2,7 @@ import { formatearHorario12 } from "@/utils/fechaHora";
 import { filasResumen, unirConfirmacion } from "@/utils/resumenReserva";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { CheckCircle, Clock, MapPin } from "lucide-react";
+import { ArrowLeftRight, CalendarCheck, CheckCircle, Clock, ConciergeBell, MapPin, Users } from "lucide-react";
 import { BotonCopiarCodigo } from "@/components/pedido/BotonCopiarCodigo";
 import { FilasReserva } from "@/components/reservas/FilasReserva";
 import { sedeService } from "@/services/sedeService";
@@ -17,6 +17,55 @@ import { FormularioReserva } from "@/components/reservas/FormularioReserva";
 import { Alert, EmptyState } from "@/components/ui/Spinner";
 import { Card, CardContent } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
+import { imagenResponsiva } from "@/utils/imagenes";
+import "./reservas-diseno.css";
+
+function MarcoReservas({ sede, children, centrado = false }) {
+  const url = sede?.portadas?.[0]?.url ?? sede?.portada_url;
+  const foto = url ? imagenResponsiva(url, 1600) : null;
+  return (
+    <div className="reservas-escena">
+      {foto && (
+        <img key={url} className="reservas-portada" src={foto.src} srcSet={foto.srcSet} alt="" fetchpriority="high" onError={(e) => { e.currentTarget.hidden = true; }} />
+      )}
+      <div className={centrado ? "reservas-distribucion reservas-distribucion-centrada" : "reservas-distribucion"}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function PresentacionReserva() {
+  return (
+    <div className="reservas-presentacion">
+      <p className="reservas-etiqueta"><CalendarCheck aria-hidden="true" /> Reservas</p>
+      <h1>Reserva tu mesa</h1>
+      <p className="reservas-subtitulo">Vive la auténtica experiencia de la cocina ayacuchana</p>
+      <p className="reservas-descripcion">Asegura tu mesa y disfruta de nuestros platos tradicionales en un ambiente cálido y familiar.</p>
+      <ul className="reservas-ventajas">
+        <li><ConciergeBell aria-hidden="true" /> Platos típicos de la región</li>
+        <li><Users aria-hidden="true" /> Ideal para familias y amigos</li>
+      </ul>
+    </div>
+  );
+}
+
+function SedeDeReserva({ sede, sedeId }) {
+  const horario = formatearHorario12(sede?.hora_apertura, sede?.hora_cierre);
+  return (
+    <div className="reservas-sede">
+      <MapPin aria-hidden="true" className="reservas-sede-icono" />
+      <div className="reservas-sede-datos">
+        <p className="font-extrabold">Reservando en: {sede?.nombre ?? "Sede " + sedeId}</p>
+        {sede?.direccion && <p>{sede.direccion}</p>}
+        {horario && <p><Clock aria-hidden="true" /> {horario}</p>}
+      </div>
+      <Link className="reservas-cambiar-sede" to="/elegir-sede?regreso=/reservas">
+        <ArrowLeftRight aria-hidden="true" /> Cambiar sede
+      </Link>
+    </div>
+  );
+}
 
 export default function ReservasPage() {
   const { sedeId, sede, elegirSede } = useSedeStore();
@@ -29,17 +78,19 @@ export default function ReservasPage() {
   const [sinMesas, setSinMesas] = useState(false);
   const [anotando, setAnotando] = useState(false);
   const navigate = useNavigate();
-  // La sede guardada puede venir de una visita anterior sin dirección ni horario: se refresca desde la API pública.
+  // Refresca la sede guardada, incluida la galería editada desde el panel.
   useEffect(() => {
-    if (!sedeId || (sede?.hora_apertura && sede?.hora_cierre)) return;
+    if (!sedeId) return;
+    let vigente = true;
     sedeService
       .listar()
       .then((sedes) => {
         const actual = sedes.find((x) => x.id === sedeId);
-        if (actual) elegirSede(actual);
+        if (vigente && actual) elegirSede(actual);
       })
       .catch(() => {});
-  }, [sedeId, sede?.hora_apertura, sede?.hora_cierre, elegirSede]);
+    return () => { vigente = false; };
+  }, [sedeId, elegirSede]);
   // "Reservar ahora" desde la lista de espera llega con los datos precargados.
   const [params] = useSearchParams();
   const valoresIniciales = useMemo(() => {
@@ -111,8 +162,8 @@ export default function ReservasPage() {
     const filas = filasResumen({ reserva: confirmacion, sede, sedeId });
     const boton = "inline-flex min-h-12 w-full items-center justify-center rounded-lg px-5 text-base font-bold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-gold sm:w-auto";
     return (
-      <div className="page-container mx-auto max-w-2xl">
-        <Card className="shadow-elevated">
+      <MarcoReservas sede={sede} centrado>
+        <Card className="reservas-panel reservas-confirmacion shadow-elevated">
           <CardContent className="space-y-6 p-6 sm:p-10">
             <div className="text-center">
               <span className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-brand-cream">
@@ -124,7 +175,7 @@ export default function ReservasPage() {
 
             <div className="rounded-xl border-2 border-brand-line bg-brand-cream p-5 text-center">
               <p className="text-sm font-semibold uppercase tracking-wide text-brand-muted">Código de confirmación</p>
-              <p className="my-2 font-mono text-4xl font-bold tracking-widest text-brand-orange sm:text-5xl" data-codigo-reserva>
+              <p className="my-2 break-words font-mono text-3xl font-bold tracking-widest text-brand-orange sm:text-5xl" data-codigo-reserva>
                 {confirmacion.codigo_confirmacion}
               </p>
               <BotonCopiarCodigo codigo={confirmacion.codigo_confirmacion} className="w-full sm:w-auto" />
@@ -145,7 +196,7 @@ export default function ReservasPage() {
               >
                 Consultar o cancelar mi reserva
               </Link>
-              <Link to="/" className={boton + " border-2 border-brand-brick text-brand-brick hover:bg-brand-brick hover:text-brand-surface"}>
+              <Link to="/#carta" className={boton + " border-2 border-brand-brick text-brand-brick hover:bg-brand-brick hover:text-brand-surface"}>
                 Volver a la carta
               </Link>
               <Button variant="outline" className="min-h-12 w-full border-2 text-base sm:w-auto" onClick={() => setConfirmacion(null)}>
@@ -154,13 +205,14 @@ export default function ReservasPage() {
             </div>
           </CardContent>
         </Card>
-      </div>
+      </MarcoReservas>
     );
   }
 
   if (!sedeId) {
     return (
-      <div className="page-container max-w-3xl mx-auto">
+      <MarcoReservas centrado>
+        <div className="reservas-panel reservas-confirmacion">
         <EmptyState
           icon={MapPin}
           title="Elige una sede para reservar"
@@ -171,45 +223,17 @@ export default function ReservasPage() {
             </Link>
           }
         />
-      </div>
+        </div>
+      </MarcoReservas>
     );
   }
 
   return (
-    <div className="page-container mx-auto max-w-4xl">
-      <div className="mb-8 text-center">
-        <h1 className="font-display text-4xl font-extrabold text-brand-ink">Reserva tu mesa</h1>
-        <p className="mx-auto mt-2 max-w-2xl text-lg text-brand-ink">
-          Completa el formulario y te asignaremos la mesa ideal automáticamente.
-        </p>
-      </div>
-
-      <div className="mb-8 flex flex-col gap-4 rounded-xl border border-brand-line bg-brand-surface p-5 shadow-card sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0 space-y-1">
-          <p className="flex min-w-0 items-center gap-2 font-display text-xl font-extrabold text-brand-ink">
-            <MapPin className="h-5 w-5 shrink-0 text-brand-orange" aria-hidden="true" />
-            <span className="truncate">Reservando en: {sede?.nombre ?? "Sede " + sedeId}</span>
-          </p>
-          {sede?.direccion && <p className="pl-7 text-base text-brand-muted">{sede.direccion}</p>}
-          {formatearHorario12(sede?.hora_apertura, sede?.hora_cierre) && (
-            <p className="flex items-center gap-2 pl-7 text-base text-brand-muted">
-              <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
-              {formatearHorario12(sede?.hora_apertura, sede?.hora_cierre)}
-            </p>
-          )}
-        </div>
-        <Link className="shrink-0" to="/elegir-sede?regreso=/reservas">
-          <Button type="button" variant="outline" className="min-h-12 w-full border-2 sm:w-auto">Cambiar sede</Button>
-        </Link>
-      </div>
-
-      {error && (
-        <Alert variant="error" className="mb-6">
-          {error}
-        </Alert>
-      )}
-
+    <MarcoReservas sede={sede}>
+      <PresentacionReserva />
       <FormularioReserva
+        contextoSede={<SedeDeReserva sede={sede} sedeId={sedeId} />}
+        aviso={error && <Alert variant="error">{error}</Alert>}
         onSubmit={handleSubmit}
         loading={loading}
         consultando={consultando}
@@ -222,6 +246,6 @@ export default function ReservasPage() {
         anotando={anotando}
         sede={sede}
       />
-    </div>
+    </MarcoReservas>
   );
 }

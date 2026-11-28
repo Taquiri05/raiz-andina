@@ -7,7 +7,7 @@ import { DetalleAuditoria } from "@/components/auditoria/DetalleAuditoria";
 import { FiltrosAuditoria } from "@/components/auditoria/FiltrosAuditoria";
 import { ComboUsuario } from "@/components/auditoria/ComboUsuario";
 import {
-  ENTIDADES_AUDITORIA, FILTROS_AUDITORIA_VACIOS, accionAuditoria, agruparUsuarios, chipsDeFiltros, diferencias, entidadAuditoria, opcionesAcciones, opcionesEntidades, recursoLegible, resumenAuditoria, textoEventos, tipoDetalle, truncar, validarRangoFechas, valorLegible,
+  ENTIDADES_AUDITORIA, FILTROS_AUDITORIA_VACIOS, accionAuditoria, agruparUsuarios, chipsDeFiltros, diferencias, entidadAuditoria, filtrarEventosPagina, opcionesAcciones, opcionesEntidades, recursoLegible, resumenAuditoria, textoEventos, tipoDetalle, truncar, validarRangoFechas, valorLegible,
 } from "@/utils/auditoria";
 
 const SEDES = [{ id: 1, nombre: "Sede 1" }, { id: 2, nombre: "E2E Sede Inactiva" }];
@@ -155,7 +155,7 @@ test("la tabla tiene columnas de ancho definido, encabezados en una línea y se 
   const html = pintar(TablaAuditoria, { items: [EDICION_SEDE], sedes: SEDES, onAlternar: nada });
   assert.equal((html.match(/<col[ /]/g) || []).length, 6 + 1);
   assert.match(html, /<th[^>]*class="[^"]*whitespace-nowrap[^"]*"[^>]*>Fecha \(Lima\)/);
-  assert.match(html, /<table[^>]*class="[^"]*min-w-\[60rem\][^"]*max-md:block/);
+  assert.match(html, /<table[^>]*class="[^"]*auditoria-tabla[^"]*max-md:block/);
   assert.match(html, /<thead[^>]*class="[^"]*max-md:hidden/);
   assert.match(html, /<tr data-auditoria-id="10"[^>]*class="[^"]*max-md:block[^"]*max-md:rounded/);
   assert.match(html, /<td class="[^"]*text-brand-muted[^"]*max-md:hidden" data-ip/);
@@ -170,6 +170,16 @@ test("la fecha va en dos líneas fijas, el correo se corta con elipsis y título
 
 test("sin eventos la tabla muestra un mensaje claro", () => {
   assert.match(pintar(TablaAuditoria, { items: [], sedes: [], onAlternar: nada }), /No hay eventos para estos filtros/);
+});
+
+test("la búsqueda en página usa el usuario, su correo y el nombre visible del recurso", () => {
+  const registro = fila({ entidad: "productos", datos_despues: { nombre: "Mazamorra de Calabaza" }, usuario: { nombre: "María Quispe", email: "personal@ejemplo.test" } });
+  const items = [registro, EDICION_SEDE];
+  for (const consulta of ["  MARIA  ", "PERSONAL@EJEMPLO", "producto: mazamorra"]) {
+    assert.deepEqual(filtrarEventosPagina(items, consulta), [registro]);
+  }
+  assert.deepEqual(filtrarEventosPagina(items, "sin coincidencia"), []);
+  assert.deepEqual(filtrarEventosPagina(items, "  "), items);
 });
 
 // ------------------------------------------------------------------ filtros
@@ -205,8 +215,9 @@ test("el formulario trae el combobox de usuario, entidades legibles, el filtro A
 
 test("la cuadrícula ordena la fila 1 (usuario, sede, entidad, acción) y la fila 2 (desde, hasta, botones) con 4, 2 y 1 columnas", () => {
   const html = pintar(FiltrosAuditoria, { borrador: FILTROS_AUDITORIA_VACIOS, onCambiar: nada, onAplicar: nada, onLimpiar: nada, onQuitar: nada, consulta: {}, usuarios: USUARIOS, sedes: SEDES, cargando: false });
-  assert.match(html, /<form[^>]*class="grid[^"]*sm:grid-cols-2 xl:grid-cols-4/);
-  const orden = ["Usuario", "Sede", "Entidad", "Acción", "Desde", "Hasta", "Filtrar", "Limpiar filtros"].map((t) => html.search(new RegExp(`>${t}<`)));
+  assert.match(html, /<form[^>]*class="[^"]*\bgrid\b[^"]*sm:grid-cols-2 xl:grid-cols-4/);
+  const sinIconos = html.replace(/<svg[\s\S]*?<\/svg>/g, "");
+  const orden = ["Usuario", "Sede", "Entidad", "Acción", "Desde", "Hasta", "Filtrar", "Limpiar filtros"].map((t) => sinIconos.search(new RegExp(`>\\s*${t}<`)));
   assert.ok(orden.every((n) => n > 0), "todos los controles existen");
   assert.deepEqual([...orden].sort((a, b) => a - b), orden, "en el orden pedido");
   assert.match(html, /class="[^"]*sm:col-span-2[^"]*" data-botones-filtros/);
@@ -242,7 +253,7 @@ test("Desde no puede ser posterior a Hasta: mensaje claro y Filtrar deshabilitad
     consulta: {}, usuarios: [], sedes: [], cargando: false,
   });
   assert.match(html, /role="alert"[^>]*>La fecha «Desde» no puede ser posterior a «Hasta»/);
-  assert.match(html, /disabled=""[^>]*>Filtrar</);
+  assert.match(html.replace(/<svg[\s\S]*?<\/svg>/g, ""), /<button[^>]*disabled=""[^>]*>\s*Filtrar</);
 });
 
 test("los chips nombran cada filtro y el contador usa singular y plural", () => {

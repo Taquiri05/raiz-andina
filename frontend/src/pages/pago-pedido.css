@@ -1,0 +1,178 @@
+.v1-public > main:has(> .pago-pagina) {
+  display: flex;
+  flex-direction: column;
+}
+
+.pago-pagina {
+  --pago-tinta: #32180f;
+  --pago-suave: #634634;
+  --pago-acento: #923710;
+  --pago-borde: #e1c4a7;
+  --pago-panel: #fcf3e7;
+  flex: 1;
+  padding-bottom: clamp(2rem, 5vw, 5.5rem);
+  background: #f7ebdc;
+  color: var(--pago-tinta);
+  font-size: clamp(1rem, 1.08vw, 1.75rem);
+}
+
+.pago-ancho {
+  width: calc(100% - 2 * clamp(1rem, 6.4vw, 10rem));
+  max-width: 140rem;
+  margin-inline: auto;
+}
+
+.pago-cabecera {
+  border-bottom: 1px solid var(--pago-borde);
+  background: radial-gradient(ellipse at 75% 110%, #f1d6b7, #f9e9d7 70%);
+}
+.pago-titulo { display: flex; align-items: flex-start; gap: .8em; padding-block: clamp(1.55rem, 3vw, 4.5rem); }
+.pago-titulo > div { min-width: 0; }
+.pago-titulo h1 { font: 600 clamp(2.05rem, 3.65vw, 6rem) / 1.08 "Fraunces Portada", Georgia, serif; }
+.pago-titulo p { margin-top: .45em; color: var(--pago-suave); overflow-wrap: anywhere; }
+.pago-titulo strong { color: var(--pago-acento); }
+.pago-sello {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.75em;
+  height: 2.75em;
+  margin-top: .18em;
+  border-radius: .7em;
+  background: #efdbc6;
+  color: var(--pago-acento);
+}
+.pago-sello svg { width: 1.55em; height: 1.55em; }
+
+.pago-contenido, .pago-estado { display: grid; gap: .9em; padding-top: clamp(1rem, 2.1vw, 3rem); }
+.pago-estado { max-width: 48rem; }
+.pago-modo-prueba {
+  display: flex;
+  align-items: center;
+  gap: .5em;
+  border: 1px solid #bc915e;
+  border-radius: .55em;
+  padding: .55em .8em;
+  background: #f7e1bf;
+  color: #66320e;
+  font-size: .9em;
+  font-weight: 750;
+}
+.pago-modo-prueba svg, .pago-seguridad svg, .pago-panel h2 svg, .pago-pagina .pago-accion svg { flex: none; width: 1.2em; height: 1.2em; }
+
+.pago-grilla { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: clamp(1rem, 1.8vw, 2.5rem); }
+.pago-resumen, .pago-metodos-columna { min-width: 0; }
+.pago-metodos-columna { display: grid; gap: 1em; }
+.pago-pagina .pago-panel {
+  min-width: 0;
+  padding: clamp(.95rem, 1.7vw, 2.5rem);
+  border: 1px solid var(--pago-borde);
+  border-radius: .82em;
+  background: var(--pago-panel);
+  box-shadow: 0 .22em .65em #63341112;
+}
+.pago-panel h2 {
+  display: flex;
+  align-items: center;
+  gap: .48em;
+  font: 600 1.38em / 1.2 "Fraunces Portada", Georgia, serif;
+}
+.pago-panel h2 svg { color: var(--pago-acento); }
+
+.pago-platos { margin-top: .75em; }
+.pago-platos li {
+  display: flex;
+  align-items: baseline;
+  gap: .5em;
+  padding-block: .55em;
+  border-top: 1px solid var(--pago-borde);
+  overflow-wrap: anywhere;
+}
+.pago-platos li span { padding: .1em .4em; border-radius: .3em; background: #f7e2cc; font-weight: 750; }
+.pago-total {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: .25em .6em;
+  margin-block: .7em;
+  padding: .5em .68em;
+  border-radius: .48em;
+  background: #f7ddc1;
+  font-weight: 850;
+}
+.pago-total [data-total-pago] { color: var(--pago-acento); font-size: clamp(1.25rem, 2.2vw, 3rem); font-variant-numeric: tabular-nums; }
+.pago-seguridad { display: flex; align-items: flex-start; gap: .45em; color: var(--pago-suave); font-size: .88em; }
+.pago-seguridad svg { margin-top: .14em; color: #22644f; }
+.pago-seguridad-pie { justify-content: center; text-align: center; }
+
+.pago-metodos { display: grid; gap: .65em; margin-top: .8em; }
+.pago-metodo {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .65em;
+  min-height: 4.25em;
+  padding: .65em .75em;
+  border: 1px solid #ba8f71;
+  border-radius: .6em;
+  background: #fbefe2;
+  text-align: left;
+}
+.pago-metodo:hover { border-color: var(--pago-acento); background: #f9e6d1; }
+.pago-metodo[aria-pressed="true"] { border-color: var(--pago-acento); background: #f8e1ca; box-shadow: inset 0 0 0 1px var(--pago-acento); }
+.pago-metodo-icono { display: grid; place-items: center; width: 2.45em; aspect-ratio: 1; border-radius: .55em; background: #f3ddc4; color: var(--pago-acento); }
+.pago-metodo[aria-pressed="true"] .pago-metodo-icono { background: var(--pago-acento); color: #fff5e9; }
+.pago-metodo-icono svg, .pago-metodo-marca { width: 1.25em; height: 1.25em; }
+.pago-metodo-marca { color: var(--pago-acento); }
+.pago-metodo-texto strong, .pago-metodo-texto small { display: block; }
+.pago-metodo-texto strong { font-size: 1.05em; }
+.pago-metodo-texto small { color: var(--pago-suave); font-size: .86em; line-height: 1.35; }
+
+.pago-pagina .pago-formulario-cuerpo { display: grid; gap: .85em; padding: 0; }
+.pago-brick { min-width: 0; max-width: 100%; }
+.pago-formulario details dl { overflow-wrap: anywhere; }
+.pago-yape, .pago-efectivo, .pago-instrucciones { display: grid; gap: .8em; }
+.pago-instrucciones p, .pago-vencimiento { color: var(--pago-suave); }
+.pago-referencia { padding: .8em; border-radius: .55em; background: #f7ddc1; color: var(--pago-acento); text-align: center; overflow-wrap: anywhere; }
+.pago-referencia p { font-size: .88em; font-weight: 750; }
+.pago-referencia strong { font-size: clamp(1.6rem, 3.15vw, 3.6rem); font-variant-numeric: tabular-nums; }
+.pago-pagina :is(.pago-accion, .pago-accion-secundaria) {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: .45em;
+  min-height: max(48px, 2.6em);
+  padding: .52em .8em;
+  border: 1px solid var(--pago-acento);
+  border-radius: .52em;
+  font-size: 1.04em;
+  font-weight: 800;
+  text-align: center;
+}
+.pago-pagina .pago-accion { background: var(--pago-acento); color: #fff5e9; }
+.pago-pagina .pago-accion:hover { background: #752908; }
+.pago-pagina .pago-accion-secundaria { background: var(--pago-panel); color: var(--pago-acento); }
+.pago-pagina .pago-accion-secundaria:hover { background: #f5ddc3; }
+.pago-pagina .pago-accion:disabled { border-color: var(--pago-borde); }
+.pago-pagina :is(a, button, summary):focus-visible { outline: 3px solid var(--pago-acento); outline-offset: 3px; }
+
+@media (min-width: 53.01rem) {
+  .pago-grilla { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+  .pago-resumen { grid-area: 1 / 2; position: sticky; top: calc(var(--altura-navbar-carta, 72px) + .85rem); }
+  .pago-metodos-columna { grid-area: 1 / 1; }
+}
+
+@media (min-width: 75rem) {
+  .pago-metodos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pago-metodo { grid-template: "icono marca" auto "texto texto" 1fr / minmax(0, 1fr) auto; align-items: start; }
+  .pago-metodo-icono { grid-area: icono; }
+  .pago-metodo-marca { grid-area: marca; }
+  .pago-metodo-texto { grid-area: texto; }
+}
+
+@media (max-width: 38rem) {
+  .pago-titulo { gap: .6em; }
+  .pago-sello { width: 2.1em; height: 2.1em; }
+  .pago-sello svg { width: 1.25em; height: 1.25em; }
+}

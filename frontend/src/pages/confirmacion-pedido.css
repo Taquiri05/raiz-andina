@@ -1,0 +1,188 @@
+.confirmacion-pedido {
+  --confirmacion-tinta: #32180f;
+  --confirmacion-suave: #634634;
+  --confirmacion-acento: #923710;
+  --confirmacion-borde: #e1c4a7;
+  --confirmacion-panel: #fcf3e7;
+  background: #f7ebdc;
+  color: var(--confirmacion-tinta);
+  font-size: clamp(1rem, 1.08vw, 1.75rem);
+  min-height: 76svh;
+  padding-bottom: clamp(2rem, 5vw, 5.5rem);
+}
+
+.confirmacion-ancho {
+  width: calc(100% - 2 * clamp(1rem, 6.4vw, 10rem));
+  max-width: 140rem;
+  margin-inline: auto;
+}
+
+.confirmacion-cabecera {
+  overflow: hidden;
+  background: radial-gradient(ellipse at 75% 110%, #f1d6b7, #f9e9d7 70%);
+  border-bottom: 1px solid var(--confirmacion-borde);
+}
+
+.confirmacion-titulo {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-start;
+  gap: .8em;
+  padding-block: clamp(1.55rem, 3vw, 4.5rem);
+}
+
+.confirmacion-montanas {
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  top: 15%;
+  width: 34%;
+  color: #c98e62;
+  opacity: .63;
+}
+
+.confirmacion-sello {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.75em;
+  height: 2.75em;
+  margin-top: .18em;
+  border-radius: .7em;
+  background: #efdbc6;
+  color: #1a634b;
+}
+
+.confirmacion-sello svg { width: 1.55em; height: 1.55em; }
+.confirmacion-titulo h1 { font: 600 clamp(2.05rem, 3.65vw, 6rem) / 1.08 "Fraunces Portada", Georgia, serif; }
+.confirmacion-titulo p { margin-top: .45em; max-width: 44ch; color: var(--confirmacion-suave); line-height: 1.4; }
+
+.confirmacion-grilla {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(1rem, 1.8vw, 2.5rem);
+  padding-top: clamp(1rem, 2.1vw, 3rem);
+}
+
+.confirmacion-columna { display: grid; gap: .95em; min-width: 0; }
+.confirmacion-panel {
+  padding: clamp(.95rem, 1.7vw, 2.5rem);
+  border: 1px solid var(--confirmacion-borde);
+  border-radius: .82em;
+  background: var(--confirmacion-panel);
+  box-shadow: 0 .22em .65em #63341112;
+}
+
+.confirmacion-panel h2, .confirmacion-pasos h2 {
+  display: flex;
+  align-items: center;
+  gap: .48em;
+  font: 600 1.38em / 1.2 "Fraunces Portada", Georgia, serif;
+}
+
+.confirmacion-panel h2 svg, .confirmacion-pasos svg, .confirmacion-detalles p svg, .confirmacion-acciones svg {
+  flex: none;
+  width: 1.2em;
+  height: 1.2em;
+}
+.confirmacion-panel h2 svg, .confirmacion-detalles p svg, .confirmacion-pasos svg { color: var(--confirmacion-acento); }
+
+.confirmacion-codigo {
+  background: radial-gradient(ellipse at 95% 5%, #f5e0c9, #fcf0e1 72%);
+  text-align: center;
+}
+.confirmacion-codigo h2 { justify-content: center; font: inherit; font-weight: 800; }
+.confirmacion-codigo-fila { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .55em; margin-block: .75em; }
+.confirmacion-codigo [data-codigo-pedido] {
+  min-width: 0;
+  padding: .25em .55em;
+  border-radius: .35em;
+  background: #82310e;
+  color: #fff5e9;
+  font-size: clamp(1.72rem, 3.15vw, 4.65rem);
+  font-weight: 850;
+  letter-spacing: .035em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.confirmacion-codigo [data-copiar-codigo] { font-size: .9em; min-height: max(48px, 2.9em); }
+.confirmacion-codigo > p { font-size: .9em; color: var(--confirmacion-suave); }
+
+.confirmacion-resumen ul { margin-top: .7em; }
+.confirmacion-resumen li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .55em;
+  border-top: 1px solid var(--confirmacion-borde);
+  padding-block: .75em;
+}
+.confirmacion-resumen li > span { overflow-wrap: anywhere; }
+.confirmacion-resumen li strong, .confirmacion-importes dd { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.confirmacion-cantidad { padding: .22em .47em; border-radius: .35em; background: #f7e2cc; font-weight: 750; }
+.confirmacion-resumen [role="alert"], .confirmacion-resumen > p { margin-top: .65em; }
+
+.confirmacion-detalles p { display: flex; align-items: baseline; gap: .5em; margin-top: .55em; overflow-wrap: anywhere; }
+.confirmacion-detalles p svg { align-self: center; }
+.confirmacion-pendiente {
+  display: inline-block;
+  margin-top: .8em;
+  border: 1px solid #bd926b;
+  border-radius: 1em;
+  padding: .22em .65em;
+  background: #f7e4cb;
+  color: #71320e;
+  font-size: .86em;
+  font-weight: 750;
+}
+.confirmacion-importes dl { display: grid; gap: .42em; margin-top: .75em; }
+.confirmacion-importes dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: .45em; }
+.confirmacion-total {
+  margin-top: .25em;
+  padding: .45em .65em;
+  border-radius: .48em;
+  background: #f7ddc1;
+  font-size: 1.24em;
+  font-weight: 850;
+}
+.confirmacion-total dd { color: var(--confirmacion-acento); }
+
+.confirmacion-acciones { display: grid; gap: .5em; }
+.confirmacion-acciones :is(a, button) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45em;
+  min-height: max(48px, 2.6em);
+  padding: .48em .8em;
+  border: 1px solid transparent;
+  border-radius: .52em;
+  font-size: 1.04em;
+  font-weight: 800;
+  text-align: center;
+}
+.confirmacion-acciones .confirmacion-pagar { background: var(--confirmacion-acento); color: #fff5e9; }
+.confirmacion-acciones .confirmacion-pagar:hover { background: #752908; }
+.confirmacion-acciones .confirmacion-seguir { border-color: var(--confirmacion-acento); color: var(--confirmacion-acento); background: var(--confirmacion-panel); }
+.confirmacion-acciones .confirmacion-seguir:hover { background: #f5ddc3; }
+.confirmacion-acciones .confirmacion-volver { color: var(--confirmacion-acento); text-decoration: underline; text-underline-offset: .2em; }
+.confirmacion-pedido :is(a, button):focus-visible { outline: 3px solid var(--confirmacion-acento); outline-offset: 3px; }
+
+.confirmacion-pasos { grid-column: 1 / -1; }
+.confirmacion-pasos ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6em; margin-top: .65em; }
+.confirmacion-pasos li { display: flex; align-items: flex-start; gap: .6em; padding: .72em .8em; border-block-start: 1px solid var(--confirmacion-borde); }
+.confirmacion-pasos p { font-size: .91em; color: var(--confirmacion-suave); }
+
+@media (max-width: 53rem) {
+  .confirmacion-grilla { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 38rem) {
+  .confirmacion-titulo { gap: .6em; }
+  .confirmacion-montanas { display: none; }
+  .confirmacion-sello { width: 2.1em; height: 2.1em; }
+  .confirmacion-sello svg { width: 1.25em; height: 1.25em; }
+  .confirmacion-pasos ol { grid-template-columns: minmax(0, 1fr); }
+}

@@ -1,0 +1,121 @@
+.v1-public:has(> .navbar-carta) {
+  --altura-navbar-carta: 72px;
+}
+
+.navbar-carta {
+  --navbar-fondo: #211309;
+  --navbar-crema: #fff4e4;
+  --navbar-resalte: #56301a;
+  --navbar-activo: #a34716;
+}
+
+.navbar-carta > div {
+  border-bottom-color: #503221;
+  background: var(--navbar-fondo);
+}
+
+.navbar-carta a,
+.navbar-carta button,
+.navbar-carta .text-brand-muted {
+  color: var(--navbar-crema);
+}
+
+.navbar-carta :is(a, button):hover { background-color: var(--navbar-resalte); }
+.navbar-carta :is(nav a, .navbar-enlace-sede)[aria-current="page"] {
+  border-radius: 2rem;
+  background-color: var(--navbar-activo);
+}
+
+.navbar-carta .navbar-utilidades a[aria-current="page"] {
+  background-color: var(--navbar-activo);
+}
+
+.navbar-carta nav a::after { content: none; }
+.navbar-carta .navbar-panel {
+  border: 1px solid #c37033;
+  background-color: var(--navbar-resalte);
+}
+
+.navbar-carta .navbar-marca {
+  font-family: "Fraunces Portada", Georgia, serif;
+  font-weight: 600;
+}
+
+.navbar-carta a > img { --tw-ring-offset-color: var(--navbar-fondo); }
+
+.navbar-carta :is(a, button):focus-visible {
+  outline: 2px solid var(--navbar-crema);
+  outline-offset: 2px;
+}
+
+.navbar-carta .navbar-fila { min-height: var(--altura-navbar-carta); }
+
+@media (max-width: 1199px) {
+  .navbar-fila .navbar-enlaces,
+  .navbar-fila .navbar-utilidades { display: none; }
+  .navbar-fila .navbar-menu { display: inline-flex; }
+  .navbar-contenedor .navbar-enlaces-movil { display: block; }
+}
+
+@media (min-width: 1200px) {
+  .v1-public:has(> .navbar-carta) {
+    --altura-navbar-carta: clamp(5.75rem, 5.4vw, 13rem);
+  }
+
+  .navbar-carta .navbar-contenedor {
+    max-width: none;
+    padding-inline: clamp(1.25rem, calc(22vw - 15.25rem), min(5.8vw, 14rem));
+  }
+
+  .navbar-carta .navbar-fila {
+    gap: .8em;
+    font-size: clamp(1rem, 1.14vw, 2.75rem);
+  }
+
+  .navbar-carta .navbar-fila > a > img {
+    width: clamp(4.25rem, 4.1vw, 10rem);
+    height: auto;
+  }
+
+  .navbar-carta .navbar-marca {
+    font-size: clamp(1.8rem, 1.88vw, 4.5rem);
+  }
+
+  .navbar-carta .navbar-subtitulo {
+    font-size: clamp(.65rem, .66vw, 1.6rem);
+  }
+
+  .navbar-carta .navbar-enlaces,
+  .navbar-carta .navbar-utilidades,
+  .navbar-carta .navbar-utilidades > div {
+    gap: clamp(.35rem, .52vw, 1.25rem);
+  }
+
+  .navbar-carta .navbar-enlaces > a,
+  .navbar-carta .navbar-utilidades :is(a, button),
+  .navbar-carta .navbar-utilidades .text-brand-muted {
+    font-size: inherit;
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+
+  .navbar-carta .navbar-enlaces > a,
+  .navbar-carta .navbar-utilidades > a:not(:has(> button)),
+  .navbar-carta .navbar-utilidades button {
+    min-height: max(44px, 2.65em);
+    gap: .5em;
+    padding: .45em .65em;
+  }
+
+  .navbar-carta .navbar-fila svg {
+    width: 1.1em;
+    height: 1.1em;
+    flex-shrink: 0;
+  }
+
+  .navbar-carta :is(.navbar-enlaces, .navbar-utilidades) a > span.text-xs {
+    width: 1.1em;
+    height: 1.1em;
+    font-size: .75em;
+  }
+}

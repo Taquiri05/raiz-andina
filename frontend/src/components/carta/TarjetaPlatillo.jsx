@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plus, Check, Heart } from "lucide-react";
+import { Plus, Check, Heart, ShoppingCart, Star } from "lucide-react";
 import { formatearPrecio } from "@/utils/formatters";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -19,11 +19,12 @@ import { ImagenProducto } from "@/components/ui/ImagenProducto";
  * producto no está disponible (RF-MEN-02, RN-07): no tiene sentido dejar
  * agregar al carrito algo agotado.
  */
-export function TarjetaPlatillo({ platillo, onAgregar, showAdd = false, index = 0, opiniones = null }) {
+export function TarjetaPlatillo({ platillo, onAgregar, showAdd = false, index = 0, opiniones = null, catalogo = false, recomendado = false }) {
   const esFavorito = Boolean(opiniones?.favoritos.has(platillo.id));
   const puedeCalificar = Boolean(opiniones?.calificables.has(platillo.id));
   const disponible = platillo.disponible !== false;
   const [agregado, setAgregado] = useState(false);
+  const IconoAgregar = catalogo ? ShoppingCart : Plus;
 
   const handleAgregar = () => {
     onAgregar(platillo);
@@ -38,30 +39,37 @@ export function TarjetaPlatillo({ platillo, onAgregar, showAdd = false, index = 
       style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
       className={cn(
         "overflow-hidden group transition duration-200 ease-out motion-reduce:transition-none",
+        catalogo && "catalogo-tarjeta",
         disponible
           ? "hover:shadow-elevated motion-safe:hover:-translate-y-1 hover:border-brand-wood"
           : "border-dashed border-brand-line bg-brand-cream/30"
       )}
     >
-      <div className="p-2 pb-0">
+      <div className={catalogo ? "catalogo-foto" : "p-2 pb-0"}>
         <ImagenProducto
           url={platillo.imagen_url}
           alt={platillo.nombre}
-          ancho={480}
-          proporcion="4/3"
+          ancho={catalogo ? 800 : 480}
+          proporcion={catalogo ? "3/2" : "4/3"}
+          forzarCover={catalogo}
           className="rounded-xl"
           hoverZoom
           fallback={<PlatilloSinFoto />}
         >
           {/* Velo cálido muy sutil: unifica el color de las fotos sin apagarlas */}
-          {platillo.imagen_url && (
+          {!catalogo && platillo.imagen_url && (
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-brand-gold/10 via-transparent to-brand-brick/10" />
           )}
           {/* Degradado suave abajo para que el precio se lea sobre cualquier foto */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-brand-ink/60 to-transparent" />
+          {!catalogo && (
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-brand-ink/60 to-transparent" />
+          )}
 
           <div className="absolute left-2 top-2 flex max-w-[calc(100%-3.5rem)] flex-wrap gap-1.5">
             {!disponible && <Badge variant="danger" className="shadow-card">Agotado</Badge>}
+            {catalogo && recomendado && (
+              <Badge className="catalogo-recomendado"><Star size={13} aria-hidden="true" /> Recomendado</Badge>
+            )}
             {platillo.etiquetas?.length > 0 && (
               <ul className="flex flex-wrap gap-1.5" aria-label="Etiquetas del plato" data-etiquetas>
                 {platillo.etiquetas.map((e) => (
@@ -90,16 +98,22 @@ export function TarjetaPlatillo({ platillo, onAgregar, showAdd = false, index = 
             </button>
           )}
 
-          <span
-            className="absolute bottom-2 right-2 rounded-lg bg-brand-ink/85 px-3 py-1 font-display text-lg font-bold text-brand-cream shadow-card"
-            data-precio
-          >
-            {formatearPrecio(platillo.precio)}
-          </span>
+          {!catalogo && (
+            <span className="absolute bottom-2 right-2 rounded-lg bg-brand-ink/85 px-3 py-1 font-display text-lg font-bold text-brand-cream shadow-card" data-precio>
+              {formatearPrecio(platillo.precio)}
+            </span>
+          )}
         </ImagenProducto>
       </div>
-      <CardContent className="p-4 space-y-1.5">
-        <h3 className="font-display text-xl font-extrabold leading-tight text-brand-brick sm:text-2xl">{platillo.nombre}</h3>
+      <CardContent className={catalogo ? "catalogo-tarjeta-cuerpo" : "p-4 space-y-1.5"}>
+        {catalogo ? (
+          <div className="catalogo-tarjeta-titulo">
+            <h3>{platillo.nombre}</h3>
+            <span data-precio>{formatearPrecio(platillo.precio)}</span>
+          </div>
+        ) : (
+          <h3 className="font-display text-xl font-extrabold leading-tight text-brand-brick sm:text-2xl">{platillo.nombre}</h3>
+        )}
         <PromedioEstrellas promedio={platillo.calificacion_promedio} total={platillo.calificacion_total} />
         {opiniones?.esCliente &&
           (puedeCalificar ? (
@@ -120,7 +134,7 @@ export function TarjetaPlatillo({ platillo, onAgregar, showAdd = false, index = 
           <Button
             variant={agregado ? "default" : "orange"}
             size="md"
-            className="mt-2 w-full"
+            className={catalogo ? "catalogo-agregar" : "mt-2 w-full"}
             onClick={handleAgregar}
             aria-label="Agregar al carrito"
           >
@@ -131,8 +145,8 @@ export function TarjetaPlatillo({ platillo, onAgregar, showAdd = false, index = 
               </>
             ) : (
               <>
-                <Plus className="h-4 w-4 mr-1" />
-                Agregar al carrito
+                <IconoAgregar className="h-4 w-4 mr-1" aria-hidden="true" />
+                {catalogo ? "Agregar" : "Agregar al carrito"}
               </>
             )}
           </Button>

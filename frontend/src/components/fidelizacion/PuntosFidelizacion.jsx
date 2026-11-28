@@ -1,6 +1,6 @@
 import { resumenPuntos } from "@/utils/puntosFidelizacion";
 import { useCallback, useEffect, useState } from "react";
-import { Gift, History, Star, Ticket } from "lucide-react";
+import { Coins, Gift, History, Info, Tag, Ticket } from "lucide-react";
 import { fidelizacionService } from "@/services/fidelizacionService";
 import { getErrorMessage } from "@/services/api";
 import { useFidelizacionStore } from "@/store/fidelizacionStore";
@@ -26,9 +26,6 @@ function descripcionDescuento(item) {
     ? `${item.valor}% de descuento`
     : `${formatearPrecio(item.valor)} de descuento`;
 }
-
-const TITULO_SECCION = "font-display text-2xl font-extrabold text-brand-ink sm:text-3xl";
-const TITULO_BLOQUE = "flex items-center gap-2 font-display text-xl font-extrabold text-brand-ink";
 
 function capitalizar(nivel) {
   return nivel ? nivel.charAt(0) + nivel.slice(1).toLowerCase() : "";
@@ -133,31 +130,31 @@ export function PuntosFidelizacion({ onCuenta }) {
   }
 
   return (
-    <section aria-labelledby="puntos-title" className="space-y-6" data-seccion="puntos">
-      <div className="flex items-center gap-2">
-        <Star className="h-6 w-6 text-brand-orange" aria-hidden="true" />
-        <h2 id="puntos-title" className={TITULO_SECCION}>Mis puntos</h2>
-      </div>
+    <section aria-labelledby="puntos-title" className="cuenta-puntos-grilla" data-seccion="puntos">
+      <h2 id="puntos-title" className="sr-only">Mis puntos</h2>
 
       {error && (
-        <Alert variant="error">
+        <Alert variant="error" className="cuenta-puntos-aviso">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span>{error}</span>
             <Button size="sm" variant="outline" onClick={cargar}>Reintentar</Button>
           </div>
         </Alert>
       )}
-      {exito && <Alert variant="success">{exito}</Alert>}
+      {exito && <Alert variant="success" className="cuenta-puntos-aviso">{exito}</Alert>}
 
       {cuenta && (
-        <Card>
-          <CardContent className="space-y-5 p-5 sm:p-6">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <p className="text-sm font-semibold text-brand-muted">Saldo disponible</p>
-                <p className="font-display text-5xl font-extrabold tabular-nums text-brand-ink" data-saldo-puntos>
-                  {resumenPuntos(cuenta).saldo} <span className="text-xl font-bold text-brand-muted">puntos</span>
-                </p>
+        <div className="cuenta-panel cuenta-saldo">
+          <div className="cuenta-panel-cuerpo cuenta-saldo-cuerpo">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="cuenta-saldo-principal">
+                <Coins aria-hidden="true" />
+                <div>
+                  <p className="text-sm font-semibold text-brand-muted">Saldo disponible</p>
+                  <p className="font-display font-extrabold tabular-nums text-brand-ink" data-saldo-puntos>
+                    {resumenPuntos(cuenta).saldo} <span className="text-xl font-bold text-brand-muted">puntos</span>
+                  </p>
+                </div>
               </div>
               <div className="sm:text-right">
                 <Badge variant={VARIANTE_NIVEL[cuenta.nivel]} data-nivel={cuenta.nivel} className="px-3 py-1.5 text-sm">Nivel {cuenta.nivel_etiqueta}</Badge>
@@ -171,27 +168,33 @@ export function PuntosFidelizacion({ onCuenta }) {
               </p>
             </div>
             <BarraProgreso cuenta={cuenta} />
-            <p className="border-t border-brand-line pt-4 text-sm text-brand-muted">
-              Acumulas puntos con cada pedido que recibes. El nivel se calcula con los puntos acumulados de los últimos
-              12 meses; canjear puntos no baja tu nivel.
+            <p className="cuenta-saldo-nota">
+              <Info aria-hidden="true" />
+              <span>
+                Acumulas puntos con cada pedido que recibes. El nivel se calcula con los puntos acumulados de los últimos
+                12 meses; canjear puntos no baja tu nivel.
+              </span>
             </p>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       )}
 
-      <div className="space-y-3">
-        <h3 className={TITULO_BLOQUE}><Gift className="h-5 w-5 text-brand-orange" aria-hidden="true" /> Canjear puntos</h3>
-        {catalogo.length === 0 ? (
-          <p className="text-base text-brand-muted">Por ahora no hay cupones para canjear.</p>
-        ) : (
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {catalogo.map((item) => (
-              <li key={item.id} data-catalogo-item={item.nombre}>
-                <Card className="h-full">
-                  <CardContent className="flex h-full flex-col gap-2 p-5">
-                    <p className="font-display text-lg font-extrabold leading-tight text-brand-ink">{item.nombre}</p>
+      <div className="cuenta-panel cuenta-catalogo">
+        <h3 className="cuenta-catalogo-titulo"><Gift aria-hidden="true" /> Canjear puntos</h3>
+        <div className="cuenta-panel-cuerpo">
+          {catalogo.length === 0 ? (
+            <p className="text-base text-brand-muted">Por ahora no hay cupones para canjear.</p>
+          ) : (
+            <ul className="cuenta-catalogo-grilla">
+              {catalogo.map((item) => (
+                <li key={item.id} data-catalogo-item={item.nombre}>
+                  <div className="cuenta-catalogo-item">
+                    <p className="cuenta-catalogo-nombre">
+                      {item.tipo_descuento === "PORCENTAJE" ? <Tag aria-hidden="true" /> : <Ticket aria-hidden="true" />}
+                      <span>{item.nombre}</span>
+                    </p>
                     <p className="text-sm font-medium text-brand-ink">{descripcionDescuento(item)}</p>
-                    <p className="font-display text-2xl font-extrabold tabular-nums text-brand-orange">{item.puntos_requeridos} <span className="text-base">puntos</span></p>
+                    <p className="cuenta-catalogo-precio">{item.puntos_requeridos} <span>puntos</span></p>
                     {item.monto_minimo_pedido > 0 && (
                       <p className="text-sm text-brand-muted">Pedido mínimo {formatearPrecio(item.monto_minimo_pedido)}</p>
                     )}
@@ -201,61 +204,65 @@ export function PuntosFidelizacion({ onCuenta }) {
                       onClick={() => canjear(item)}>
                       {canjeando === item.id ? "Canjeando…" : "Canjear"}
                     </Button>
-                  </CardContent>
-                </Card>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-
-      <div className="space-y-3">
-        <h3 className={TITULO_BLOQUE}><Ticket className="h-5 w-5 text-brand-orange" aria-hidden="true" /> Mis cupones</h3>
-        {cupones.length === 0 ? (
-          <EmptyState icon={Ticket} title="Aún no tienes cupones" description="Canjea tus puntos y úsalos al confirmar un pedido." />
-        ) : (
-          <ul className="space-y-2">
-            {cupones.map((cupon) => (
-              <li key={cupon.id} data-cupon={cupon.codigo}>
-                <Card>
-                  <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
-                    <div className="min-w-0">
-                      <p className="font-mono text-lg font-semibold tracking-wide text-brand-brick">{cupon.codigo}</p>
-                      <p className="text-sm text-brand-ink">{cupon.nombre} · vence {fecha(cupon.vence_at)}</p>
-                    </div>
-                    <Badge variant={VARIANTE_CUPON[cupon.estado]} className={cupon.estado === "USADO" ? "border border-brand-line bg-brand-surface text-brand-ink" : ""}>{ETIQUETA_CUPON[cupon.estado]}</Badge>
-                  </CardContent>
-                </Card>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-
-      <div className="space-y-3">
-        <h3 className={TITULO_BLOQUE}><History className="h-5 w-5 text-brand-orange" aria-hidden="true" /> Historial de puntos</h3>
-        {historial.items.length === 0 ? (
-          <p className="text-sm text-brand-muted">Todavía no tienes movimientos. Tus puntos aparecerán aquí cuando recibas un pedido.</p>
-        ) : (
-          <>
-            <ul className="divide-y divide-brand-line rounded-lg border border-brand-line bg-brand-surface">
-              {historial.items.map((mov) => (
-                <li key={mov.id} className="flex items-center justify-between gap-3 p-3 text-sm">
-                  <span className="min-w-0">
-                    <span className="block font-medium text-brand-brick">{ETIQUETA_TIPO[mov.tipo] || mov.tipo}</span>
-                    <span className="block truncate text-brand-muted">{mov.descripcion || ""} · {fecha(mov.created_at)}</span>
-                  </span>
-                  <span className={mov.puntos >= 0 ? "font-semibold text-brand-success" : "font-semibold text-brand-error"}>
-                    {mov.puntos > 0 ? "+" : ""}{mov.puntos}
-                  </span>
+                  </div>
                 </li>
               ))}
             </ul>
-            {historial.pagina < historial.paginas && (
-              <Button variant="outline" size="sm" onClick={verMas}>Ver más movimientos</Button>
-            )}
-          </>
-        )}
+          )}
+        </div>
+      </div>
+
+      <div className="cuenta-panel cuenta-cupones">
+        <h3 className="cuenta-franja"><Ticket aria-hidden="true" /> Mis cupones</h3>
+        <div className="cuenta-panel-cuerpo">
+          {cupones.length === 0 ? (
+            <EmptyState icon={Ticket} title="Aún no tienes cupones" description="Canjea tus puntos y úsalos al confirmar un pedido." />
+          ) : (
+            <ul className="space-y-2">
+              {cupones.map((cupon) => (
+                <li key={cupon.id} data-cupon={cupon.codigo}>
+                  <Card>
+                    <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
+                      <div className="min-w-0">
+                        <p className="font-mono text-lg font-semibold tracking-wide text-brand-brick">{cupon.codigo}</p>
+                        <p className="text-sm text-brand-ink">{cupon.nombre} · vence {fecha(cupon.vence_at)}</p>
+                      </div>
+                      <Badge variant={VARIANTE_CUPON[cupon.estado]} className={cupon.estado === "USADO" ? "border border-brand-line bg-brand-surface text-brand-ink" : ""}>{ETIQUETA_CUPON[cupon.estado]}</Badge>
+                    </CardContent>
+                  </Card>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+
+      <div className="cuenta-panel cuenta-historial">
+        <h3 className="cuenta-franja"><History aria-hidden="true" /> Historial de puntos</h3>
+        <div className="cuenta-panel-cuerpo space-y-3">
+          {historial.items.length === 0 ? (
+            <p className="text-sm text-brand-muted">Todavía no tienes movimientos. Tus puntos aparecerán aquí cuando recibas un pedido.</p>
+          ) : (
+            <>
+              <ul className="divide-y divide-brand-line rounded-lg border border-brand-line bg-brand-surface">
+                {historial.items.map((mov) => (
+                  <li key={mov.id} className="flex items-center justify-between gap-3 p-3 text-sm">
+                    <span className="min-w-0">
+                      <span className="block font-medium text-brand-brick">{ETIQUETA_TIPO[mov.tipo] || mov.tipo}</span>
+                      <span className="block text-brand-muted [overflow-wrap:anywhere]">{mov.descripcion || ""} · {fecha(mov.created_at)}</span>
+                    </span>
+                    <span className={mov.puntos >= 0 ? "font-semibold text-brand-success" : "font-semibold text-brand-error"}>
+                      {mov.puntos > 0 ? "+" : ""}{mov.puntos}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {historial.pagina < historial.paginas && (
+                <Button variant="outline" size="sm" onClick={verMas}>Ver más movimientos</Button>
+              )}
+            </>
+          )}
+        </div>
       </div>
     </section>
   );

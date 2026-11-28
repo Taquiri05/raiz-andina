@@ -1,10 +1,10 @@
-import { Search, X } from "lucide-react";
+import { CakeSlice, ConciergeBell, CookingPot, CupSoda, ListFilter, Salad, Search, Soup, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { ETIQUETAS_PRODUCTO, ORDEN_ETIQUETAS } from "./etiquetas";
 import { useState } from "react";
-import { hayValoresEnFiltros } from "@/utils/busqueda";
+import { hayValoresEnFiltros, normalizarTexto } from "@/utils/busqueda";
 
 /**
  * Buscador y filtros de la carta (HU-12). Filtra en el navegador sobre la carta ya cargada: no recarga ni llama al
@@ -16,35 +16,76 @@ const CAMPO =
   "focus:border-brand-brick focus:ring-4 focus:ring-brand-gold focus:ring-offset-0";
 const ETIQUETA_CAMPO = "mb-1.5 block text-base font-semibold text-brand-ink";
 
-export function BarraFiltrosCarta({ filtros, onCambiar, onLimpiar, categorias, totalResultados, esCliente, totalFavoritos }) {
+function iconoCategoria(nombre) {
+  const texto = normalizarTexto(nombre);
+  if (/caldo|sopa/.test(texto)) return Soup;
+  if (/entrada|ensalada/.test(texto)) return Salad;
+  if (/bebida|refresco/.test(texto)) return CupSoda;
+  if (/postre/.test(texto)) return CakeSlice;
+  return CookingPot;
+}
+
+export function BarraFiltrosCarta({ filtros, onCambiar, onLimpiar, categorias, totalResultados, esCliente, totalFavoritos, orden, onOrdenar }) {
   const cambiar = (campo) => (e) => onCambiar({ ...filtros, [campo]: e.target.value });
   const activos = hayValoresEnFiltros(filtros);
   // Al limpiar se vuelven a montar los campos: un número a medio escribir («1e») no vive en el estado y, si no, quedaría a la vista.
   const [reinicio, setReinicio] = useState(0);
+  const [avanzados, setAvanzados] = useState(true);
   const limpiar = () => {
     onLimpiar();
     setReinicio((n) => n + 1);
   };
 
   return (
-    <section aria-label="Buscar y filtrar la carta" className="mb-8 space-y-4 rounded-2xl border border-brand-wood/40 bg-brand-cream/50 p-4 shadow-card sm:p-6" data-filtros-carta>
-      <div className="relative" key={`texto-${reinicio}`}>
-        <label htmlFor="buscar-plato" className="sr-only">
-          Buscar plato por nombre
+    <section aria-label="Buscar y filtrar la carta" className="catalogo-filtros" data-filtros-carta>
+      <div className="catalogo-barra">
+        <div className="catalogo-busqueda relative" key={`texto-${reinicio}`}>
+          <label htmlFor="buscar-plato" className="sr-only">
+            Buscar plato por nombre
+          </label>
+          <Search className="pointer-events-none absolute left-4 top-1/2 h-6 w-6 -translate-y-1/2 text-brand-accent" aria-hidden="true" />
+          <Input
+            id="buscar-plato"
+            type="search"
+            value={filtros.texto}
+            onChange={cambiar("texto")}
+            placeholder="Buscar plato por nombre"
+            className={`${CAMPO} pl-12`}
+            autoComplete="off"
+          />
+        </div>
+        <Button type="button" variant="outline" className="catalogo-toggle" aria-expanded={avanzados} aria-controls="catalogo-avanzados" onClick={() => setAvanzados(!avanzados)}>
+          <ListFilter aria-hidden="true" /> Filtros
+        </Button>
+        <label className="catalogo-orden">
+          <span>Ordenar por</span>
+          <Select value={orden} onChange={(e) => onOrdenar(e.target.value)}>
+            <option value="destacados">Destacados</option>
+            <option value="precio-asc">Menor precio</option>
+            <option value="precio-desc">Mayor precio</option>
+            <option value="nombre">Nombre</option>
+          </Select>
         </label>
-        <Search className="pointer-events-none absolute left-4 top-1/2 h-6 w-6 -translate-y-1/2 text-brand-accent" aria-hidden="true" />
-        <Input
-          id="buscar-plato"
-          type="search"
-          value={filtros.texto}
-          onChange={cambiar("texto")}
-          placeholder="Buscar plato por nombre"
-          className={`${CAMPO} min-h-16 pl-12 text-lg`}
-          autoComplete="off"
-        />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-4" key={`campos-${reinicio}`}>
+      <div className="catalogo-categorias" aria-label="Categorías de la carta" role="group">
+        <button type="button" aria-pressed={!filtros.categoriaId} onClick={() => onCambiar({ ...filtros, categoriaId: "" })}>
+          <ConciergeBell aria-hidden="true" /> Todos
+        </button>
+        {categorias.map((categoria) => {
+          const Icono = iconoCategoria(categoria.nombre);
+          const id = String(categoria.id);
+          return (
+            <h3 key={id}>
+              <button type="button" aria-pressed={filtros.categoriaId === id} onClick={() => onCambiar({ ...filtros, categoriaId: id })}>
+                <Icono aria-hidden="true" /> <span>{categoria.nombre}</span>
+              </button>
+            </h3>
+          );
+        })}
+      </div>
+
+      <div id="catalogo-avanzados" className="catalogo-avanzados" hidden={!avanzados} key={`campos-${reinicio}`}>
         <div>
           <label htmlFor="filtro-categoria" className={ETIQUETA_CAMPO}>
             Categoría
@@ -85,7 +126,7 @@ export function BarraFiltrosCarta({ filtros, onCambiar, onLimpiar, categorias, t
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+      <div className="catalogo-resultados">
         {esCliente && (
           <Button
             type="button"

@@ -52,6 +52,17 @@ export const useCartStore = create(
 
       limpiarCarrito: () => set({ items: [] }),
 
+      sincronizarCatalogo: (productos) => {
+        const disponibles = new Map(productos.filter((p) => p.disponible !== false).map((p) => [p.id, p]));
+        const anteriores = get().items;
+        const items = anteriores.flatMap((item) => {
+          const producto = disponibles.get(item.platillo_id);
+          return producto ? [{ ...item, nombre: producto.nombre, precio: producto.precio, imagen_url: producto.imagen_url }] : [];
+        });
+        set({ items });
+        return anteriores.length - items.length;
+      },
+
       totalItems: () =>
         get().items.reduce((sum, i) => sum + i.cantidad, 0),
 

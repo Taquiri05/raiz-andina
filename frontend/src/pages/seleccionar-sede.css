@@ -1,0 +1,183 @@
+.v1-public > main:has(> .sedes-publicas) { display: flex; flex-direction: column; }
+
+.sedes-publicas {
+  --sedes-crema: #f7ebdc;
+  --sedes-tarjeta: #fcf2e5;
+  --sedes-tinta: #32180f;
+  --sedes-acento: #923c15;
+  --sedes-linea: #d8bda6;
+  flex: 1;
+  min-height: 85svh;
+  background: var(--sedes-crema);
+  color: var(--sedes-tinta);
+  font-size: clamp(1rem, 1.05vw, 1.8rem);
+}
+
+.sedes-ancho {
+  width: calc(100% - 2 * clamp(1rem, 7vw, 12rem));
+  max-width: 176rem;
+  margin-inline: auto;
+}
+
+.sedes-portada {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding-block: clamp(2.7rem, 4.5vw, 7rem) clamp(3rem, 5vw, 8rem);
+  border-radius: 0 0 50% 50% / 0 0 9% 9%;
+  background: radial-gradient(ellipse at 70% 110%, #512914, #261309 73%);
+  color: #fff3e4;
+}
+
+.sedes-portada::before {
+  position: absolute;
+  z-index: -1;
+  inset-block-end: 14%;
+  inset-inline-start: calc(-1 * clamp(6rem, 7vw, 12rem));
+  width: clamp(9rem, 16vw, 24rem);
+  height: clamp(1.8rem, 3.6vw, 6rem);
+  transform: rotate(38deg);
+  border-block: 3px double #d68546;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 27%, #d68546 28% 31%, transparent 32% 64%),
+    repeating-linear-gradient(45deg, #42180e 0 5px, #993d20 5px 9px, #32150c 9px 13px, #b76a34 13px 15px);
+  opacity: .72;
+  content: "";
+}
+
+.sedes-etiqueta {
+  width: fit-content;
+  font-size: .88em;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.sedes-etiqueta::after {
+  display: block;
+  width: 3.1em;
+  height: 3px;
+  margin-top: .55em;
+  background: #ffae6f;
+  content: "";
+}
+
+.sedes-portada h1 {
+  max-width: 16ch;
+  margin-block: .24em .2em;
+  font: 700 clamp(2.35rem, 4.6vw, 7.5rem) / 1.02 "Fraunces Portada", Georgia, serif;
+}
+
+.sedes-portada h1 span { color: #ffae6f; }
+
+.sedes-descripcion { max-width: 41ch; font-size: 1.12em; line-height: 1.45; }
+.sedes-contenido { padding-block: clamp(1.4rem, 2.1vw, 3.75rem) clamp(2rem, 4vw, 6rem); }
+
+.sedes-grilla {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(1rem, 1.55vw, 2.5rem);
+}
+
+.sedes-tarjeta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: .33em;
+  border: 2px solid var(--sedes-linea);
+  border-radius: .93em;
+  background: var(--sedes-tarjeta);
+  box-shadow: 0 4px 12px #4b251314;
+  cursor: pointer;
+}
+
+.sedes-tarjeta:hover,
+.sedes-tarjeta[data-seleccionada="true"] { border-color: #b54c13; }
+
+.sedes-tarjeta:has(.sedes-accion:focus-visible) {
+  outline: 3px solid var(--sedes-acento);
+  outline-offset: 3px;
+}
+
+.sedes-foto { border-radius: .65em; }
+
+.sedes-tarjeta-cuerpo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: .65em;
+  padding: .7em .72em .55em;
+  overflow-wrap: anywhere;
+}
+
+.sedes-tarjeta h3 { font-size: 1.4em; font-weight: 850; line-height: 1.18; }
+.sedes-datos { display: grid; gap: .25em; }
+
+.sedes-datos p {
+  display: flex;
+  align-items: flex-start;
+  gap: .55em;
+  line-height: 1.4;
+}
+
+.sedes-publicas svg { flex: none; }
+.sedes-datos svg, .sedes-accion svg { width: 1.05em; height: 1.05em; }
+.sedes-datos svg { margin-top: .13em; color: var(--sedes-acento); }
+
+.sedes-accion {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55em;
+  margin-top: auto;
+  min-height: max(44px, 2.65em);
+  padding: .45em .65em;
+  border: 1px solid var(--sedes-acento);
+  border-radius: .55em;
+  color: var(--sedes-acento);
+  font-weight: 750;
+  text-align: center;
+}
+
+.sedes-tarjeta:hover .sedes-accion { background: #f1dfca; }
+.sedes-tarjeta[data-seleccionada="true"] .sedes-accion { color: #fff3e4; background: var(--sedes-acento); }
+.sedes-tarjeta[data-seleccionada="true"]:hover .sedes-accion { background: #743012; }
+.sedes-accion:focus-visible { outline: 2px solid var(--sedes-acento); outline-offset: 3px; }
+
+.sedes-beneficios {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: clamp(1.5rem, 2.9vw, 4.5rem);
+  padding: 1em .85em;
+  border-radius: .9em;
+  background: #f1dfca;
+}
+
+.sedes-beneficios li {
+  display: flex;
+  align-items: flex-start;
+  gap: .75em;
+  padding: .3em .8em;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.sedes-beneficios li > div { min-width: 0; }
+.sedes-beneficios li + li { border-inline-start: 1px solid var(--sedes-linea); }
+.sedes-beneficios svg { width: 1.65em; height: 1.65em; color: var(--sedes-acento); }
+.sedes-beneficios p { margin-top: .16em; font-size: .9em; }
+
+.sedes-estado { display: grid; justify-items: start; gap: .9rem; }
+.sedes-estado [role="alert"] { width: 100%; }
+.sedes-vacio { padding: 1.3rem; border: 1px solid var(--sedes-linea); border-radius: .8rem; background: var(--sedes-tarjeta); }
+
+@media (max-width: 63.99rem) {
+  .sedes-grilla { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 39.99rem) {
+  .sedes-portada::before { inset-block-end: 7%; }
+  .sedes-grilla, .sedes-beneficios { grid-template-columns: minmax(0, 1fr); }
+  .sedes-beneficios li { padding-block: .7em; }
+  .sedes-beneficios li + li { border-inline-start: 0; border-block-start: 1px solid var(--sedes-linea); }
+}
