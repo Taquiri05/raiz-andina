@@ -141,9 +141,8 @@ Tres bases locales (`raiz_andina_dev`, `raiz_andina_e2e`, `raiz_andina_verif`); 
 
 * **`reiniciar_base_e2e.py`**: deja `raiz_andina_e2e` sin tablas previas, migrada hasta `head` y con el seed. Solo toca esa
   base: fija él mismo `DB_NAME_OVERRIDE=raiz_andina_e2e`, se niega con `FLASK_ENV=production` o con un host de MySQL no local,
-  comprueba `SELECT DATABASE()` antes de cada `DROP TABLE` y nunca ejecuta `DROP DATABASE`. Lo lanza Playwright
-  (encadenado antes del backend); a mano: `.\venv\Scripts\python.exe scripts\reiniciar_base_e2e.py`. La base se crea
-  una vez con una cuenta administradora (`CREATE DATABASE ... utf8mb4 / utf8mb4_0900_ai_ci` y `GRANT` a la cuenta de la app).
+  verifica HTTP 200 y la base exacta en `/api/health`, confirma la cuenta efectiva y sus permisos exclusivos y conserva `SELECT DATABASE()` antes de cada `DROP TABLE`. El modo `--verificar` solo ejecuta lecturas. Si `partial_revokes` está desactivado, el permiso de esquema debe escapar los guiones bajos para evitar coincidencias por patrón. [Reglas de MySQL para comodines y revocaciones](https://dev.mysql.com/doc/refman/8.0/en/partial-revokes.html)
+* **`monitorear_rq.py`**: diagnóstico privado de la cola, trabajos fallidos, reintentos, heartbeat del scheduler y workers registrados. Usa el cliente Redis TLS del worker en producción y emite solo conteos.
 * ESC-14 usa `raiz_andina_e2e` dentro del backend Docker de carga. Para los otros scripts de concurrencia, consulte el entorno especificado en cada sección.
 * La base de desarrollo se recrea a mano: `docs/recrear-base-desarrollo.md`.
 

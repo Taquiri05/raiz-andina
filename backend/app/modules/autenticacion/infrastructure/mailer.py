@@ -5,6 +5,7 @@ import smtplib
 import threading
 from email.message import EmailMessage
 
+from app.core.infrastructure.transporte_tls import contexto_tls
 from app.extensions import get_redis
 from app.core.domain.tiempo import ahora_columna
 
@@ -65,7 +66,7 @@ class CorreoSmtp:
         try:
             with self._fabrica(self._host, self._puerto, timeout=self._tiempo_espera) as servidor:
                 if self._usar_tls:
-                    servidor.starttls()
+                    servidor.starttls(context=contexto_tls())
                 if self._usuario:
                     servidor.login(self._usuario, self._clave or "")
                 servidor.send_message(mensaje)

@@ -40,8 +40,8 @@ def _al_cambiar_disponibilidad(datos: dict) -> None:
         crear_servicio_lista_espera().procesar_liberacion(
             datos["sede_id"], date.fromisoformat(fecha) if fecha else None
         )
-    except Exception:  # noqa: BLE001
-        logger.exception("Lista de espera: falló al procesar la liberación %s", datos)
+    except Exception as error:  # noqa: BLE001
+        logger.error("Lista de espera: falló al procesar la liberación (%s).", type(error).__name__)
 
 
 def registrar_suscriptores() -> None:

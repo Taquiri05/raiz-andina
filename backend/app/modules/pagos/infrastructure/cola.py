@@ -39,8 +39,8 @@ class EncoladorRq:
                 retry=Retry(max=REINTENTOS, interval=list(ESPERAS_REINTENTO_S)),
             )
             return True
-        except Exception:  # noqa: BLE001 - nunca debe romper la confirmación ni el reembolso
-            logger.exception("No se pudo encolar %s del pago %s (¿Redis disponible?)", que, pago_id)
+        except Exception as error:  # noqa: BLE001 - nunca debe romper la confirmación ni el reembolso
+            logger.error("No se pudo encolar %s (%s).", que, type(error).__name__)
             return False
 
 

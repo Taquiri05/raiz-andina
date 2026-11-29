@@ -90,6 +90,33 @@ def test_nunca_ejecuta_drop_database():
     assert not any("DROP DATABASE" in s.upper() for s in con.sqls)
 
 
+@pytest.mark.parametrize(
+    "destino,parciales,permitido",
+    [
+        ("\x60raiz\\_andina\\_e2e\x60.*", False, True),
+        ("\x60raiz_andina_e2e\x60.*", True, True),
+        ("\x60raiz_andina_e2e\x60.*", False, False),
+        ("\x60raiz\\_andina\\_dev\x60.*", False, False),
+        ("*.*", False, False),
+    ],
+)
+def test_privilegios_se_limitan_al_esquema_exacto(destino, parciales, permitido):
+    class ConexionConGrants:
+        def execute(self, sql):
+            if sql.startswith("SELECT CURRENT_USER"):
+                return _Res([("usuario_de_prueba@localhost", parciales)])
+            return _Res([
+                ("GRANT USAGE ON *.* TO usuario_de_prueba",),
+                (f"GRANT ALL PRIVILEGES ON {destino} TO usuario_de_prueba",),
+            ])
+
+    if permitido:
+        script.verificar_grants(ConexionConGrants())
+    else:
+        with pytest.raises(script.ReinicioNoPermitido):
+            script.verificar_grants(ConexionConGrants())
+
+
 def test_main_se_niega_en_produccion(monkeypatch, capsys):
     monkeypatch.setenv("FLASK_ENV", "production")
     assert script.main() == 2

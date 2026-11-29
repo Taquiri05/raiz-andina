@@ -29,7 +29,7 @@ sub-bloque: ver el informe del cierre (sin fallas).
 | Logout y refresh revocan el token: el token revocado deja de servir. | `test_auth_routes` (`test_token_revocado_no_sirve_tras_logout`, `test_refresh_con_token_revocado_falla`) |
 | Contraseñas con hash (bcrypt) y política mínima de longitud; cambio de contraseña exige la actual. | `test_auth_routes::TestCambiarPasswordEndpoint`, `test_auth_service` |
 | Recuperación de contraseña: token de un solo uso, caduca a los 30 min, se guarda solo su hash, un pedido nuevo invalida el anterior, y la respuesta es idéntica para correos registrados y no registrados (sin enumeración, ni por latencia: el correo SMTP real sale en un hilo aparte). | `test_recuperar_password`, `test_preparacion_produccion` |
-| Si Redis cae, las rutas con JWT y el logout degradan sin error 500 (los revocados se aceptan hasta que expiren, 15 min). | `test_redis_degradado` |
+| Si Redis cae, los access tokens vigentes y el cierre local de sesión siguen operando. La renovación devuelve 503 sin emitir un token. | `test_redis_degradado` |
 | Variables obligatorias en producción (`SECRET_KEY`, `JWT_SECRET_KEY`, `DATABASE_URL`, SMTP si se usa) y sin claves por defecto; el mensaje de error nunca incluye valores. | `test_config_obligatoria`, `test_preparacion_produccion` |
 
 ## 2. Roles y permisos
@@ -90,7 +90,9 @@ JSON se validan con esquemas de Marshmallow. El frontend es React, que escapa el
   alterna E2E solo se acepta en desarrollo y con lista cerrada (`test_base_alterna`).
 - Los seeds no crean usuarios de demostración en producción (`test_preparacion_produccion`).
 
-## 7. Hallazgos abiertos (requieren decisión)
+## 7. Hallazgos históricos y estado del Sprint 3
+
+Las verificaciones vigentes de dependencias, privacidad, integración externa y protección E2E se registran en la evidencia de la Actividad 2. Las cifras de noviembre que siguen corresponden al diagnóstico histórico. [Auditorías de dependencias](evidencias/sprint3/actividad-2/04-dependencias-vulnerabilidades.md) · [Validación final](evidencias/sprint3/actividad-2/08-validacion-final.md)
 
 1. **Dependencias del frontend.** `npm audit --omit=dev` (15/11/2026) informa 5 vulnerabilidades en dependencias de
    ejecución: `axios` (alta; rango 1.0.0 – 1.19.0 con prototype pollution, ReDoS y problemas de proxy/HTTP2 en el

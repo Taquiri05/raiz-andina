@@ -178,6 +178,8 @@ ENDPOINTS_ETAPA_2 = [
     ("/api/dev/pedidos/{pedido_id}/confirmar-pago", "post", PUBLICA),
     ("/api/dev/pedidos/{pedido_id}/envejecer", "post", PUBLICA),
     ("/api/health", "get", PUBLICA),
+    ("/api/health/live", "get", PUBLICA),
+    ("/api/health/ready", "get", PUBLICA),
     # <fin-bloques>
 ]
 ENDPOINTS_DOCUMENTADOS += [(ruta, metodo) for ruta, metodo, _ in ENDPOINTS_ETAPA_2]

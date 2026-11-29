@@ -6760,6 +6760,19 @@
               }
             },
             "description": "El usuario del token ya no existe."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "No se pudo verificar la sesión. Intente nuevamente."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "El almacén de revocación no está disponible. No se emite un token."
           }
         },
         "security": [
@@ -9951,6 +9964,167 @@
           }
         },
         "summary": "Estado de la API",
+        "tags": [
+          "Sistema"
+        ]
+      }
+    },
+    "/api/health/live": {
+      "get": {
+        "description": "Pública. Comprueba que el proceso Flask responde sin consultar servicios.",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": "ok"
+                },
+                "schema": {
+                  "properties": {
+                    "status": {
+                      "enum": [
+                        "ok"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "status"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Proceso activo."
+          }
+        },
+        "summary": "Sonda de proceso",
+        "tags": [
+          "Sistema"
+        ]
+      }
+    },
+    "/api/health/ready": {
+      "get": {
+        "description": "Pública. Comprueba MySQL y Redis sin revelar los destinos ni datos de conexión.",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "dependencies": {
+                    "mysql": "ok",
+                    "redis": "ok"
+                  },
+                  "status": "ok"
+                },
+                "schema": {
+                  "properties": {
+                    "dependencies": {
+                      "properties": {
+                        "mysql": {
+                          "enum": [
+                            "ok"
+                          ],
+                          "type": "string"
+                        },
+                        "redis": {
+                          "enum": [
+                            "ok"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "mysql",
+                        "redis"
+                      ],
+                      "type": "object"
+                    },
+                    "status": {
+                      "enum": [
+                        "ok"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "dependencies"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Dependencias disponibles."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "codigo": "DEPENDENCIAS_NO_DISPONIBLES",
+                  "dependencies": {
+                    "mysql": "ok",
+                    "redis": "unavailable"
+                  },
+                  "error": "El servicio no está disponible.",
+                  "status": "unavailable"
+                },
+                "schema": {
+                  "properties": {
+                    "codigo": {
+                      "enum": [
+                        "DEPENDENCIAS_NO_DISPONIBLES"
+                      ],
+                      "type": "string"
+                    },
+                    "dependencies": {
+                      "properties": {
+                        "mysql": {
+                          "enum": [
+                            "ok",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        },
+                        "redis": {
+                          "enum": [
+                            "ok",
+                            "unavailable"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "mysql",
+                        "redis"
+                      ],
+                      "type": "object"
+                    },
+                    "error": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "enum": [
+                        "unavailable"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "dependencies",
+                    "error",
+                    "codigo"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "MySQL, Redis o ambos no están disponibles para la réplica."
+          }
+        },
+        "summary": "Sonda de disponibilidad",
         "tags": [
           "Sistema"
         ]

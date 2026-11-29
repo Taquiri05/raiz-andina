@@ -306,8 +306,8 @@ El desarrollo combina **Scrum** y **Spec-Driven Development (SDD)** para mantene
 
 ### Requisitos previos
 
-- Python.
-- Node.js y npm.
+- Python 3.13.
+- Node.js 24.11.1 y npm.
 - MySQL 8.
 - Redis.
 - Git.
@@ -353,7 +353,7 @@ Desde la raíz del repositorio, con las variables de entorno configuradas:
 
     docker compose up --build
 
-Docker Compose organiza los servicios de MySQL, Redis, migraciones, backend, worker y frontend.
+Docker Compose inicia MySQL, Redis, migraciones, backend, worker, scheduler y frontend. El worker y el scheduler son procesos independientes y esperan a que termine la migración.
 
 Consultar la [guía de Docker e integración continua](docs/ci-docker.md) para la configuración detallada.
 
@@ -366,7 +366,7 @@ Consultar la [guía de Docker e integración continua](docs/ci-docker.md) para l
 ![OpenAPI](https://img.shields.io/badge/OpenAPI-6BA539?style=for-the-badge&logo=openapiinitiative&logoColor=white)
 ![Swagger](https://img.shields.io/badge/Swagger-85EA2D?style=for-the-badge&logo=swagger&logoColor=black)
 
-### 144 operaciones REST documentadas
+### 146 operaciones REST documentadas
 
 </div>
 
@@ -384,7 +384,7 @@ La documentación de la API permite consultar los endpoints, parámetros, esquem
 
 <div align="center">
 
-![Jest](https://img.shields.io/badge/Jest-188%2F188_aprobadas-2E7D32?style=for-the-badge)
+![Jest](https://img.shields.io/badge/Jest-190%2F190_aprobadas-2E7D32?style=for-the-badge)
 ![Suites](https://img.shields.io/badge/Suites-20%2F20-2E7D32?style=for-the-badge)
 ![Build](https://img.shields.io/badge/Build-Exitoso-2E7D32?style=for-the-badge)
 
@@ -408,21 +408,20 @@ La cobertura del backend corresponde a una ejecución histórica exitosa y no a 
 
 ### Frontend - Jest
 
-Resultados verificados el 27/11/2026:
+Resultados de la Actividad 2 con el entorno instalado, el 29/11/2026:
 
 | Indicador | Resultado |
 |:---|---:|
-| Pruebas aprobadas | 188/188 |
+| Pruebas aprobadas | 190/190 |
 | Suites aprobadas | 20/20 |
 | Pruebas fallidas | 0 |
-| Cobertura de líneas | 23.88 % |
-| Cobertura de sentencias | 23.41 % |
-| Cobertura de ramas | 23.16 % |
-| Cobertura de funciones | 20.43 % |
-| Verificaciones de contraste | 25/25 |
+| Cobertura de líneas | 24,00 % |
+| Cobertura de sentencias | 23,49 % |
+| Cobertura de ramas | 23,11 % |
+| Cobertura de funciones | 20,49 % |
 | Compilación de producción | Exitosa |
 
-![Cobertura Jest](https://img.shields.io/badge/Cobertura_Jest-23.88%25-E6A23C?style=flat-square)
+![Cobertura Jest](https://img.shields.io/badge/Cobertura_Jest-24%25-E6A23C?style=flat-square)
 ![Contraste](https://img.shields.io/badge/Contraste-25%2F25-2E7D32?style=flat-square)
 
 **Ejecución desde frontend:**
@@ -436,15 +435,13 @@ Resultados verificados el 27/11/2026:
 
 El sistema dispone adicionalmente de pruebas de extremo a extremo.
 
-La línea base histórica registra 172 pruebas E2E locales sin los escenarios @mp.
+La [Actividad 1](docs/evidencias/sprint3/actividad-1-validacion-e2e.md) registra 171 casos aprobados y uno omitido de Cloudinary entre los 172 seleccionados sin `@mp`.
 
-Estas pruebas no se han vuelto a ejecutar después del rediseño reciente.
-
-El modo E2E predeterminado utiliza una base de datos independiente denominada raiz_andina_e2e, cuyo contenido se reinicia antes de las pruebas.
+Playwright exige `raiz_andina_e2e` y una cuenta con privilegios limitados a ese esquema. Comprueba `/api/health` y MySQL antes del reinicio. Con `PW_E2E_DB=0` conserva las tablas y aplica la misma verificación de aislamiento.
 
 ### Integración continua
 
-GitHub Actions permite automatizar las comprobaciones del proyecto y la generación de evidencias de cobertura.
+GitHub Actions ejecuta pytest, Jest, Playwright y auditorías de dependencias. Las auditorías productivas son obligatorias para el control final de CI.
 
 [Consultar configuración de CI](.github/workflows/ci.yml)
 

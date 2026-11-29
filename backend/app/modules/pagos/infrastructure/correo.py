@@ -7,6 +7,7 @@ from email.message import EmailMessage
 from pathlib import Path
 from typing import Callable
 
+from app.core.infrastructure.transporte_tls import contexto_tls
 from app.modules.pagos.application.comprobante import AdjuntoCorreo, ErrorEnvioCorreo
 
 logger = logging.getLogger(__name__)
@@ -90,9 +91,9 @@ class EnviadorCorreoSmtp:
         try:
             with self._fabrica(self._host, self._puerto, timeout=self._espera) as servidor:
                 if self._usar_tls:
-                    servidor.starttls()
+                    servidor.starttls(context=contexto_tls())
                 if self._usuario:
                     servidor.login(self._usuario, self._clave or "")
                 servidor.send_message(mensaje)
         except (smtplib.SMTPException, OSError) as error:
-            raise ErrorEnvioCorreo(f"Falló el envío SMTP: {error.__class__.__name__}") from error
+            raise ErrorEnvioCorreo(f"Falló el envío SMTP: {error.__class__.__name__}") from None

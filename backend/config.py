@@ -152,6 +152,8 @@ class TestingConfig(Config):
 
     TESTING = True
     ENTORNO = "testing"
+    SECRET_KEY = "testing-only-session-key-not-for-production"
+    JWT_SECRET_KEY = "testing-only-jwt-signing-key-not-for-production"
     # Fijo: la documentación siempre está disponible en pytest, aunque el .env local la desactive.
     SWAGGER_ENABLED = True
     MP_REEMBOLSO_TIMEOUT_S = "1,2"
@@ -180,7 +182,7 @@ class TestingConfig(Config):
 
 
 class ProductionConfig(Config):
-    """Entorno de producción (Render / Railway)."""
+    """Entorno de producción con servicios y orígenes explícitos."""
 
     DEBUG = False
     ENTORNO = "production"
@@ -191,8 +193,15 @@ class ProductionConfig(Config):
     # Sin «localhost» por defecto: con SMTP en producción MAIL_SMTP_HOST es obligatorio (la app no arranca sin él).
     MAIL_SMTP_HOST = os.getenv("MAIL_SMTP_HOST")
     SQLALCHEMY_DATABASE_URI = os.getenv("DATABASE_URL")
+    REDIS_URL = os.getenv("REDIS_URL")
+    RATELIMIT_STORAGE_URI = REDIS_URL
+    RATELIMIT_ENABLED = True
+    MYSQL_SSL_CA = os.getenv("MYSQL_SSL_CA")
+    SQLALCHEMY_ENGINE_OPTIONS = {"hide_parameters": True}
+    CORS_ORIGINS = os.getenv("CORS_ORIGINS")
+    FRONTEND_URL = os.getenv("FRONTEND_URL")
     # Sin valores por defecto: en producción la firma de tokens nunca puede usar una clave conocida.
-    # create_app exige las tres variables (ver app/core/infrastructure/config_obligatoria.py).
+    # create_app valida las variables obligatorias antes de iniciar las extensiones.
     SECRET_KEY = os.getenv("SECRET_KEY")
     JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY")
 

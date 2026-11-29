@@ -1,11 +1,17 @@
 """Application Factory — creación e inicialización de la app Flask."""
+import re
+
 from flask import Flask, jsonify
 from flask_cors import CORS
 from config import config
 from app.core.infrastructure.base_alterna import aplicar_base_alterna
-from app.core.infrastructure.config_obligatoria import validar_configuracion
-from app.core.infrastructure.observabilidad import inicializar_sentry
+from app.core.infrastructure.config_obligatoria import ConfiguracionIncompleta, url_redis_produccion, validar_configuracion
+from app.core.infrastructure.observabilidad import inicializar_sentry, registrar_telemetria_http
+from app.core.infrastructure.sondas_salud import comprobar_dependencias, configurar_sondas
+from app.core.presentation.salud import registrar_salud
+from app.core.infrastructure.transporte_tls import contexto_tls, exigir_tls_mysql
 from app.extensions import (
+    RevocacionJwtNoDisponible,
     db,
     es_token_blocklist,
     init_redis,
@@ -14,6 +20,7 @@ from app.extensions import (
     limiter,
     ma,
     migrate,
+    origenes_cors,
 )
 from app.modules.pagos.infrastructure.gateway import (
     configurar_pasarela_pago,
@@ -22,23 +29,48 @@ from app.modules.pagos.infrastructure.gateway import (
 
 from app.modules.menu.infrastructure.cloudinary_config import inicializar_cloudinary
 
+class AplicacionFlask(Flask):
+    def log_exception(self, exc_info):
+        if self.config.get("ENTORNO") == "production":
+            self.logger.error("Excepción no controlada (%s).", exc_info[0].__name__)
+        else:
+            super().log_exception(exc_info)
+
+
 def create_app(config_name: str = "development") -> Flask:
     """Crea y configura la aplicación Flask según el entorno indicado."""
-    app = Flask(__name__)
+    app = AplicacionFlask(__name__)
     app.config.from_object(config[config_name])
     # Variables obligatorias por entorno (sin contraseñas ni claves por defecto en config.py).
     validar_configuracion(app.config)
+    contexto_mysql = None
+    if app.config["ENTORNO"] == "production":
+        try:
+            contexto_mysql = contexto_tls(app.config["MYSQL_SSL_CA"] or None)
+        except (OSError, ValueError):
+            raise ConfiguracionIncompleta("MYSQL_SSL_CA debe indicar un archivo de CA PEM legible y válido.") from None
+        app.config["REDIS_URL"] = url_redis_produccion(app.config["REDIS_URL"])
+        app.config["RATELIMIT_STORAGE_URI"] = app.config["REDIS_URL"]
+        cola = app.config.get("SOCKETIO_MESSAGE_QUEUE")
+        if cola:
+            app.config["SOCKETIO_MESSAGE_QUEUE"] = url_redis_produccion(cola, "SOCKETIO_MESSAGE_QUEUE")
     # Sentry opcional: no hace nada sin SENTRY_DSN.
     inicializar_sentry(app.config)
+    registrar_telemetria_http(app)
     # DB_NAME_OVERRIDE: base alterna (verificación/E2E) con lista cerrada; sin la variable no hace nada.
     aplicar_base_alterna(app.config)
 
     # Inicializar extensiones
     db.init_app(app)
+    if contexto_mysql is not None:
+        with app.app_context():
+            exigir_tls_mysql(db.engine, contexto_mysql)
     jwt.init_app(app)
     ma.init_app(app)
     migrate.init_app(app, db)
     init_redis(app)
+    with app.app_context():
+        configurar_sondas(app, db.engine, contexto_mysql)
     inicializar_cloudinary(app)
     init_socketio(app)
     # Composition root: Menú recibe este puerto sin importar infraestructura de Reportes.
@@ -55,12 +87,15 @@ def create_app(config_name: str = "development") -> Flask:
     from app import models  # noqa: F401
 
     # Configurar CORS con orígenes del entorno
-    origins = app.config.get("CORS_ORIGINS", "")
+    origenes = origenes_cors(app)
+    if app.config["ENTORNO"] == "production":
+        # Flask-CORS interpreta caracteres como los corchetes de IPv6 como regex.
+        origenes = [re.compile(r"\A" + re.escape(origen) + r"\Z", re.IGNORECASE) for origen in origenes]
     CORS(
         app,
-        origins=[o.strip() for o in origins.split(",") if o.strip()],
+        origins=origenes,
         # La descarga HU-50 necesita que Axios lea el nombre seguro enviado por el backend.
-        expose_headers=["Content-Disposition"],
+        expose_headers=["Content-Disposition", "X-Request-ID"],
     )
 
     # Callbacks JWT
@@ -145,21 +180,7 @@ def create_app(config_name: str = "development") -> Flask:
     # Documentación OpenAPI (/apidocs y /apispec.json); se apaga con SWAGGER_ENABLED=0.
     _configurar_swagger(app)
 
-    from flasgger import swag_from
-
-    from app.core.presentation.openapi import ruta_openapi
-
-    @app.route("/api/health")
-    @swag_from(ruta_openapi("sistema/health.yml"))
-    def health():
-        """Endpoint de salud para verificar que la API está activa."""
-        cuerpo = {"status": "ok", "message": "API Raíz Andina"}
-        # Solo con DB_NAME_OVERRIDE activo (que únicamente se acepta en development): lo usa el globalSetup
-        # de Playwright para comprobar a qué base está conectado el backend. Nunca se expone en otros casos.
-        base_alterna = app.config.get("BASE_ALTERNA_ACTIVA")
-        if base_alterna and app.config.get("ENTORNO") == "development":
-            cuerpo["database"] = base_alterna
-        return jsonify(cuerpo)
+    registrar_salud(app, comprobar_dependencias)
 
     return app
 
@@ -205,19 +226,26 @@ def _registrar_callbacks_jwt(app: Flask) -> None:
 
     @jwt.token_in_blocklist_loader
     def verificar_token_blocklist(_jwt_header, jwt_payload):
-        return es_token_blocklist(jwt_payload["jti"], jwt_payload.get("sub"), jwt_payload.get("iat"))
+        return es_token_blocklist(
+            jwt_payload["jti"], jwt_payload.get("sub"), jwt_payload.get("iat"),
+            exigir_disponibilidad=jwt_payload.get("type") == "refresh",
+        )
+
+    @app.errorhandler(RevocacionJwtNoDisponible)
+    def revocacion_no_disponible(_error):
+        return jsonify({"error": "No se pudo verificar la sesión. Intente nuevamente."}), 503
 
     @jwt.expired_token_loader
     def token_expirado(_jwt_header, _jwt_payload):
         return jsonify({"error": "Token expirado. Inicie sesión nuevamente."}), 401
 
     @jwt.invalid_token_loader
-    def token_invalido(error):
-        return jsonify({"error": f"Token inválido: {error}"}), 401
+    def token_invalido(_error):
+        return jsonify({"error": "Token inválido."}), 401
 
     @jwt.unauthorized_loader
-    def sin_autorizacion(error):
-        return jsonify({"error": f"Se requiere autenticación: {error}"}), 401
+    def sin_autorizacion(_error):
+        return jsonify({"error": "Se requiere autenticación."}), 401
 
 
 def _registrar_manejadores_errores(app: Flask) -> None:

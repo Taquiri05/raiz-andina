@@ -95,7 +95,7 @@ La [línea base vigente](../../AGENTS.md) y sus informes fechados se detallan en
 | ESC-09 | Cumple con pruebas | `test_rbac_sede.py`, `test_aislamiento_reservas_sede.py`, `test_seguimiento_autorizacion.py`, `test_pedido_socketio.py`, `test_cocina_socketio.py`, `test_carta_service.py`, `test_pedido_service.py`, `test_reservas_invitado_registrado.py` (un invitado o un cliente no ve ni cancela la reserva de otro; token inválido = 404 idéntico), `test_reservas_socketio.py` (salas de reserva por dueño y por sede) | — |
 | ESC-10 | Cumple con pruebas; parcial en carga local | `backend/tests/integration/test_rate_limiting.py`; IP real solo desde proxy confiable (Clean, commit `8a8e826`); L1 (`docs/evidencias/carga/RESUMEN.md`): 100 intentos/min, 5 validados por minuto y el resto 429 | En carga, comprobar que otras IP no se ven afectadas |
 | ESC-11 | Cumple con pruebas | `backend/tests/unit/test_pago_service.py` (firma y confirmación contra la pasarela), `backend/tests/integration/test_pago_routes.py` | El webhook real de Mercado Pago solo se prueba en los E2E `@mp` opcionales |
-| ESC-12 | Cumple con pruebas | `backend/tests/integration/test_auth_routes.py` (`test_token_revocado_no_sirve_tras_logout`, `test_refresh_con_token_revocado_falla`); `test_autenticacion_application.py`; en modo degradado, `test_redis_degradado.py` (*fail-open*) | — |
+| ESC-12 | Cumple con pruebas | `backend/tests/integration/test_auth_routes.py` (`test_token_revocado_no_sirve_tras_logout`, `test_refresh_con_token_revocado_falla`); `test_autenticacion_application.py`; en modo degradado, `test_redis_degradado.py` (acceso hasta expirar y renovación bloqueada) | — |
 | ESC-13 | Cumple; validado en MySQL de desarrollo con filas propias; falta repetir en base aislada | Pagos: `test_pago_service.py`, `test_pago_jobs.py`; stock: `test_inventario_pagos.py`; puntos: `backend/scripts/verificar_puntos_concurrentes.py` (MySQL de desarrollo, 4 corridas limpias tras corregir un deadlock) | Repetir el script en una base aislada `_test` |
 | ESC-14 | Cumple en entorno local | [ESC-14](../../docs/evidencias/escenarios/ESC-14.md), 26/11/2026. En MySQL 8.0.46, base Docker `raiz_andina_e2e`, diez intentos sobre la misma mesa y horario produjeron una reserva en la franja y nueve conflictos 409 por falta de disponibilidad | — |
 | ESC-15 | Cumple en entorno local la medida de stock | [ESC-15](../../docs/evidencias/escenarios/ESC-15.md), 26/11/2026. MySQL 8.0.46 descartable. 20 pagos confirmados, 21 movimientos y stock = suma de movimientos = 20,000 | Verificar el marcado de agotado en una corrida que consuma el stock. Esta corrida terminó con stock positivo |
@@ -201,12 +201,12 @@ La [línea base vigente](../../AGENTS.md) y sus informes fechados se detallan en
 | Estímulo | Redis deja de responder |
 | Artefacto | Caché, cola de pedidos |
 | Entorno | Operación normal |
-| Respuesta | Modo degradado: la carta se lee de MySQL, los pedidos y pagos se siguen guardando en MySQL; la revocación de JWT opera *fail-open* con aviso único y el límite de login usa respaldo local por proceso; el KDS consulta MySQL y puede resincronizarse al recargar |
+| Respuesta | Modo degradado: la carta se lee de MySQL, los pedidos y pagos se siguen guardando en MySQL; la comprobación de revocación del access token admite degradación hasta su vencimiento, el refresh se bloquea con 503 y el límite de login usa respaldo local por proceso; el KDS consulta MySQL y puede resincronizarse al recargar |
 | Medida | 0 pedidos perdidos; la carta sigue respondiendo (p95 ≤ 2 s en modo degradado) |
 | Tácticas | Redis no es fuente de verdad. La cola del KDS se consulta en MySQL (arch. §8.3; database §5). El cortocircuito limita la espera al fallar Redis ([análisis](../../docs/arquitectura/base-de-datos-y-cache.md#54-cuando-redis-cae)). |
 | Trazabilidad | RNF-04 |
 
-> El tiempo real (Socket.IO entre réplicas) y los límites de peticiones dependen de Redis; en modo degradado el KDS se actualiza al recargar.
+> El tiempo real (Socket.IO entre réplicas) y los límites de peticiones dependen de Redis. En modo degradado el KDS se actualiza al recargar. La sonda de disponibilidad devuelve 503 durante la caída y la sonda de proceso se mantiene disponible.
 
 #### ESC-08 · Webhook de pago perdido
 | Parte | Valor |

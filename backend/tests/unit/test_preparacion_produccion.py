@@ -1,6 +1,7 @@
 """Sub-bloque B3: SMTP real, seeds demo, proxy de confianza, Sentry opcional. Sin red, sin MySQL ni backend/.env."""
 import logging
 import smtplib
+import ssl
 import sys
 
 import pytest
@@ -8,17 +9,13 @@ import pytest
 from app.core.infrastructure.config_obligatoria import ConfiguracionIncompleta, validar_configuracion
 from app.core.infrastructure.observabilidad import inicializar_sentry
 from app.modules.autenticacion.infrastructure.mailer import CorreoSmtp
+from tests.config_produccion import valores_produccion
 
 CLAVE_FICTICIA = "ClaveFicticiaQueNoDebeAparecer#9"
 
 
 def _prod(**extra):
-    base = {
-        "ENTORNO": "production", "SQLALCHEMY_DATABASE_URI": "mysql+pymysql://u:p@h:3306/b",
-        "SECRET_KEY": "s", "JWT_SECRET_KEY": "j", "MAIL_BACKEND": "smtp", "MAIL_SMTP_HOST": "smtp.ejemplo.test",
-    }
-    base.update(extra)
-    return base
+    return valores_produccion(**{"MAIL_BACKEND": "smtp", "MAIL_SMTP_HOST": "smtp.ejemplo.test", **extra})
 
 
 # ------------------------------------------------------------------- B3.1 SMTP por entorno
@@ -62,7 +59,9 @@ class _SmtpFalso:
     def __exit__(self, *_):
         return False
 
-    def starttls(self):
+    def starttls(self, *, context):
+        assert context.verify_mode == ssl.CERT_REQUIRED
+        assert context.check_hostname
         self.llamadas.append(("tls",))
 
     def login(self, usuario, clave):

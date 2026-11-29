@@ -69,6 +69,7 @@ services:
     pull_policy: build
     build:
       context: ./backend
+      target: desarrollo
     environment: *backend-env
     ports:
       - "${BACKEND_HOST_PORT:-5000}:5000"
@@ -79,7 +80,7 @@ services:
         condition: service_healthy
     healthcheck:
       test:
-        ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/api/health')"]
+        ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/api/health/ready')"]
       interval: 10s
       timeout: 5s
       retries: 12
@@ -94,6 +95,7 @@ services:
     pull_policy: build
     build:
       context: ./backend
+      target: desarrollo
     environment: *backend-env
     ports:
       - "${BACKEND_REPLICA_HOST_PORT:-5001}:5000"
@@ -104,7 +106,7 @@ services:
         condition: service_healthy
     healthcheck:
       test:
-        ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/api/health')"]
+        ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/api/health/ready')"]
       interval: 10s
       timeout: 5s
       retries: 12
@@ -114,7 +116,19 @@ services:
     image: raiz-andina-backend:local
     pull_policy: never
     environment: *backend-env
-    command: ["sh", "-c", "python scheduler.py && exec python worker.py"]
+    command: ["python", "worker.py"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  scheduler:
+    image: raiz-andina-backend:local
+    pull_policy: never
+    environment: *backend-env
+    command: ["python", "scheduler.py"]
+    restart: unless-stopped
     depends_on:
       migrate:
         condition: service_completed_successfully

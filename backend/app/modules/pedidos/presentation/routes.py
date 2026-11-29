@@ -266,8 +266,8 @@ def _conciliar_pago_pendiente(codigo: str, pedido: dict) -> bool:
         return False
     try:
         return bool(crear_servicio_pagos().conciliar_pedido_bajo_demanda(codigo)["cambio"])
-    except Exception:  # noqa: BLE001 - el seguimiento debe responder aunque la conciliación falle
-        current_app.logger.exception("Conciliación bajo demanda fallida para el pedido %s.", codigo)
+    except Exception as error:  # noqa: BLE001 - el seguimiento debe responder aunque la conciliación falle
+        current_app.logger.error("Conciliación bajo demanda fallida (%s).", type(error).__name__)
         return False
 
 

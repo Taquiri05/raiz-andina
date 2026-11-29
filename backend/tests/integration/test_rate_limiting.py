@@ -82,3 +82,13 @@ class TestRateLimitLogin:
             assert respuesta.status_code != 429
 
         assert _intentar_login_desde(client, origen_no_confiable, "198.51.100.99").status_code == 429
+
+    def test_x_forwarded_for_no_reparte_el_limite(self, client, usuario_admin):
+        for intento in range(1, 7):
+            respuesta = client.post(
+                "/api/auth/login",
+                json={"email": "admin@prueba.com", "password": "password-incorrecto"},
+                headers={"X-Forwarded-For": f"198.51.100.{intento}"},
+                environ_overrides={"REMOTE_ADDR": "203.0.113.9"},
+            )
+            assert respuesta.status_code == (401 if intento < 6 else 429)

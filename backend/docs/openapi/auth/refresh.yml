@@ -30,3 +30,9 @@ responses:
       application/json:
         schema: {$ref: '#/components/schemas/Error'}
         example: {error: Usuario no encontrado.}
+  "503":
+    description: El almacén de revocación no está disponible. No se emite un token.
+    content:
+      application/json:
+        schema: {$ref: '#/components/schemas/Error'}
+        example: {error: No se pudo verificar la sesión. Intente nuevamente.}

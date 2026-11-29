@@ -1,0 +1,60 @@
+tags:
+- Sistema
+summary: Sonda de disponibilidad
+description: Pública. Comprueba MySQL y Redis sin revelar los destinos ni datos de conexión.
+responses:
+  '200':
+    description: Dependencias disponibles.
+    content:
+      application/json:
+        schema:
+          type: object
+          required: [status, dependencies]
+          properties:
+            status:
+              type: string
+              enum: [ok]
+            dependencies:
+              type: object
+              required: [mysql, redis]
+              properties:
+                mysql:
+                  type: string
+                  enum: [ok]
+                redis:
+                  type: string
+                  enum: [ok]
+        example:
+          status: ok
+          dependencies: {mysql: ok, redis: ok}
+  '503':
+    description: MySQL, Redis o ambos no están disponibles para la réplica.
+    content:
+      application/json:
+        schema:
+          type: object
+          required: [status, dependencies, error, codigo]
+          properties:
+            status:
+              type: string
+              enum: [unavailable]
+            dependencies:
+              type: object
+              required: [mysql, redis]
+              properties:
+                mysql:
+                  type: string
+                  enum: [ok, unavailable]
+                redis:
+                  type: string
+                  enum: [ok, unavailable]
+            error:
+              type: string
+            codigo:
+              type: string
+              enum: [DEPENDENCIAS_NO_DISPONIBLES]
+        example:
+          status: unavailable
+          dependencies: {mysql: ok, redis: unavailable}
+          error: El servicio no está disponible.
+          codigo: DEPENDENCIAS_NO_DISPONIBLES

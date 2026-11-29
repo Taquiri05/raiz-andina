@@ -92,8 +92,8 @@ def _al_detectar_pago_tardio(datos: dict) -> None:
     reembolso de inmediato con el tiempo de espera corto de la pasarela. Si falla, lo cubre el job de reintento."""
     try:
         crear_procesador_pago_tardio().ejecutar(int(datos["pago_id"]))
-    except Exception:  # noqa: BLE001
-        logger.exception("Falló el reembolso inmediato del pago tardío %s; lo recogerá el job", datos.get("pago_id"))
+    except Exception as error:  # noqa: BLE001
+        logger.error("Falló el reembolso inmediato; lo recogerá el job (%s).", type(error).__name__)
 
 
 def registrar_suscriptores() -> None:

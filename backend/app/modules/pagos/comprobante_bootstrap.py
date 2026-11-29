@@ -107,8 +107,8 @@ def _encolar_comprobante(datos: dict) -> None:
         return
     try:
         obtener_encolador().encolar_envio_comprobante(int(pago_id))
-    except Exception:  # noqa: BLE001
-        logger.exception("Falló el encolado del comprobante del pago %s", pago_id)
+    except Exception as error:  # noqa: BLE001
+        logger.error("Falló el encolado del comprobante (%s).", type(error).__name__)
 
 
 def _encolar_correo_reembolso(datos: dict) -> None:
@@ -118,8 +118,8 @@ def _encolar_correo_reembolso(datos: dict) -> None:
         return
     try:
         obtener_encolador().encolar_correo_reembolso(int(pago_id))
-    except Exception:  # noqa: BLE001
-        logger.exception("Falló el encolado del correo de reembolso del pago %s", pago_id)
+    except Exception as error:  # noqa: BLE001
+        logger.error("Falló el encolado del correo de reembolso (%s).", type(error).__name__)
 
 
 def registrar_suscriptores() -> None:

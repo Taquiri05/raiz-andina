@@ -1,5 +1,9 @@
 # Dependencias SOLO de desarrollo y pruebas (la imagen de producción instala requirements.txt).
 -r requirements.txt
 
+pytest==9.0.3
+pytest-cov==6.0.0
+fakeredis==2.38.0
+
 # Validación de /apispec.json contra la norma OpenAPI 3.0 (IS-488, Apache-2.0)
 openapi-spec-validator==0.7.2

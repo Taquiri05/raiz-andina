@@ -62,7 +62,7 @@ class AnularPagosPendientes:
                     logger.info("Pago %s anulado en origen", etiqueta)
                 resultados.append(resultado)
             except ErrorPasarelaAnulacion as error:
-                logger.warning("No se pudo anular el pago %s en origen: %s", etiqueta, error)
+                logger.warning("No se pudo anular el pago %s en origen (%s).", etiqueta, type(error).__name__)
                 resultados.append("error")
             except Exception as error:  # noqa: BLE001 - jamás impide la cancelación
                 logger.warning("Fallo inesperado al anular el pago %s (%s)", etiqueta, error.__class__.__name__)

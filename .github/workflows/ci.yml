@@ -12,13 +12,42 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  security-audit:
+    name: Production dependency audits
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - name: Audit Python production dependencies
+        uses: pypa/gh-action-pip-audit@v1.1.0
+        with:
+          inputs: backend/requirements.txt
+      - name: Audit npm production dependencies
+        if: always()
+        run: npm audit --omit=dev
+        working-directory: frontend
+      - name: Audit Python development dependencies
+        if: always()
+        uses: pypa/gh-action-pip-audit@v1.1.0
+        with:
+          inputs: backend/requirements-dev.txt
+      - name: Audit npm development dependencies with documented exceptions
+        if: always()
+        run: npm run audit:dev
+        working-directory: frontend
+
   backend-tests:
     name: Backend tests
     runs-on: ubuntu-latest
     env:
       FLASK_ENV: testing
-      SECRET_KEY: ci-test-secret-not-for-production
-      JWT_SECRET_KEY: ci-test-jwt-secret-not-for-production
+      SECRET_KEY: ci-test-session-key-only-not-for-production
+      JWT_SECRET_KEY: ci-test-jwt-signing-key-only-not-for-production
       RATELIMIT_LOGIN: 5 per minute
     steps:
       - uses: actions/checkout@v7
@@ -26,9 +55,14 @@ jobs:
         with:
           python-version: "3.13"
           cache: pip
-          cache-dependency-path: backend/requirements*.txt
+          cache-dependency-path: |
+            backend/requirements*.txt
+            backend/constraints.txt
       - name: Install backend dependencies
         run: python -m pip install -r requirements-dev.txt
+        working-directory: backend
+      - name: Check installed backend dependencies
+        run: python -m pip check
         working-directory: backend
       - name: Check Clean Architecture dependencies
         run: pytest -q tests/architecture
@@ -85,7 +119,7 @@ jobs:
       mysql:
         image: mysql:8.0
         env:
-          MYSQL_DATABASE: raiz_andina_ci
+          MYSQL_DATABASE: raiz_andina_e2e
           MYSQL_USER: raiz_andina
           MYSQL_PASSWORD: ci-app-password
           MYSQL_ROOT_PASSWORD: ci-root-password
@@ -111,13 +145,13 @@ jobs:
       PLAYWRIGHT_FLASK_ENV: development
       PERMITIR_SEED_DEMO: "1"
       MAIL_BACKEND: archivo
-      # CI usa su propia base (raiz_andina_ci, ya migrada y sembrada): sin la base E2E local ni su reinicio automático.
-      PW_E2E_DB: "0"
+      # MySQL es un servicio efímero de CI. Playwright verifica el aislamiento antes de migrar y sembrar.
+      PW_E2E_DB: "1"
       PLAYWRIGHT_BACKEND_PYTHON: python
-      DATABASE_URL_DEV: mysql+pymysql://raiz_andina:ci-app-password@127.0.0.1:3306/raiz_andina_ci
+      DATABASE_URL_DEV: mysql+pymysql://raiz_andina:ci-app-password@127.0.0.1:3306/raiz_andina_e2e
       REDIS_URL: redis://127.0.0.1:6379/0
-      SECRET_KEY: ci-e2e-secret-not-for-production
-      JWT_SECRET_KEY: ci-e2e-jwt-secret-not-for-production
+      SECRET_KEY: ci-e2e-session-key-only-not-for-production
+      JWT_SECRET_KEY: ci-e2e-jwt-signing-key-only-not-for-production
       CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
       FRONTEND_URL: http://localhost:5173
       RATELIMIT_LOGIN: 100 per minute
@@ -130,14 +164,16 @@ jobs:
         with:
           python-version: "3.13"
           cache: pip
-          cache-dependency-path: backend/requirements.txt
+          cache-dependency-path: |
+            backend/requirements*.txt
+            backend/constraints.txt
       - uses: actions/setup-node@v7
         with:
           node-version: "24"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - name: Install backend dependencies
-        run: python -m pip install -r requirements.txt
+        run: python -m pip install -r requirements-dev.txt
         working-directory: backend
       - name: Install frontend dependencies
         run: npm ci
@@ -147,12 +183,6 @@ jobs:
         working-directory: frontend
       - name: Check Clean Architecture dependencies
         run: pytest -q tests/architecture
-        working-directory: backend
-      - name: Apply migrations
-        run: flask --app run:app db upgrade
-        working-directory: backend
-      - name: Load E2E seed data
-        run: python seed.py
         working-directory: backend
       - name: Run E2E except Mercado Pago card tests
         # El worker RQ genera las exportaciones largas de reportes; se cierra al terminar este paso.
@@ -180,7 +210,7 @@ jobs:
       mysql:
         image: mysql:8.0
         env:
-          MYSQL_DATABASE: raiz_andina_ci
+          MYSQL_DATABASE: raiz_andina_e2e
           MYSQL_USER: raiz_andina
           MYSQL_PASSWORD: ci-app-password
           MYSQL_ROOT_PASSWORD: ci-root-password
@@ -201,18 +231,18 @@ jobs:
           --health-timeout=3s
           --health-retries=20
     env:
-      FLASK_ENV: production
-      PLAYWRIGHT_FLASK_ENV: production
-      # Config de producción pero con datos de demostración: el seed solo crea los usuarios demo con este permiso explícito.
+      # Sandbox con MySQL, Redis y frontend HTTP locales; la configuración productiva se prueba en pytest.
+      FLASK_ENV: development
+      PLAYWRIGHT_FLASK_ENV: development
       PERMITIR_SEED_DEMO: "1"
       MAIL_BACKEND: archivo
-      # CI usa su propia base (raiz_andina_ci, ya migrada y sembrada): sin la base E2E local ni su reinicio automático.
-      PW_E2E_DB: "0"
+      # MySQL es un servicio efímero de CI. Playwright verifica el aislamiento antes de migrar y sembrar.
+      PW_E2E_DB: "1"
       PLAYWRIGHT_BACKEND_PYTHON: python
-      DATABASE_URL: mysql+pymysql://raiz_andina:ci-app-password@127.0.0.1:3306/raiz_andina_ci
+      DATABASE_URL_DEV: mysql+pymysql://raiz_andina:ci-app-password@127.0.0.1:3306/raiz_andina_e2e
       REDIS_URL: redis://127.0.0.1:6379/0
-      SECRET_KEY: ci-e2e-secret-not-for-production
-      JWT_SECRET_KEY: ci-e2e-jwt-secret-not-for-production
+      SECRET_KEY: ci-e2e-session-key-only-not-for-production
+      JWT_SECRET_KEY: ci-e2e-jwt-signing-key-only-not-for-production
       CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
       FRONTEND_URL: http://localhost:5173
       RATELIMIT_LOGIN: 100 per minute
@@ -237,7 +267,9 @@ jobs:
         with:
           python-version: "3.13"
           cache: pip
-          cache-dependency-path: backend/requirements.txt
+          cache-dependency-path: |
+            backend/requirements*.txt
+            backend/constraints.txt
       - uses: actions/setup-node@v7
         if: steps.mp-secrets.outputs.available == 'true'
         with:
@@ -246,7 +278,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Install backend dependencies
         if: steps.mp-secrets.outputs.available == 'true'
-        run: python -m pip install -r requirements.txt
+        run: python -m pip install -r requirements-dev.txt
         working-directory: backend
       - name: Install frontend dependencies
         if: steps.mp-secrets.outputs.available == 'true'
@@ -259,12 +291,6 @@ jobs:
       - name: Check Clean Architecture dependencies
         if: steps.mp-secrets.outputs.available == 'true'
         run: pytest -q tests/architecture
-        working-directory: backend
-      - name: Apply migrations and load seed data
-        if: steps.mp-secrets.outputs.available == 'true'
-        run: |
-          flask --app run:app db upgrade
-          python seed.py
         working-directory: backend
       - name: Run Mercado Pago card tests only
         if: steps.mp-secrets.outputs.available == 'true'
@@ -288,7 +314,7 @@ jobs:
 
   ci-ok:
     name: CI required checks
-    needs: [backend-tests, frontend-build, e2e]
+    needs: [security-audit, backend-tests, frontend-build, e2e]
     runs-on: ubuntu-latest
     steps:
       - run: echo "Required CI checks passed."

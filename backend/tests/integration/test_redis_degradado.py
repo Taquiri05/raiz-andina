@@ -124,6 +124,45 @@ def test_ruta_jwt_y_logout_hacen_fail_open_si_redis_cae(
     assert len(avisos) == 1
 
 
+@pytest.mark.parametrize("marca", ["error", "ilegible", "circuito"])
+def test_refresh_sin_revocacion_verificable_devuelve_503_sin_emitir(
+    app, client, usuario_admin, token_admin, monkeypatch, caplog, marca
+):
+    login = client.post("/api/auth/login", json={"email": "admin@prueba.com", "password": "Admin123!"})
+    assert login.status_code == 200
+    refresh = login.get_json()["refresh_token"]
+    cabecera = {"Authorization": f"Bearer {refresh}"}
+    sano = app.extensions["redis"]
+
+    class RedisSinMarca:
+        def exists(self, _clave):
+            return 0
+
+        def get(self, _clave):
+            if marca == "error":
+                raise redis.exceptions.ConnectionError("detalle privado simulado")
+            if marca == "circuito":
+                from app.extensions import CircuitoRedisAbierto
+
+                raise CircuitoRedisAbierto("detalle privado simulado")
+            return "marca ilegible"
+
+    monkeypatch.setitem(app.extensions, "redis", RedisSinMarca())
+    respuesta = client.post("/api/auth/refresh", headers=cabecera)
+
+    assert respuesta.status_code == 503
+    assert respuesta.get_json() == {"error": "No se pudo verificar la sesión. Intente nuevamente."}
+    assert respuesta.headers["Cache-Control"] == "no-store"
+    assert refresh not in caplog.text
+    assert "detalle privado simulado" not in caplog.text
+    assert client.get("/api/auth/perfil", headers=token_admin).status_code == 200
+
+    monkeypatch.setitem(app.extensions, "redis", sano)
+    recuperado = client.post("/api/auth/refresh", headers=cabecera)
+    assert recuperado.status_code == 200
+    assert "access_token" in recuperado.get_json()
+
+
 class RedLenta:
     """Cliente real con cortocircuito cuya conexión tarda 2,5 s simulados en fallar (DNS de un Redis detenido)."""
 

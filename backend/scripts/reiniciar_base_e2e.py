@@ -10,15 +10,20 @@ Resguardos (cualquiera que falle detiene el script SIN ejecutar nada destructivo
   * se niega con la configuración de producción (FLASK_ENV=production);
   * el script fija él mismo DB_NAME_OVERRIDE=raiz_andina_e2e (no depende del entorno del llamador);
   * se niega si el servidor de MySQL no es local (localhost / 127.0.0.1 / ::1);
+  * comprueba la API por HTTP, la identidad MySQL y los permisos efectivos limitados al esquema de pruebas;
   * antes de CADA sentencia destructiva consulta `SELECT DATABASE()` y exige exactamente `raiz_andina_e2e`;
   * nunca ejecuta DROP DATABASE: solo borra las tablas de esa base y vuelve a crearlas con las migraciones;
   * no imprime credenciales ni la cadena de conexión (la salida del seed, que muestra las cuentas, se descarta).
 """
 import contextlib
 import io
+import json
 import os
+import re
 import sys
 from pathlib import Path
+from threading import Thread
+from urllib.request import urlopen
 
 BASE_E2E = "raiz_andina_e2e"
 HOSTS_LOCALES = frozenset({"localhost", "127.0.0.1", "::1"})
@@ -37,7 +42,57 @@ def verificar_base(conexion):
     """Guarda: la conexión debe estar apuntando a `raiz_andina_e2e` AHORA MISMO."""
     actual = conexion.execute("SELECT DATABASE()").fetchone()[0]
     if actual != BASE_E2E:
-        raise ReinicioNoPermitido(f"La conexión apunta a '{actual}', no a '{BASE_E2E}'. No se ejecuta nada destructivo.")
+        raise ReinicioNoPermitido("La conexión MySQL no apunta a la base E2E exacta.")
+
+
+def verificar_grants(conexion):
+    """Comprueba la cuenta efectiva y que solo tiene privilegios en el esquema E2E."""
+    usuario, revocaciones_parciales = conexion.execute(
+        "SELECT CURRENT_USER(), @@partial_revokes"
+    ).fetchone()
+    if not usuario or not usuario.split("@", 1)[0]:
+        raise ReinicioNoPermitido("No se pudo confirmar el usuario efectivo de MySQL.")
+
+    destino_exacto = "\x60" + BASE_E2E.replace("_", "\\_") + "\x60.*"
+    destinos = {destino_exacto}
+    if revocaciones_parciales:
+        destinos.add(f"\x60{BASE_E2E}\x60.*")
+
+    autorizado = False
+    for fila in conexion.execute("SHOW GRANTS FOR CURRENT_USER()").fetchall():
+        sentencia = fila[0]
+        grant = re.match(r"^GRANT (.+?) ON (.+?) TO ", sentencia, re.ASCII)
+        if not grant or "WITH GRANT OPTION" in sentencia.upper():
+            raise ReinicioNoPermitido("El usuario MySQL tiene roles u opciones de delegación.")
+        privilegios, destino = grant.groups()
+        if privilegios == "USAGE" and destino == "*.*":
+            continue
+        if destino == f"\x60{BASE_E2E}\x60.*" and not revocaciones_parciales:
+            raise ReinicioNoPermitido("El permiso del esquema E2E contiene guiones bajos sin escapar.")
+        if destino not in destinos:
+            raise ReinicioNoPermitido("El usuario MySQL tiene permisos fuera de la base E2E exacta.")
+        autorizado = True
+    if not autorizado:
+        raise ReinicioNoPermitido("No se encontraron permisos exclusivos de la base E2E.")
+
+
+def verificar_health(app):
+    """Consulta el contrato por HTTP en un servidor local y efímero."""
+    from werkzeug.serving import make_server
+
+    with make_server("127.0.0.1", 0, app) as servidor:
+        hilo = Thread(target=servidor.serve_forever, daemon=True)
+        hilo.start()
+        try:
+            url = f"http://127.0.0.1:{servidor.server_port}/api/health"
+            with urlopen(url, timeout=5) as respuesta:
+                if respuesta.status != 200 or json.load(respuesta).get("database") != BASE_E2E:
+                    raise ReinicioNoPermitido("La API no confirma la base E2E exacta.")
+        except (OSError, ValueError, AttributeError) as error:
+            raise ReinicioNoPermitido("No se pudo verificar la respuesta de la API.") from error
+        finally:
+            servidor.shutdown()
+            hilo.join()
 
 
 def _ejecutar_destructiva(conexion, sentencia):
@@ -74,7 +129,7 @@ def reiniciar(conexion, host, migrar, sembrar):
     return borradas
 
 
-def main():
+def main(*, solo_verificar=False):
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     if os.getenv("FLASK_ENV", "development") == "production":
@@ -88,11 +143,13 @@ def main():
 
     from flask_migrate import upgrade
     from sqlalchemy import text
+    from sqlalchemy.exc import SQLAlchemyError
     from app import create_app
     from app.extensions import db
 
-    app = create_app("development")
     try:
+        app = create_app("development")
+        verificar_health(app)
         with app.app_context():
             class _Conexion:  # adaptador mínimo: execute(str) -> resultado
                 def __init__(self, c):
@@ -102,8 +159,16 @@ def main():
                     return self._c.execute(text(sql))
 
             host = db.engine.url.host
+            verificar_host_local(host)
+            if db.engine.dialect.name != "mysql" or db.engine.url.database != BASE_E2E:
+                raise ReinicioNoPermitido("La conexión configurada debe ser MySQL y apuntar a la base E2E.")
             with db.engine.connect() as c:
                 conexion = _Conexion(c)
+                verificar_base(conexion)
+                verificar_grants(conexion)
+                if solo_verificar:
+                    print("API HTTP 200, base E2E y permisos exclusivos confirmados.")
+                    return 0
 
                 def migrar():
                     c.commit()
@@ -121,7 +186,14 @@ def main():
     except ReinicioNoPermitido as exc:
         print(f"RESGUARDO: {exc}")
         return 3
+    except (SQLAlchemyError, RuntimeError, OSError) as error:
+        print(f"RESGUARDO: No se pudo completar la operación E2E ({type(error).__name__}).")
+        return 4
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    import argparse
+
+    argumentos = argparse.ArgumentParser(description=__doc__)
+    argumentos.add_argument("--verificar", action="store_true", help="Solo verifica el aislamiento.")
+    sys.exit(main(solo_verificar=argumentos.parse_args().verificar))

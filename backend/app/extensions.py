@@ -288,6 +288,10 @@ def get_redis():
     return current_app.extensions["redis"]
 
 
+def origenes_cors(app: Flask) -> list[str]:
+    return [origen.strip() for origen in (app.config.get("CORS_ORIGINS") or "").split(",") if origen.strip()]
+
+
 def init_socketio(app: Flask) -> None:
     """
     Inicializa Socket.IO con los mismos orígenes que CORS (RF-PED-05).
@@ -301,7 +305,9 @@ def init_socketio(app: Flask) -> None:
     (ver `app.sockets.registrar_eventos`) en vez de depender de decoradores
     a nivel de módulo, que solo se ejecutarían una vez por proceso.
     """
-    origins = [o.strip() for o in app.config.get("CORS_ORIGINS", "").split(",") if o.strip()]
+    origenes = origenes_cors(app)
+    if not origenes:
+        origenes = None if app.config.get("ENTORNO") == "production" else "*"
     # Flask-SocketIO conserva ``server_options`` al volver a ejecutar
     # ``init_app`` sobre esta extensión global. Sin limpiarlas, una app de
     # producción creada antes deja su RedisManager en la siguiente app de
@@ -316,7 +322,7 @@ def init_socketio(app: Flask) -> None:
             "message_queue": app.config["SOCKETIO_MESSAGE_QUEUE"],
             "channel": app.config["SOCKETIO_REDIS_CHANNEL"],
         }
-    socketio.init_app(app, cors_allowed_origins=origins or "*", **opciones)
+    socketio.init_app(app, cors_allowed_origins=origenes, **opciones)
 
     from app.sockets import registrar_eventos
 
@@ -354,17 +360,28 @@ def revocar_sesiones_usuario(usuario_id: int) -> None:
         registrar_redis_recuperado()
 
 
-def es_token_blocklist(jti: str, usuario_id: int | str | None = None, emitido_en: int | None = None) -> bool:
-    """Verifica un JTI (y, si se informan, la marca de cierre de sesiones de la cuenta); ante caída de Redis, fail-open."""
+class RevocacionJwtNoDisponible(RuntimeError):
+    """El almacén no pudo confirmar si el token está revocado."""
+
+
+def es_token_blocklist(
+    jti: str,
+    usuario_id: int | str | None = None,
+    emitido_en: int | None = None,
+    *,
+    exigir_disponibilidad: bool = False,
+) -> bool:
+    """Consulta el JTI y la marca de cierre de sesiones. El refresh exige una respuesta fiable."""
     try:
         bloqueado = get_redis().exists(f"{_PREFIJO_BLOCKLIST}{jti}") > 0
         if not bloqueado and usuario_id is not None and emitido_en is not None:
             desde = get_redis().get(f"{_PREFIJO_SESIONES}{int(usuario_id)}")
             bloqueado = desde is not None and int(emitido_en) <= int(desde)
-    except redis_lib.exceptions.RedisError as error:
-        # Decisión explícita: la exposición se limita al TTL de access JWT
-        # (15 min), evitando que una caída de Redis derribe rutas protegidas.
+    except (redis_lib.exceptions.RedisError, ValueError) as error:
         registrar_redis_no_disponible("consultar token revocado", error)
+        if exigir_disponibilidad:
+            raise RevocacionJwtNoDisponible() from None
+        # Un access token firmado sigue siendo válido hasta expirar, sin poder renovarse.
         return False
     registrar_redis_recuperado()
     return bloqueado

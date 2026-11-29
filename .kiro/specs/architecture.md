@@ -139,7 +139,7 @@ backend/
 │   ├── routes/ services/ integrations/ compat/   # Fachadas de compatibilidad (ver §5.4)
 │   ├── jobs/                  # Entradas heredadas de tareas RQ (pagos y pedidos)
 │   └── utils/ schemas/ sockets.py
-├── scheduler.py               # programa las tareas periódicas en rq-scheduler
+├── scheduler.py               # registra y transfiere las tareas periódicas a RQ
 ├── worker.py                  # proceso worker (mismo código)
 ├── seed.py                    # datos de demostración
 ├── run.py / Procfile          # entrada del proceso web
@@ -213,7 +213,7 @@ Un solo código, dos tipos de proceso:
 | **web** | API REST + Socket.IO | Horizontal (N réplicas, sin estado) |
 | **worker** | Tareas en segundo plano y programadas (ver tabla) | 1 réplica (suficiente para la carga objetivo) |
 
-Tareas del worker (cola en Redis con **RQ**; programación con **rq-scheduler** en `backend/scheduler.py`). **Real:** se programan cinco tareas con intervalo (autocancelación 60 s, conciliación 120 s, alerta de demora 60 s, No-show 60 s, reconciliación de mesas 60 s) más el cron diario de niveles. Las exportaciones PDF/Excel **no existen** (pendiente):
+Tareas del worker en la cola `default` de **RQ**. El proceso independiente `backend/scheduler.py` registra siete tareas con intervalos y un cron diario. Cada transferencia de una ocurrencia periódica guarda el siguiente vencimiento en la misma transacción Redis. Las exportaciones se encolan bajo demanda y los reintentos diferidos de RQ los gestiona el worker.
 
 | Tarea | Frecuencia | Requisito |
 |-------|------------|-----------|
@@ -406,7 +406,7 @@ Reglas del flujo: el pedido en mesa **no pasa por Mercado Pago** ni por el webho
 
 > **Claves de Redis reales:** `carta:publica:sede:{id}` (caché de carta, TTL 5 min), `carta:publica:sedes`, `carta:cache:aciertos` y `carta:cache:fallos` (contadores), `jwt:revocado:{jti}` (revocación), prefijo `limite` (Flask-Limiter) y las colas de RQ. No existe `cola:sede:{id}` (ver §8.3). Evidencia: `menu/infrastructure/carta_cache.py`, `app/extensions.py`, `config.py`.
 
-> **Modo degradado de Redis:** Redis no es fuente de verdad. Si deja de responder, la carta se consulta directamente de MySQL y pedidos y pagos siguen persistiendo en MySQL, sin responder 500 por una operación de caché. La revocación de JWT opera *fail-open* (exposición máxima de 15 min por la vida del acceso) y deja un aviso único en el log; el límite de login usa respaldo en memoria por proceso con el mismo umbral de 5 intentos por minuto. El evento también se registra sin llenar el log por cada petición. Al volver Redis, la cola se reconstruye desde MySQL.
+> **Modo degradado de Redis:** Redis no es fuente de verdad. Si deja de responder, la carta se consulta directamente de MySQL y pedidos y pagos siguen persistiendo en MySQL, sin responder 500 por una operación de caché. La comprobación de revocación de access tokens opera *fail-open* hasta su vencimiento (15 min). El refresh devuelve 503 cuando el estado no puede verificarse. Las escrituras de revocación fallidas durante la caída no se reintentan y pueden permitir el uso posterior de un refresh aún vigente. Se deja un aviso de la caída en el log, y el límite de login usa respaldo en memoria por proceso con el mismo umbral de 5 intentos por minuto. El evento también se registra sin llenar el log por cada petición. Al volver Redis, la cola se reconstruye desde MySQL.
 
 > **Nota:** todas las funciones de Redis (caché, cola de pedidos, cola de trabajos RQ, pub/sub de Socket.IO, rate limiting y revocación de tokens) corren sobre una sola instancia de Upstash (plan gratuito, 500K comandos/mes). Es suficiente para el alcance del proyecto, pero durante las pruebas de carga con Locust (Fase 4) se debe vigilar el consumo de comandos; si se acerca al límite, se evalúa subir de plan o separar alguna función a otra instancia.
 

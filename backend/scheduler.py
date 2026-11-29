@@ -1,98 +1,133 @@
-"""Programa jobs periódicos de pagos y pedidos
-(RN-03, HU-19 CA4) en RQ Scheduler.
+"""Registra y transfiere las tareas periódicas a la cola default de RQ."""
 
-Uso: python scheduler.py (déjalo corriendo junto a `worker.py`; el propio
-scheduler solo encola el job, `worker.py` lo ejecuta).
-"""
-import os
+import logging
 from datetime import datetime, timezone
 
-import redis
+from crontab import CronTab
+from redis.backoff import NoBackoff
+from redis.exceptions import RedisError, WatchError
+from redis.retry import Retry
 from rq_scheduler import Scheduler
+from worker import COLAS, conexion_redis_rq
 
-from app.jobs.pago_jobs import ejecutar_conciliacion_pagos
-from app.modules.pagos.presentation.jobs import ejecutar_reintento_reembolsos_tardios
-from app.modules.atencion_mesa.presentation.jobs import ejecutar_reconciliacion_mesas
-from app.modules.fidelizacion.presentation.jobs import ejecutar_recalculo_niveles
-from app.modules.reservas.presentation.jobs import ejecutar_cancelacion_no_show
-from app.modules.lista_espera.presentation.jobs import ejecutar_ciclo_lista_espera
-from app.jobs.pedido_jobs import (
-    ejecutar_alerta_pedidos_demorados,
-    ejecutar_cancelacion_automatica,
-)
-from config import config
+logger = logging.getLogger(__name__)
 
-# Cada cuántos segundos se revisa qué pedidos vencieron. La ventana real de
-# cancelación la da el Parametro `pedido_pago_expira_min` (no este valor).
-INTERVALO_SEGUNDOS = 60
-NOMBRE_JOB = "app.jobs.pedido_jobs.ejecutar_cancelacion_automatica"
-INTERVALO_CONCILIACION_SEGUNDOS = 120
-NOMBRE_JOB_CONCILIACION = "app.jobs.pago_jobs.ejecutar_conciliacion_pagos"
-# El umbral real lo da el Parametro `pedido_alerta_min` (15 por defecto).
-INTERVALO_ALERTA_DEMORA_SEGUNDOS = 60
-INTERVALO_NO_SHOW_SEGUNDOS = 60
-NOMBRE_JOB_NO_SHOW = "app.modules.reservas.presentation.jobs.ejecutar_cancelacion_no_show"
-INTERVALO_LISTA_ESPERA_SEGUNDOS = 60
-NOMBRE_JOB_LISTA_ESPERA = "app.modules.lista_espera.presentation.jobs.ejecutar_ciclo_lista_espera"
-INTERVALO_MESAS_SEGUNDOS = 60
-INTERVALO_REEMBOLSO_TARDIO_SEGUNDOS = 120
-NOMBRE_JOB_MESAS = "app.modules.atencion_mesa.presentation.jobs.ejecutar_reconciliacion_mesas"
-NOMBRE_JOB_REEMBOLSO_TARDIO = "app.modules.pagos.presentation.jobs.ejecutar_reintento_reembolsos_tardios"
-# RN-09: 03:00 hora de Lima = 08:00 UTC (Lima no tiene horario de verano); rq-scheduler cron va en UTC.
-CRON_NIVELES_UTC = "0 8 * * *"
-NOMBRE_JOB_NIVELES = "app.modules.fidelizacion.presentation.jobs.ejecutar_recalculo_niveles"
-NOMBRE_JOB_ALERTA_DEMORA = (
-    "app.modules.pedidos.presentation.jobs.ejecutar_alerta_pedidos_demorados"
-)
+# 03:00 Lima equivale a 08:00 UTC. Los intervalos son los de la versión anterior.
+TAREAS_PERIODICAS = {
+    "app.modules.pedidos.presentation.jobs.ejecutar_cancelacion_automatica": 60,
+    "app.modules.pagos.presentation.jobs.ejecutar_conciliacion_pagos": 120,
+    "app.modules.pedidos.presentation.jobs.ejecutar_alerta_pedidos_demorados": 60,
+    "app.modules.reservas.presentation.jobs.ejecutar_cancelacion_no_show": 60,
+    "app.modules.atencion_mesa.presentation.jobs.ejecutar_reconciliacion_mesas": 60,
+    "app.modules.lista_espera.presentation.jobs.ejecutar_ciclo_lista_espera": 60,
+    "app.modules.pagos.presentation.jobs.ejecutar_reintento_reembolsos_tardios": 120,
+    "app.modules.fidelizacion.presentation.jobs.ejecutar_recalculo_niveles": "0 8 * * *",
+}
+
+_ALIAS_HISTORICOS = {
+    "app.jobs.pedido_jobs.ejecutar_cancelacion_automatica":
+        "app.modules.pedidos.presentation.jobs.ejecutar_cancelacion_automatica",
+    "app.jobs.pedido_jobs.ejecutar_alerta_pedidos_demorados":
+        "app.modules.pedidos.presentation.jobs.ejecutar_alerta_pedidos_demorados",
+    "app.jobs.pago_jobs.ejecutar_conciliacion_pagos":
+        "app.modules.pagos.presentation.jobs.ejecutar_conciliacion_pagos",
+}
+
+
+def proximo_cron(frecuencia, ahora):
+    return CronTab(frecuencia).next(now=ahora, return_datetime=True)
+
+
+class SchedulerPeriodico(Scheduler):
+    """Pospone cada ocurrencia y la encola con su propio ID en una transacción."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.periodicos_registrados = False
+
+    def registrar_tareas(self):
+        conservadas = set()
+        for job in self.get_jobs():
+            nombre = _ALIAS_HISTORICOS.get(job.func_name, job.func_name)
+            if nombre not in TAREAS_PERIODICAS or job.origin != self.queue_name:
+                continue
+            frecuencia = TAREAS_PERIODICAS[nombre]
+            campo = "interval" if isinstance(frecuencia, int) else "cron_string"
+            if (
+                nombre not in conservadas and job.meta.get(campo) == frecuencia
+                and job.meta.get("repeat") is None and not job.meta.get("use_local_timezone")
+            ):
+                conservadas.add(nombre)
+            else:
+                self.cancel(job)
+
+        ahora = datetime.now(timezone.utc)
+        for nombre, frecuencia in TAREAS_PERIODICAS.items():
+            if nombre in conservadas:
+                continue
+            job_id = f"raiz-andina-periodico-{nombre.rsplit('.', 1)[1]}"
+            if isinstance(frecuencia, int):
+                self.schedule(ahora, nombre, interval=frecuencia, id=job_id)
+            else:
+                self.schedule(
+                    proximo_cron(frecuencia, ahora), nombre, id=job_id,
+                    meta={"cron_string": frecuencia, "use_local_timezone": False}, result_ttl=-1,
+                )
+        logger.info("Tareas periódicas registradas: %d", len(TAREAS_PERIODICAS))
+
+    def enqueue_jobs(self):
+        # Scheduler.run llama a este método bajo su bloqueo Redis.
+        if not self.periodicos_registrados:
+            self.registrar_tareas()
+            self.periodicos_registrados = True
+        return super().enqueue_jobs()
+
+    def enqueue_job(self, job):
+        nombre = _ALIAS_HISTORICOS.get(job.func_name, job.func_name)
+        frecuencia = TAREAS_PERIODICAS.get(nombre)
+        if frecuencia is None or job.origin != self.queue_name:
+            return super().enqueue_job(job)
+
+        ahora = datetime.now(timezone.utc)
+        proxima = (
+            ahora.timestamp() + frecuencia
+            if isinstance(frecuencia, int)
+            else proximo_cron(frecuencia, ahora).timestamp()
+        )
+        # WATCH impide un segundo encolamiento si otra instancia adelantó la
+        # misma ocurrencia. MULTI también protege un reinicio tras el encolado.
+        try:
+            with self.connection.pipeline() as transaccion:
+                transaccion.watch(self.scheduled_jobs_key)
+                vencimiento = transaccion.zscore(self.scheduled_jobs_key, job.id)
+                if vencimiento is None or vencimiento > ahora.timestamp():
+                    return
+                # RQ 2.1 llama a MULTI al preparar este job en el pipeline.
+                self.get_queue_for_job(job).enqueue_call(
+                    nombre, args=job.args, kwargs=job.kwargs, timeout=job.timeout,
+                    pipeline=transaccion,
+                )
+                transaccion.zadd(self.scheduled_jobs_key, {job.id: proxima})
+                transaccion.execute()
+        except WatchError:
+            # El siguiente ciclo vuelve a evaluar los vencimientos en Redis.
+            return
+
+
+def main():
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
+    conexion = conexion_redis_rq(
+        socket_connect_timeout=2, socket_timeout=2, retry=Retry(NoBackoff(), 0),
+    )
+    try:
+        SchedulerPeriodico(COLAS[0], connection=conexion, interval=10).run()
+    except RedisError as error:
+        logger.error("Scheduler interrumpido (%s)", type(error).__name__)
+        return 1
+    finally:
+        conexion.close()
+    return 0
 
 
 if __name__ == "__main__":
-    redis_url = config[os.getenv("FLASK_ENV", "development")].REDIS_URL
-    conexion = redis.from_url(redis_url)
-    scheduler = Scheduler(connection=conexion)
-
-    jobs = (
-        (NOMBRE_JOB, ejecutar_cancelacion_automatica, INTERVALO_SEGUNDOS),
-        (
-            NOMBRE_JOB_CONCILIACION,
-            ejecutar_conciliacion_pagos,
-            INTERVALO_CONCILIACION_SEGUNDOS,
-        ),
-        (
-            NOMBRE_JOB_ALERTA_DEMORA,
-            ejecutar_alerta_pedidos_demorados,
-            INTERVALO_ALERTA_DEMORA_SEGUNDOS,
-        ),
-        (NOMBRE_JOB_NO_SHOW, ejecutar_cancelacion_no_show, INTERVALO_NO_SHOW_SEGUNDOS),
-        (NOMBRE_JOB_MESAS, ejecutar_reconciliacion_mesas, INTERVALO_MESAS_SEGUNDOS),
-        (NOMBRE_JOB_LISTA_ESPERA, ejecutar_ciclo_lista_espera, INTERVALO_LISTA_ESPERA_SEGUNDOS),
-        (
-            NOMBRE_JOB_REEMBOLSO_TARDIO,
-            ejecutar_reintento_reembolsos_tardios,
-            INTERVALO_REEMBOLSO_TARDIO_SEGUNDOS,
-        ),
-    )
-    for nombre, funcion, intervalo in jobs:
-        # Evita duplicar el job si el script se reinicia.
-        for job in scheduler.get_jobs():
-            if job.func_name == nombre:
-                scheduler.cancel(job)
-        scheduler.schedule(
-            scheduled_time=datetime.now(timezone.utc),
-            func=funcion,
-            interval=intervalo,
-            repeat=None,
-        )
-    for job in scheduler.get_jobs():
-        if job.func_name == NOMBRE_JOB_NIVELES:
-            scheduler.cancel(job)
-    scheduler.cron(CRON_NIVELES_UTC, func=ejecutar_recalculo_niveles, repeat=None)
-    print(
-        f"Jobs programados: cancelación cada {INTERVALO_SEGUNDOS}s y "
-        f"conciliación cada {INTERVALO_CONCILIACION_SEGUNDOS}s y "
-        f"alerta de demora cada {INTERVALO_ALERTA_DEMORA_SEGUNDOS}s y "
-        f"No-show cada {INTERVALO_NO_SHOW_SEGUNDOS}s y "
-        f"mesas cada {INTERVALO_MESAS_SEGUNDOS}s y "
-        f"lista de espera cada {INTERVALO_LISTA_ESPERA_SEGUNDOS}s y "
-        "niveles de fidelización a diario (03:00 Lima)."
-    )
+    raise SystemExit(main())

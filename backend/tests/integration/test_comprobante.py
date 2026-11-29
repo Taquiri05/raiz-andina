@@ -377,7 +377,11 @@ class TestCorreoArchivoYSmtp:
             def __exit__(self, *a):
                 return False
 
-            def starttls(self):
+            def starttls(self, *, context):
+                import ssl
+
+                assert context.verify_mode == ssl.CERT_REQUIRED
+                assert context.check_hostname
                 llamadas.append(("starttls",))
 
             def login(self, usuario, clave):

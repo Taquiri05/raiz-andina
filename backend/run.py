@@ -2,9 +2,17 @@
 import os
 
 from app import create_app
+from app.core.infrastructure.config_obligatoria import ConfiguracionIncompleta
 from app.extensions import socketio
+from config import config
 
-app = create_app(os.getenv("FLASK_ENV", "development"))
+entorno = os.getenv("FLASK_ENV", "development")
+if entorno not in config:
+    raise ConfiguracionIncompleta("FLASK_ENV debe ser development, testing o production.")
+if __name__ == "__main__" and entorno == "production":
+    raise ConfiguracionIncompleta("En producción inicia run:app con Gunicorn y FLASK_ENV=production.")
+
+app = create_app(entorno)
 
 if __name__ == "__main__":
     # socketio.run en vez de app.run: sirve los eventos en tiempo real de

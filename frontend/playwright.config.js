@@ -20,20 +20,17 @@ const backendPython =
 const flaskConfig = process.env.PLAYWRIGHT_FLASK_ENV || "development";
 const usarFakeRedisLocal = process.env.CI ? "" : "1";
 
-// Base de los E2E: por defecto `raiz_andina_e2e` (se reinicia en cada corrida, antes de arrancar el backend).
-// Solo PW_E2E_DB=0 usa la base de desarrollo, sin reinicio automático. El valor se fija aquí, en el proceso
-// principal, para que el globalSetup y los workers lo hereden.
-const usarBaseE2E = process.env.PW_E2E_DB !== "0";
-process.env.PW_E2E_DB = usarBaseE2E ? "1" : "0";
+// Ambas modalidades usan exclusivamente raiz_andina_e2e y verifican el aislamiento.
+// PW_E2E_DB=0 conserva las tablas de una base de pruebas ya preparada.
+const reiniciarBaseE2E = process.env.PW_E2E_DB !== "0";
 const BASE_E2E = "raiz_andina_e2e";
 const backendCwd = path.resolve(__dirname, "../backend");
 const arranqueBackend = `"${backendPython}" -c "from app import create_app; from app.extensions import socketio; socketio.run(create_app('${flaskConfig}'), host='127.0.0.1', port=5000, allow_unsafe_werkzeug=True, use_reloader=False)"`;
 // El reinicio va ENCADENADO antes del arranque: Playwright inicia el webServer ANTES del globalSetup, así que
 // vaciar tablas después dejaría al backend ya levantado sobre una base que cambia. Con `&&`, si el reinicio falla
 // el backend no arranca. (Playwright usa `shell: true`: cmd.exe en Windows, sh en Linux/macOS; ambos aceptan `&&`.)
-const comandoBackend = usarBaseE2E
-  ? `"${backendPython}" scripts/reiniciar_base_e2e.py && ${arranqueBackend}`
-  : arranqueBackend;
+const validarBase = `"${backendPython}" scripts/reiniciar_base_e2e.py${reiniciarBaseE2E ? "" : " --verificar"}`;
+const comandoBackend = `${validarBase} && ${arranqueBackend}`;
 
 // Una carpeta por corrida (PW_RUN_ID, fijado una vez en el proceso principal): conserva la evidencia de
 // corridas anteriores en lugar de borrar `test-results/` cada vez.
@@ -44,8 +41,8 @@ const runId = process.env.PW_RUN_ID;
  * E2E contra el backend y el frontend reales (Flask + MySQL/Redis y Vite),
  * no contra mocks — usa las cuentas semilla de backend/seed.py. Si ya
  * tienes ambos corriendo (los comandos de siempre: `python run.py` en
- * backend/, `npm run dev` en frontend/), Playwright reutiliza el frontend (el backend
- * solo si PW_E2E_DB=0: con la base E2E siempre levanta el suyo); si no, inicia ambos para la prueba y los apaga
+ * backend/, `npm run dev` en frontend/), Playwright puede reutilizar el frontend.
+ * Siempre inicia y detiene su propio backend aislado; si no encuentra frontend inicia ambos
  * al terminar. Werkzeug se habilita solo para este servidor local de E2E.
  */
 export default defineConfig({
@@ -99,10 +96,10 @@ export default defineConfig({
         SOCKETIO_MESSAGE_QUEUE: usarFakeRedisLocal ? "" : process.env.SOCKETIO_MESSAGE_QUEUE,
         USE_FAKE_REDIS: usarFakeRedisLocal,
         // Con la base E2E activa el backend se apunta a ella (lista cerrada en el backend, solo `development`).
-        ...(usarBaseE2E ? { DB_NAME_OVERRIDE: BASE_E2E } : {}),
+        DB_NAME_OVERRIDE: BASE_E2E,
       },
       // Con la base E2E nunca se reutiliza un backend ya abierto: podría estar conectado a la base de desarrollo.
-      reuseExistingServer: usarBaseE2E ? false : !process.env.CI,
+      reuseExistingServer: false,
       timeout: 60_000,
     },
     {

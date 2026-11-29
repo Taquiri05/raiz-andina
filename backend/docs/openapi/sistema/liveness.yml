@@ -1,0 +1,18 @@
+tags:
+- Sistema
+summary: Sonda de proceso
+description: Pública. Comprueba que el proceso Flask responde sin consultar servicios.
+responses:
+  '200':
+    description: Proceso activo.
+    content:
+      application/json:
+        schema:
+          type: object
+          required: [status]
+          properties:
+            status:
+              type: string
+              enum: [ok]
+        example:
+          status: ok

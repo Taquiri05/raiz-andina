@@ -14,6 +14,12 @@ bp = Blueprint("auth", __name__, url_prefix="/api/auth")
 limiter = obtener_limiter()
 
 
+@bp.after_request
+def impedir_cache_de_sesion(respuesta):
+    respuesta.headers["Cache-Control"] = "no-store"
+    return respuesta
+
+
 def _manejar_error(error: ErrorAutenticacion):
     respuesta = {"error": error.mensaje}
     if error.campo:
@@ -95,7 +101,8 @@ def logout():
     if refresh_token:
         try:
             refresh_claims = decode_token(refresh_token)
-            servicio.cerrar_sesion(refresh_claims["jti"], refresh_claims["exp"])
+            if refresh_claims.get("type") == "refresh" and refresh_claims.get("sub") == claims["sub"]:
+                servicio.cerrar_sesion(refresh_claims["jti"], refresh_claims["exp"])
         except Exception:
             pass
     return jsonify({"message": "Sesión cerrada correctamente"}), 200

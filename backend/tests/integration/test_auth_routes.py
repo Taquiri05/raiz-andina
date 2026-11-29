@@ -109,6 +109,31 @@ class TestRefreshEndpoint:
         assert respuesta.status_code == 401
 
 
+    def test_logout_no_revoca_refresh_de_otra_cuenta(self, client, token_admin, usuario_recepcionista):
+        login = client.post("/api/auth/login", json={"email": "recep@prueba.com", "password": "Recep123!"})
+        assert login.status_code == 200
+        refresh_ajeno = login.get_json()["refresh_token"]
+        respuesta = client.post("/api/auth/logout", headers=token_admin, json={"refresh_token": refresh_ajeno})
+
+        assert respuesta.status_code == 200
+        assert client.get("/api/auth/perfil", headers=token_admin).status_code == 401
+        assert client.post("/api/auth/refresh", headers={"Authorization": f"Bearer {refresh_ajeno}"}).status_code == 200
+
+    def test_login_y_refresh_no_permiten_cache(self, client, usuario_admin):
+        login = client.post("/api/auth/login", json={"email": "admin@prueba.com", "password": "Admin123!"})
+        assert login.status_code == 200
+        assert login.headers["Cache-Control"] == "no-store"
+        refresh = login.get_json()["refresh_token"]
+        respuesta = client.post("/api/auth/refresh", headers={"Authorization": f"Bearer {refresh}"})
+        assert respuesta.status_code == 200
+        assert respuesta.headers["Cache-Control"] == "no-store"
+
+    def test_error_jwt_no_expone_detalles_del_decodificador(self, client):
+        respuesta = client.post("/api/auth/refresh", headers={"Authorization": "Bearer token-ficticio"})
+        assert respuesta.status_code == 401
+        assert respuesta.get_json() == {"error": "Token inválido."}
+
+
 class TestLoginEndpoint:
     """Pruebas de integración para POST /api/auth/login."""
 
