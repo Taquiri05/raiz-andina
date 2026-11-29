@@ -355,6 +355,8 @@ Desde la raíz del repositorio, con las variables de entorno configuradas:
 
 Docker Compose inicia MySQL, Redis, migraciones, backend, worker, scheduler y frontend. El worker y el scheduler son procesos independientes y esperan a que termine la migración.
 
+La [guía de despliegue](docs/despliegue.md) y el [modelo C4](docs/arquitectura/c4-despliegue.md) describen Cloudflare Pages, ECS Fargate ARM64, ALB, RDS MySQL 8.4 LTS, ElastiCache Valkey, GitHub Actions, CodeBuild y ECR en la arquitectura objetivo.
+
 Consultar la [guía de Docker e integración continua](docs/ci-docker.md) para la configuración detallada.
 
 ---

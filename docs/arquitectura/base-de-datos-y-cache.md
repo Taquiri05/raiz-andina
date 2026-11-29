@@ -195,6 +195,8 @@ ESC-14 y ESC-15 tienen mecanismo y script, pero figuran como **pendientes**: no 
 
 ## 5. Estrategia de caché con Redis
 
+El diseño AWS usa ElastiCache Valkey 9.0 en `cache.t4g.small` en subredes privadas y conserva el protocolo y el cliente Redis. RDS MySQL 8.4 LTS conserva la fuente de verdad. La [guía de despliegue](../despliegue.md) documenta TLS, acceso privado y compatibilidad pendiente.
+
 ### 5.1 Qué se cachea
 
 | Dato | Clave | TTL | Fuente |

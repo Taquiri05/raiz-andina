@@ -1,154 +1,103 @@
-# Despliegue a producción (Fase 4)
+# Arquitectura de despliegue · Sprint 3
 
-Lista de comprobación para publicar Raíz Andina. **No contiene IDs, contraseñas, claves ni RUC**: donde hace falta un
-valor se nombra la variable y se indica dónde guardarla. Las pruebas y las capturas del proyecto nunca usan estos
-entornos; `raiz_andina_dev` y `raiz_andina_e2e` son bases locales y no se despliegan.
+Cloudflare Pages sirve la SPA. Cloudflare gestiona DNS, HTTPS y el proxy de API. AWS aloja los procesos backend en ECS Fargate, la entrada en Application Load Balancer (ALB) y los datos persistentes en Amazon RDS MySQL 8.4 LTS, en `us-east-2`. Amazon ElastiCache Valkey 9.0 (`cache.t4g.small`) opera en subredes privadas. El [modelo C4](arquitectura/c4-despliegue.md) muestra los límites y flujos. La Actividad 2 acredita la preparación local. La Actividad 3 define el diseño pendiente de provisión y validación en AWS.
 
-```
-Usuario ─► Cloudflare (DNS, TLS, WAF) ─┬─► Vercel ........... frontend (React/Vite)
-                                       └─► Azure Container Apps
-                                            ├─ web ......... Gunicorn gthread + Flask-SocketIO (API y tiempo real)
-                                            ├─ worker ...... scheduler + RQ (correos, conciliación, jobs periódicos)
-                                            └─ job migración  flask db upgrade
-                                                 │
-                                   Azure Database for MySQL      Upstash Redis (TLS)
-```
+## 1. Procesos en ECS Fargate
 
-Servicios de apoyo ya integrados en el código: Mercado Pago (pagos y reembolsos), Cloudinary (fotos), SMTP (correo) y
-Sentry (opcional). Los workflows están en `.github/workflows/`: `ci.yml` (pruebas) y `cd.yml` (despliegue **manual**).
-
-## 1. Antes de empezar
-
-- [ ] CI verde en Linux (`ci.yml`: pytest, build y Playwright sin `@mp`) sobre el commit que se va a publicar.
-- [ ] Dominio propio en Cloudflare y, para el correo, un proveedor SMTP (con SPF/DKIM del dominio remitente).
-- [ ] Cuentas de producción de Mercado Pago, Cloudinary y (opcional) Sentry. **Nunca** reutilices claves de pruebas.
-- [ ] `docs/seguridad-resultados.md` revisado y sin hallazgos abiertos.
-
-## 2. Variables de entorno de la API (web, worker y job de migración)
-
-Se guardan como **secretos de Azure Container Apps** (o Key Vault referenciado desde ACA), nunca en GitHub ni en el
-repositorio. Las plantillas con marcadores están en `backend/.env.example` y `.env.example`.
-
-| Variable | Obligatoria | Notas |
+| Proceso | Comando de la imagen | Configuración objetivo |
 | --- | --- | --- |
-| `FLASK_ENV` | sí | `production`. Desactiva `/api/dev`, el seed demo y el modo depuración. |
-| `DATABASE_URL` | sí | MySQL de Azure, usuario de aplicación con privilegios mínimos, `mysql+pymysql://...`. |
-| `SECRET_KEY`, `JWT_SECRET_KEY` | sí | Distintas entre sí, aleatorias (`python -c "import secrets; print(secrets.token_hex(32))"`). Sin ellas la app no arranca. |
-| `REDIS_URL` | sí | Upstash con TLS (`rediss://...`). Alimenta Socket.IO, RQ, la lista de revocación JWT y el limitador. Mismo valor en web y worker. |
-| `SOCKETIO_REDIS_CHANNEL` | no | Mismo valor en todas las réplicas (por defecto `raiz_andina_socketio`). |
-| `CORS_ORIGINS`, `FRONTEND_URL` | sí | URL pública del frontend (Vercel/dominio), sin `localhost`. |
-| `MAIL_BACKEND` | sí | `smtp` (por defecto en producción). Con `smtp` la app **no arranca** sin `MAIL_SMTP_HOST`. |
-| `MAIL_SMTP_HOST`, `MAIL_SMTP_PORT`, `MAIL_SMTP_TLS` | con `smtp` | Puerto 587 con TLS es lo habitual. |
-| `MAIL_SMTP_USER`, `MAIL_SMTP_PASSWORD` | si el proveedor las pide | Si defines el usuario, la clave es obligatoria. |
-| `MAIL_FROM` | recomendada | `Raíz Andina <no-responder@tu-dominio>`; debe coincidir con el dominio autenticado en el proveedor. |
-| `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`, `MP_PUBLIC_KEY` | sí | Credenciales de **producción**. El token privado nunca llega al frontend. |
-| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | sí | Fotos de producto. |
-| `TRUSTED_PROXY_CIDRS` | sí tras Cloudflare | Ver el apartado 6. Vacío = se ignora `CF-Connecting-IP`. |
-| `RATELIMIT_LOGIN`, `RATELIMIT_RECUPERAR`, `RATELIMIT_RESERVA_ACCESO`, `RATELIMIT_LISTA_ESPERA` | no | Los valores por defecto son los de producción; no los subas. |
-| `SENTRY_DSN`, `SENTRY_TRACES_SAMPLE_RATE`, `SENTRY_RELEASE` | no | Ver el apartado 8. |
-| `SEED_SUPERADMIN_EMAIL`, `SEED_SUPERADMIN_PASSWORD` | solo el primer día | Ver el apartado 7. Quítalas después. |
+| Web | `gunicorn --bind 0.0.0.0:5000 --worker-class gthread --workers 1 --threads 8 run:app` | Servicio con target group ALB tipo `ip` y red `awsvpc`. Un proceso Gunicorn por tarea. Los ocho hilos son la configuración actual que se medirá. |
+| Worker | `python worker.py` | Servicio interno. Consume `default` y procesa reintentos diferidos. |
+| Scheduler | `python scheduler.py` | Servicio interno con una tarea deseada y sin autoescalamiento. Relevo con parada de revisión anterior antes de iniciar la nueva (`minimumHealthyPercent=0`, `maximumPercent=100`). Medir la pausa y verificar un solo heartbeat activo. |
+| Migración | `flask --app run:app db upgrade` | Tarea puntual ECS `RunTask`, misma imagen por digest y usuario MySQL con permisos de migración. |
 
-**No definir nunca en producción:** `PERMITIR_SEED_DEMO`, `USE_FAKE_REDIS`, `DB_NAME_OVERRIDE`, `DATABASE_URL_DEV`.
+Para las cuatro definiciones de tarea ARM64, usar `runtimePlatform` con `operatingSystemFamily=LINUX` y `cpuArchitecture=ARM64` en las definiciones de tarea, y un digest que incluya `linux/arm64`. Antes de publicar, reconstruir sin reutilizar la capa APT y escanear el digest seleccionado. [Plataforma de ejecución de ECS](https://docs.aws.amazon.com/AmazonECS/latest/APIReference/API_RuntimePlatform.html)
 
-## 3. Azure Container Registry y Azure Container Apps
+## 2. Red, TLS y Socket.IO
 
-1. Crear un Azure Container Registry y un entorno de Container Apps en la misma región que MySQL.
-2. Crear **tres** recursos con la **misma imagen** del backend (`backend/Dockerfile`):
-   - `web`: comando por defecto (Gunicorn `gthread`, 1 worker, 8 hilos), puerto 5000, ingreso externo,
-     sondeo `GET /api/health`. Escalado horizontal por réplicas (Redis es el bus de Socket.IO) y **afinidad de sesión**
-     activada: Socket.IO usa WebSocket y un cliente debe volver a la misma réplica durante su sesión.
-   - `worker`: comando `sh -c "python scheduler.py && exec python worker.py"`, **sin ingreso** y con **una sola réplica**
-     (mínimo = máximo = 1) para que los jobs periódicos no se dupliquen. Envía los correos de comprobante y reembolso.
-   - job de migración (manual): comando `flask --app run:app db upgrade`. Es la **única** vía para cambiar el esquema;
-     web y worker nunca migran.
-3. Cargar las variables del apartado 2 como secretos y referenciarlas en los tres recursos.
-4. Ejecutar el workflow `cd.yml` desde la pestaña Actions → *Run workflow* (elige `staging` o `production`). Construye la
-   imagen en el registro, ejecuta el job de migración, actualiza `web` y `worker` y comprueba `/api/health`.
-   - En GitHub, el *environment* correspondiente necesita los secretos `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`,
-     `AZURE_SUBSCRIPTION_ID` (federación OIDC, sin contraseña) y las variables `ACR_NAME`, `AZURE_RESOURCE_GROUP`,
-     `ACA_WEB_NAME`, `ACA_WORKER_NAME`, `ACA_MIGRATE_JOB` y `API_BASE_URL`. Activa la aprobación obligatoria en
-     `production`.
+- **Navegador → Cloudflare → ALB.** Usar subdominios del mismo dominio registrable para Pages y API. En Cloudflare, proxy HTTPS/WSS y modo Full (strict). En el ALB público, listener HTTPS 443 con certificado regional ACM que cubra el host de API. Enrutar `/api/*` y `/socket.io/*` al mismo target group web. Excluir ambas rutas de caché y preservar cookies, upgrade y encabezados CORS. Permitir el webhook firmado de Mercado Pago TEST sin desafíos de navegador. Validar el bloqueo de acceso directo al origen con restricción de origen Cloudflare y regla de host. [Cloudflare Full (strict)](https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/full-strict/) · [ALB para ECS](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/alb.html)
+- **ALB → web.** HTTP 5000 dentro de la VPC. El security group web admite ese puerto solo desde el security group del ALB. Usar `TRUSTED_PROXY_CIDRS` solo tras verificar el par inmediato y asegurar que Cloudflare establece `CF-Connecting-IP` y que el origen rechaza accesos que eludan el proxy. Mantenerlo vacío hasta esa validación. Worker, scheduler y migración carecen de ingreso público. El ALB usa dos zonas y las tareas se sitúan en subredes privadas.
+- **Web y worker → RDS, migración → RDS.** MySQL 3306 privado, permitido desde los security groups autorizados. Usar `utf8mb4`, `require_secure_transport=ON`, FQDN de RDS y verificación del nombre con el bundle CA de RDS. Separar credencial de aplicación y de migración. Probar rechazo de CA o nombre erróneos. [TLS obligatorio en RDS](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/mysql-ssl-connections.require-ssl.html) · [Verificación de identidad](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ConnectToInstanceSSL.CLI.html)
+- **Web, worker y scheduler → ElastiCache.** Usar Valkey 9.0 en `cache.t4g.small`, con transporte TLS (`rediss://`), puerto TCP 6379 y security group que solo admite los procesos autorizados. Para mantener el cliente actual, usar modo clúster deshabilitado y el endpoint de escritura correspondiente a la topología elegida. Mantener credenciales y canales aislados por entorno. Validar RQ, transacciones, Pub/Sub, revocación, límites, TLS y reconexión en preproducción. Definir réplicas de datos, failover y política de memoria antes de publicar. ECR, logs, secretos y las integraciones públicas conservan sus requisitos de salida. [Valkey y versiones](https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/engine-versions.html) · [TLS en ElastiCache](https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/in-transit-encryption.html) · [Tipos de nodo](https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/CacheNodes.SupportedTypes.html)
+- **Afinidad.** Habilitar stickiness por duración del target group (`lb_cookie`) para mantener las solicitudes de long-polling y el upgrade de una sesión en la misma tarea. El WebSocket establecido queda asociado a ese target. Valkey distribuye notificaciones entre tareas vía `SOCKETIO_MESSAGE_QUEUE` y `SOCKETIO_REDIS_CHANNEL`. Verificar que polling conserva la cookie `AWSALB` o `AWSALBCORS` a través de Cloudflare y del navegador. La revisión del cliente encontró transportes WebSocket y polling, sin `withCredentials` explícito. Validar en dos réplicas reales y, si el navegador omite la cookie, adaptar el cliente y confirmar CORS con credenciales y origen explícito antes de habilitar el escalado web. Probar también WebSocket, reconexión a otra tarea, reingreso a salas y resincronización REST durante un despliegue. Ajustar idle timeout, heartbeat, duración de afinidad y drenaje según mediciones. [Afinidad y drenaje ALB](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html) · [Flask-SocketIO con varias réplicas](https://flask-socketio.readthedocs.io/en/stable/deployment.html)
 
-## 4. Azure Database for MySQL
+## 3. Variables y secretos
 
-- MySQL 8, red privada (o reglas de firewall solo para Container Apps), `utf8mb4`, copias de seguridad automáticas con
-  retención acordada y TLS obligatorio.
-- Usuario de aplicación con privilegios solo sobre su base (no el administrador del servidor).
-- Esquema **solo** por el job de migración. Antes de cada migración que altere datos, tomar una copia o punto de
-  restauración. Las migraciones son aditivas y traen `downgrade` (ver `backend/migrations`).
+Usar referencias a AWS Secrets Manager en las definiciones de tarea y permisos por rol de ejecución. Reservar el rol de tarea para llamadas AWS del proceso, si resultan necesarias. Usar `FLASK_ENV=production` y consultar los marcadores de `backend/.env.example` y `frontend/.env.example`. Separar entornos y renovar tareas tras rotar secretos inyectados como variables.
 
-## 5. Upstash Redis
+| Variables | Configuración |
+| --- | --- |
+| `DATABASE_URL`, `MYSQL_SSL_CA` | URL con cuenta específica del proceso y CA de RDS disponible como archivo de solo lectura o en la imagen. |
+| `REDIS_URL`, `SOCKETIO_MESSAGE_QUEUE`, `SOCKETIO_REDIS_CHANNEL` | Endpoint privado de escritura de ElastiCache por TLS y canal común por entorno. La cola Socket.IO hereda `REDIS_URL` cuando se omite. |
+| `SECRET_KEY`, `JWT_SECRET_KEY` | Valores distintos de al menos 32 bytes, consistentes entre réplicas del entorno. |
+| `CORS_ORIGINS`, `FRONTEND_URL`, `TRUSTED_PROXY_CIDRS` | Orígenes HTTPS exactos y confianza de proxy verificada. |
+| `MAIL_BACKEND`, `MAIL_SMTP_*`, `MAIL_FROM` | SMTP con STARTTLS, certificado verificado y dominio remitente autenticado. |
+| `MP_PUBLIC_KEY`, `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET` | Configuración Mercado Pago TEST. Solo la llave pública va al frontend. |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Credenciales del entorno y recursos de prueba aislados. |
+| `SENTRY_DSN`, `SENTRY_TRACES_SAMPLE_RATE`, `SENTRY_RELEASE` | Opcionales tras verificar redacción. |
 
-- Una base con TLS; copiar la URL `rediss://` a `REDIS_URL` en web y worker.
-- Mismo `SOCKETIO_REDIS_CHANNEL` en todas las réplicas. Redis no es fuente de verdad: si cae, el sistema degrada (los JWT
-  revocados se aceptan hasta que expiren, 15 min; el limitador usa memoria por proceso; el correo se reintenta).
+Excluir de producción `DATABASE_URL_DEV`, `DB_NAME_OVERRIDE`, `USE_FAKE_REDIS` y `PERMITIR_SEED_DEMO`. La siembra y el administrador inicial se autorizan aparte.
 
-## 6. Cloudflare y la IP real del cliente
+## 4. Frontend en Cloudflare Pages
 
-1. Apuntar el dominio de la API a Container Apps y el del frontend a Vercel, con proxy activado y TLS en modo *Full
-   (strict)*.
-2. WAF y límites de Cloudflare delante de la API. **Excluir** `POST /api/webhooks/mercadopago` de los desafíos
-   (*managed challenge*/JS): Mercado Pago no resuelve desafíos. La firma `x-signature` se valida en la aplicación.
-3. `TRUSTED_PROXY_CIDRS`: lista separada por comas de CIDR/IP **del punto que se conecta directamente a la aplicación**
-   (el valor que ve Flask como `request.remote_addr`), no de los clientes. Solo si ese origen coincide, la app toma la IP
-   real de `CF-Connecting-IP`; con cualquier otro origen la cabecera se ignora (no se puede falsificar).
-   - Si el tráfico llega a Flask directo desde Cloudflare, usa los rangos publicados en
-     <https://www.cloudflare.com/ips/>.
-   - En Azure Container Apps el ingreso (Envoy) termina la conexión y es el origen directo: usa el rango interno de ese
-     ingreso. Compruébalo en un entorno de pruebas (los registros de auditoría guardan la IP resuelta) y, mientras no
-     estés seguro, déjala vacía: la app limitará por la IP del ingreso, que es seguro pero compartido.
-   - Una entrada inválida impide arrancar la aplicación (mensaje claro, sin valores).
-   - **Pendiente de despliegue: verificar en preproducción** qué IP ve Flask como origen directo detrás de Azure Container Apps y Cloudflare, y fijar `TRUSTED_PROXY_CIDRS` con ese rango antes de producción.
-4. La IP resuelta se usa para el límite de peticiones (Flask-Limiter) y para el registro de auditoría.
+| Opción de Pages | Valor |
+| --- | --- |
+| Directorio raíz | `frontend` |
+| Node.js | `24.11.1`, también declarado en `.node-version` |
+| Instalación | `npm ci` con el lockfile versionado |
+| Comando de compilación | `npm run build:public` |
+| Salida | `dist` |
 
-## 7. Datos iniciales (seed) y primer administrador
+Si Pages gestiona la instalación, comprobar que usa el lockfile. Para forzar el comando en el propio build, fijar `SKIP_DEPENDENCY_INSTALL=1` en el panel y usar `npm ci && npm run build:public` en el campo de compilación. [Entorno de compilación de Pages](https://developers.cloudflare.com/pages/configuration/build-image/)
 
-- En `FLASK_ENV=production`, `python seed.py` carga solo datos base (sedes, categorías, parámetros, cupones, mesas y
-  carta de ejemplo) y **no crea** el superadministrador, administradores de sede, cocina ni mozos de demostración
-  (sus contraseñas están en el código fuente).
-- Primer acceso: define `SEED_SUPERADMIN_EMAIL` y `SEED_SUPERADMIN_PASSWORD` en el job de migración/seed, ejecuta
-  `python seed.py` una vez, **cambia la contraseña desde la aplicación** y elimina ambas variables. La contraseña no se
-  imprime en ningún log. El resto de cuentas se crea desde el panel de Super Admin.
-- Las sedes, mesas y la carta de ejemplo **sí se cargan** en producción (el sistema las necesita para operar); se editan después desde el panel. Sustituir en el panel de Super Admin los datos de ejemplo (nombres y direcciones de sede, productos, mesas) por los
-  reales.
+Definir `VITE_API_URL` con el origen HTTPS público de la API y la ruta exacta `/api`. El mismo origen genera el permiso WSS de Socket.IO. `VITE_MP_PUBLIC_KEY` recibe solo la llave pública de TEST. `VITE_MP_MODO_PRUEBA=true` habilita ayudas visuales y permite teléfonos de prueba de Yape. Seleccionar las credenciales TEST en la configuración del proveedor y del backend por separado.
 
-## 8. Sentry (opcional)
+Pages resuelve rutas profundas de SPA cuando `dist` no contiene `404.html` en la raíz. El build genera `_headers` con `nosniff`, protección de marcos, política de referer y CSP en modo de reporte. Revisar violaciones reales de Cloudinary, Socket.IO, Nominatim y Mercado Pago TEST antes de activar el bloqueo de CSP. [Rutas SPA en Pages](https://developers.cloudflare.com/pages/configuration/serving-pages/) · [Cabeceras de Pages](https://developers.cloudflare.com/pages/configuration/headers/)
 
-- Se activa **solo** si `SENTRY_DSN` tiene valor y el paquete `sentry-sdk` está instalado en la imagen. Sin DSN no se
-  importa ni se envía nada. Se inicializa sin datos personales (`send_default_pii=False`).
-- `sentry-sdk` (MIT, aprobado) está en `backend/requirements.txt`, pero sigue siendo opcional: sin `SENTRY_DSN` no se
-  importa ni se envía nada.
+`npm run build` y el Dockerfile de Nginx conservan el uso local. Cloudflare Pages activa la validación pública incluso si se selecciona el comando genérico.
 
-## 9. Frontend en Vercel
+## 5. Sondas, observabilidad y capacidad
 
-- Proyecto conectado al repositorio (carpeta `frontend`, `npm run build`, salida `dist`). `vercel.json` ya reescribe las
-  rutas a `index.html`.
-- Variables de compilación: `VITE_API_URL` (URL pública de la API terminada en `/api`) y `VITE_MP_PUBLIC_KEY` (la clave
-  **pública** de producción). Nunca incluir claves privadas en el bundle.
-- `VITE_MP_MODO_PRUEBA` (opcional): `true` activa el modo prueba de pagos (franja «Modo prueba: los pagos son simulados», botón
-  «Rellenar datos de prueba» y celulares de prueba de Mercado Pago en Yape). Si no se define vale `true` en desarrollo y `false`
-  en producción; en Vercel déjala sin definir o en `false`. Con `false` la validación de Yape es estricta (celular peruano de 9
-  dígitos que empieza con 9 y OTP de 6 dígitos).
-- Alternativa autoalojada: `frontend/Dockerfile` (Nginx con reescritura a `index.html`).
+| Señal | Uso |
+| --- | --- |
+| `GET /api/health/live` | Sonda del contenedor web, sin dependencias. |
+| `GET /api/health/ready` | Sonda del target group en 5000. Exigir 200. Devuelve 503 si falla RDS o Valkey. Medir grace period y efecto de caída compartida. ALB puede enviar tráfico si todos los targets están no saludables. |
+| `GET /api/health` | Contrato heredado para E2E. Verificar que producción no expone el nombre de la base. |
+| CloudWatch | Logs de los cuatro procesos, correlación por `X-Request-ID`, latencia, 4xx/5xx, targets saludables, CPU/memoria, conexiones y presión de RDS. Vigilar conexiones activas del ALB y medir de forma separada conexiones Socket.IO, entrega y reconexiones. |
+| RQ | Ejecutar `python scripts/monitorear_rq.py` en entorno interno autorizado. Medir cola, antigüedad, fallidos, workers y heartbeat de scheduler. |
 
-## 10. Verificación posterior al despliegue
+Application Auto Scaling ajustará `ecs:service:DesiredCount` del servicio web entre **2 y 10 tareas** con seguimiento de objetivo de CPU y, si el perfil HTTP lo respalda, solicitudes por target. El volumen de peticiones por sí solo no refleja los WebSockets abiertos. Ajustar objetivos y cooldown después de medir CPU, memoria, conexiones vivas, latencia y capacidad de base. Considerar escalado independiente del worker por una métrica de cola por tarea complementada con antigüedad, una vez instrumentada. El límite de tareas debe contemplar conexiones de los pools, el solapamiento de revisiones, worker y migraciones. [Seguimiento de objetivo ECS](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service-autoscaling-targettracking.html) · [Sondas ALB y fail-open](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html)
 
-- [ ] `GET /api/health` responde 200 (lo hace el workflow).
-- [ ] Login con el superadministrador inicial; `POST /api/auth/recuperar` entrega un correo real.
-- [ ] Una migración aplicada (`flask db current` en el job) y `web` + `worker` sobre la misma imagen.
-- [ ] Socket.IO: el tablero de cocina recibe un pedido nuevo con dos réplicas de `web`.
-- [ ] Un pago de bajo monto confirma por webhook; se recibe el comprobante; un reembolso de prueba envía su correo.
-- [ ] La URL del webhook de Mercado Pago apunta a `/api/webhooks/mercadopago` y `MP_WEBHOOK_SECRET` está definido: **en producción el webhook es el camino principal** para confirmar pagos. La conciliación bajo demanda del seguimiento (ver «Conciliación de pagos») es solo un respaldo.
-- [ ] `/api/dev/*` responde 404 y `GET /api/health` no expone el nombre de la base.
-- [ ] Cabeceras: la IP en auditoría es la del cliente, no la del proxy.
+**Objetivo de validación:** hasta 2000 usuarios virtuales concurrentes en preproducción AWS, con datos aislados y rampas de 500, 1000 y 2000. Medir por escenario y durante escala, drenaje y reconexión. Comparar p95 de carta en caché ≤ 500 ms, p95 de creación de pedido ≤ 1,5 s y entrega de cambios a cliente/KDS ≤ 2 s. Registrar errores HTTP, desconexiones, tiempos de estabilización, saturación y backlog. Las pruebas Locust se complementan con clientes Socket.IO para medir sesiones y entrega. La línea base local de 2000 registró cero errores y p95 global de 7,4 s. La capacidad en AWS se determinará con esta validación. [Evidencia local](evidencias/carga/RESUMEN.md) · [RNF](../.kiro/specs/requirements.md)
 
-## 11. Reversión
+## 6. CI/CD, migración y reversión
 
-Volver a la revisión anterior de `web` y `worker` desde Container Apps. Si hubo migración, aplicar su `downgrade` solo
-tras revisar que no destruye datos y con copia previa. Documentar el incidente en `docs/`.
+1. GitHub Actions conserva `ci.yml` como puerta de calidad. El CD AWS propuesto es manual por GitHub Environments, con aprobación de producción y exclusión mutua por entorno. El workflow Azure `.github/workflows/cd.yml` es legado y queda fuera del flujo autorizado.
+2. GitHub Actions selecciona el SHA aprobado y asume por OIDC un rol restringido al repositorio y entorno. Inicia AWS CodeBuild para ese SHA y espera el resultado de esa compilación. CodeBuild construye y escanea la imagen `linux/arm64`, la publica en Amazon ECR y devuelve el digest. Promover el mismo digest en las cuatro definiciones de tarea. Separar el rol de compilación, limitado a ECR y sus artefactos, del rol de despliegue. La conexión del repositorio y el entorno ARM de CodeBuild quedan por configurar. [OIDC de GitHub en AWS](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws) · [Entornos de CodeBuild](https://docs.aws.amazon.com/codebuild/latest/userguide/build-env-ref-compute-types.html)
+3. Ejecutar una sola tarea Alembic con `RunTask`. Rechazar fallos de colocación. Capturar el ARN devuelto, esperar su estado `STOPPED` y consultar **ese ARN**. Continuar únicamente si la espera concluye y el contenedor de migración tiene `exitCode=0`. Capturar revisión Alembic, logs y digest. Timeout o salida ausente bloquean la publicación. Antes de reintentar, confirmar si la tarea anterior continúa activa. Confirmar compatibilidad del esquema con la revisión anterior y respaldo recuperable antes de migrar. [API RunTask](https://docs.aws.amazon.com/AmazonECS/latest/APIReference/API_RunTask.html)
+4. Actualizar web y worker por rolling deploy con comprobación de estabilidad y digest objetivo, habilitando circuit breaker y rollback cuando aplique. Coordinar versiones de productores y consumidores de jobs. Reemplazar el scheduler sin solapamiento y comprobar su heartbeat. Validar readiness, WebSocket/polling y cola antes de publicar Pages, con compatibilidad temporal entre versiones. Guardar ARN, revisiones y resultados de smoke. [Circuit breaker ECS](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-circuit-breaker.html)
+5. Ante fallo, detener la promoción y revisar qué servicios cambiaron. Restaurar las revisiones previas compatibles con el esquema y los trabajos en cola. El rollback del contenedor no revierte Alembic. Una corrección de esquema o restauración de datos requiere un procedimiento aprobado y evidencia de recuperación.
 
-## Conciliación de pagos (respaldo del webhook)
+## 7. Adaptaciones de Azure a AWS
 
-- **Camino principal:** el webhook de Mercado Pago (`POST /api/webhooks/mercadopago`, firma `x-signature`). Es el que debe confirmar los pagos en producción.
-- **Respaldo 1:** el job periódico de conciliación (RF-PAG-04) revisa los intentos pendientes de más de 5 minutos.
-- **Respaldo 2 (bajo demanda):** `GET /api/pedidos/estado/:codigo` con el pago pendiente consulta a Mercado Pago por el `payment_id` del intento y aplica la misma confirmación que el webhook. Máximo una consulta cada 5 s por pedido (clave en Redis); si Mercado Pago no responde, el pedido sigue pendiente sin error visible. Sirve en local, donde el webhook no llega. No requiere variables nuevas.
+| Configuración anterior | Adaptación pendiente |
+| --- | --- |
+| Container Apps, revisiones e ingreso | Definiciones de tareas, servicios ECS, rolling deploy, target group IP, listener ALB, ACM y security groups. |
+| Azure MySQL Flexible Server | Endpoint de RDS MySQL 8.4 LTS, bundle CA, parámetro TLS, usuarios, acceso privado, respaldo y restauración. |
+| Reglas de réplicas de Container Apps | Application Auto Scaling para web de 2 a 10 tareas. Escalado de worker sujeto a métricas. Scheduler fijo. |
+| Job de Azure | Tarea ECS puntual con espera y comprobación de salida por ARN. |
+| `azure/login`, comandos `az`, variables `ACR_NAME`, `AZURE_RESOURCE_GROUP`, `ACA_*` | OIDC AWS, comandos ECS y variables futuras de región, clúster, servicios, task definitions, subredes, grupos de seguridad y registro. CodeBuild como constructor y Amazon ECR como registro de imágenes. |
+| Key Vault y Log Analytics | Referencias de secretos, IAM de ejecución y CloudWatch Logs/Alarmas. |
+| DNS, Pages, frontend y callbacks | Actualizar origen y endpoint público al ALB, manteniendo el dominio de Cloudflare. Verificar CSP, CORS, webhook y reconexión. |
+
+## 8. Riesgos y validaciones antes de producción
+
+| Riesgo | Validación pendiente |
+| --- | --- |
+| Elegibilidad y gasto en AWS Free | Confirmar con la revisión paralela los servicios permitidos, crédito informado de USD 100, cuotas, vigencia, costos de ALB, RDS, ElastiCache, Fargate, CodeBuild, ECR, salida de red y logs. Definir presupuesto, límites y criterio de parada antes de autorizar recursos. |
+| Saturación o pérdida de eventos | Ejecutar el plan hasta 2000, verificar afinidad, recuperación al perder una tarea, degradación al caer Valkey, RQ y ausencia de duplicados del scheduler durante el relevo. |
+| Datos y reversión | Ensayar migración compatible, restauración, cambio de CA y rotación de secretos. Definir disponibilidad de RDS tras validar costo y requisitos. |
+| Exposición del origen y de integraciones | Verificar acceso solo vía Cloudflare, IP de cliente confiable, `/api/dev/*` con 404, CSP, redacción de logs, Pages, webhook TEST, Cloudinary y SMTP con datos de prueba autorizados. |
+| Dependencias e imagen base | Revisar los hallazgos Debian residuales y refrescar el escaneo antes de publicar. Cerrar la rotación de credenciales E2E documentada. [Clasificación y escaneo](evidencias/sprint3/actividad-3/seguridad-imagen.md) · [Evidencia Actividad 2](evidencias/sprint3/actividad-2/RESUMEN.md) |
+
+Los tamaños de Fargate y RDS, la modalidad de RDS, el parche 8.4.x, el failover de Valkey, las cuotas y la arquitectura de salida siguen pendientes de la validación paralela. El diseño no acredita recursos provisionados ni capacidad medida en AWS. [Evidencia Actividad 3](evidencias/sprint3/actividad-3/RESUMEN.md)

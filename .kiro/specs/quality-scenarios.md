@@ -197,7 +197,7 @@ La [línea base vigente](../../AGENTS.md) y sus informes fechados se detallan en
 #### ESC-07 · Redis no disponible
 | Parte | Valor |
 |-------|-------|
-| Fuente | Falla del servicio Upstash |
+| Fuente | Falla del servicio ElastiCache Valkey |
 | Estímulo | Redis deja de responder |
 | Artefacto | Caché, cola de pedidos |
 | Entorno | Operación normal |

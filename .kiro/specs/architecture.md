@@ -69,10 +69,10 @@ flowchart TB
     end
     subgraph D["Capa de Datos"]
         ORM[SQLAlchemy - Repositorios]
-        DB[(MySQL 8.0)]
+        DB[(RDS MySQL 8.4 LTS)]
     end
     subgraph T["Capa transversal — Caché y Mensajería"]
-        R[(Redis - Upstash)]
+        R[(ElastiCache Valkey 9.0)]
     end
     P -- HTTPS / JSON --> API
     P <-- WebSocket --> RT
@@ -393,22 +393,22 @@ Reglas del flujo: el pedido en mesa **no pasa por Mercado Pago** ni por el webho
 | Táctica | Dónde | Cumple |
 |---------|-------|--------|
 | **Caché de la carta** por sede en Redis (TTL 5 min), con invalidación selectiva al crear, editar, eliminar o cambiar disponibilidad/visibilidad de un producto o categoría; expone contadores de aciertos y fallos | menu | RNF-02 |
-| **Backend sin estado**: sesión en el JWT, nada guardado en memoria del proceso | todo el backend | RNF-05 |
+| **Autenticación sin estado por HTTP** mediante JWT. Cada conexión Socket.IO conserva estado de transporte en su tarea | todo el backend | RNF-05 |
 | **Cola de pedidos** en Redis por sede | pedidos / cocina | RNF-01 |
 | **Trabajo pesado al worker** (correos, PDFs, conciliación) para no bloquear peticiones | jobs | RNF-02 |
 | **Pool de conexiones** SQLAlchemy acotado por réplica | datos | RNF-01 |
 | **Índices** en columnas de filtro frecuentes (`sede_id`, `estado`, `fecha`) | database.md | RNF-02 |
 | **Imágenes fuera del servidor** (Cloudinary + CDN) | menu | RNF-02 |
-| **Protección y CDN de borde (Cloudflare)**: sirve y cachea el contenido estático y filtra tráfico malicioso o DDoS antes de que llegue a Azure. Las respuestas de la API no se cachean en Cloudflare; la caché de la carta sigue en Redis | borde | RNF-01, RNF-02 |
+| **Protección y CDN de borde (Cloudflare)**: sirve y cachea el contenido estático y filtra tráfico malicioso o DDoS antes de que llegue al ALB. Las respuestas de la API no se cachean en Cloudflare; la caché de la carta sigue en Redis | borde | RNF-01, RNF-02 |
 | **Límite de peticiones** con contador compartido en Redis y respaldo local por proceso cuando Redis no está disponible | auth, pagos | RNF-07 |
-| **Socket.IO con Redis message queue** | notificaciones | RNF-03 |
+| **Socket.IO con Redis message queue y afinidad ALB para polling** | notificaciones | RNF-03 |
 | **Bloqueo de fila al abrir cuenta** (`SELECT … FOR UPDATE` sobre la mesa) + índice único de cuenta abierta por mesa | atencion_mesa | RNF-10 (ver `quality-scenarios.md`) |
 
 > **Claves de Redis reales:** `carta:publica:sede:{id}` (caché de carta, TTL 5 min), `carta:publica:sedes`, `carta:cache:aciertos` y `carta:cache:fallos` (contadores), `jwt:revocado:{jti}` (revocación), prefijo `limite` (Flask-Limiter) y las colas de RQ. No existe `cola:sede:{id}` (ver §8.3). Evidencia: `menu/infrastructure/carta_cache.py`, `app/extensions.py`, `config.py`.
 
 > **Modo degradado de Redis:** Redis no es fuente de verdad. Si deja de responder, la carta se consulta directamente de MySQL y pedidos y pagos siguen persistiendo en MySQL, sin responder 500 por una operación de caché. La comprobación de revocación de access tokens opera *fail-open* hasta su vencimiento (15 min). El refresh devuelve 503 cuando el estado no puede verificarse. Las escrituras de revocación fallidas durante la caída no se reintentan y pueden permitir el uso posterior de un refresh aún vigente. Se deja un aviso de la caída en el log, y el límite de login usa respaldo en memoria por proceso con el mismo umbral de 5 intentos por minuto. El evento también se registra sin llenar el log por cada petición. Al volver Redis, la cola se reconstruye desde MySQL.
 
-> **Nota:** todas las funciones de Redis (caché, cola de pedidos, cola de trabajos RQ, pub/sub de Socket.IO, rate limiting y revocación de tokens) corren sobre una sola instancia de Upstash (plan gratuito, 500K comandos/mes). Es suficiente para el alcance del proyecto, pero durante las pruebas de carga con Locust (Fase 4) se debe vigilar el consumo de comandos; si se acerca al límite, se evalúa subir de plan o separar alguna función a otra instancia.
+> **Validación ampliada:** medir hasta 2000 usuarios concurrentes en AWS, junto con latencia, conexiones Socket.IO, cola RQ y memoria, conexiones, latencia y capacidad de ElastiCache Valkey por entorno. El KDS conserva MySQL como fuente de verdad. [Plan de capacidad](../../docs/despliegue.md#5-sondas-observabilidad-y-capacidad)
 
 ---
 
@@ -435,7 +435,7 @@ Reglas del flujo: el pedido en mesa **no pasa por Mercado Pago** ni por el webho
 - **Auditoría:** `core/auditoria.py` registra acciones de A3/A4 (RN-16) y del Mozo. **Real:** `ROLES_AUDITABLES = {ADMIN_SEDE, SUPER_ADMIN, MOZO}`; no se agregaron acciones al ENUM de la base, así que el cierre de cuenta y la liberación de mesa se guardan como `EDITAR` sobre `cuentas`/`mesa` y la apertura como `CREAR`. Entidades auditadas además de las originales: `cuentas`, `mesa`, `catalogo_cupones`, `fidelizacion_niveles`. Registro *best effort* con sesión independiente (`backend/AUDITORIA.md`).
 - **Reloj único (Real, decisión de diseño):** todo "ahora" usa America/Lima (`app/core/domain/tiempo.py`, puerto `Clock`); las columnas `DATETIME` guardan hora de pared de Lima sin zona (ver `database.md` §1).
 - **CORS** restringido al dominio del frontend.
-- **Capa de borde (Cloudflare):** todo el tráfico del frontend y de la API pasa primero por Cloudflare, que termina HTTPS con certificado gestionado y aplica protección DDoS y WAF antes de llegar a Azure o Vercel. Cloudflare se conecta a los orígenes con cifrado completo y verificación de certificado (modo SSL "Full (strict)").
+- **Capa de borde (Cloudflare):** todo el tráfico del frontend y de la API pasa primero por Cloudflare, que termina HTTPS con certificado gestionado y aplica protección DDoS y WAF con Pages para la SPA y proxy de API hacia ALB. El enlace Cloudflare–ALB usa verificación de certificado ACM en modo Full (strict).
 - **IP real del cliente:** detrás de Cloudflare, el backend recibe la IP del proxy, no la del usuario. Flask-Limiter (RNF-07, límite de login por IP) y el registro de auditoría (RN-16) aceptan `CF-Connecting-IP` únicamente si `remote_addr` pertenece a `TRUSTED_PROXY_CIDRS`; en cualquier otro caso usan `remote_addr` y un cliente no puede falsificar la cabecera.
 - **Webhook de Mercado Pago:** la ruta `/api/v1/webhooks/mercadopago` queda excluida del WAF (no se bloquea ni se desafía). Su autenticidad se sigue validando en el backend con `x-signature` y la consulta a `GET /v1/payments/{id}` (§8.2).
 
@@ -480,7 +480,7 @@ Cada integración vive detrás de un **adaptador**: los servicios de negocio no 
 | ID | Decisión | Motivo | Alternativa descartada |
 |----|----------|--------|------------------------|
 | ADR-01 | Monolito modular en capas | 1 desarrollador, 4 meses, transacciones simples | Microservicios |
-| ADR-02 | MySQL 8.0 | Decisión cerrada; base existente de Leña y Carbón | PostgreSQL / Neon |
+| ADR-02 | MySQL 8.0 de desarrollo, RDS MySQL 8.4 LTS para el despliegue | Conserva MySQL como motor transaccional y separa el entorno local de la versión de producción. | PostgreSQL / Neon |
 | ADR-03 | Redis para caché, cola, eventos Socket.IO, rate limit y revocación | Una sola pieza cubre todas las necesidades transversales | Broker dedicado (RabbitMQ/Kafka) |
 | ADR-04 | Bus de eventos síncrono en proceso (`core/events.py`) + worker RQ para trabajo lento | Desacople entre módulos sin infraestructura extra; los eventos se publican después del commit y un suscriptor fallido no revierte la operación | Broker externo desde el MVP |
 | ADR-05 | JWT con `rol` y `sede_id` | Backend sin estado, filtro por sede automático | Sesiones en servidor |
@@ -489,12 +489,13 @@ Cada integración vive detrás de un **adaptador**: los servicios de negocio no 
 | ADR-08 | Adaptadores para servicios externos mediante interfaces de dominio (por ejemplo `PasarelaPago`) | Aislar dependencias de terceros y cambiar la pasarela por configuración | Llamadas directas desde servicios |
 | ADR-09 | Una SPA con una experiencia por rol (tres en el MVP; cuatro con el Mozo, ver ADR-13) | Un solo proyecto frontend que mantener | Aplicaciones separadas |
 | ADR-10 | Sin integración de IA (OpenRouter) | El docente la planteó como opcional ("si aplica"); se prioriza el núcleo escalable y confiable del sistema dentro del plazo de 4 meses | Sugerir el plato recomendado del día con IA vía OpenRouter |
-| ADR-11 | Cloudflare como capa de borde delante del sistema (dominio `.com` con Cloudflare Registrar, DNS, HTTPS, protección DDoS/WAF y CDN) | Recomendación del docente; agrega seguridad y rendimiento sin cambiar la aplicación: backend y worker siguen en Azure Container Apps, MySQL en Azure, Redis en Upstash, imágenes en Cloudinary y el frontend en Vercel | Exponer Azure Container Apps y Vercel directamente con sus dominios por defecto |
-| ADR-12 | CI/CD con GitHub Actions: el [workflow](../../.github/workflows/ci.yml) ejecuta pytest, Jest y Playwright y publica los artefactos `backend-coverage` y `frontend-coverage`. El despliegue automático a Azure Container Apps (web y worker) y Vercel pertenece a la decisión de diseño y sigue pendiente de verificación. | El docente pidió despliegue automático para que solo código probado llegue a producción con un proceso repetible. | Despliegue manual desde la terminal o el panel de Azure |
+| ADR-11 | Cloudflare Pages sirve la SPA. Cloudflare conserva DNS y HTTPS y actúa como proxy delante del ALB. | Mantiene la capa de borde del proyecto y permite controlar acceso al origen y conexiones WSS. | Origen público sin proxy |
+| ADR-12 | [GitHub Actions CI](../../.github/workflows/ci.yml) ejecuta las pruebas. El CD AWS propuesto usa OIDC, AWS CodeBuild, Amazon ECR y promoción manual del digest ARM64 tras la migración aislada. | Promoción repetible de un digest con evidencia de pruebas, despliegue y reversión. | Actualizaciones directas desde el panel |
 | ADR-13 | **Atención en mesa con rol MOZO**: módulo `atencion_mesa`, **cuenta** que agrupa los pedidos de una mesa, modalidad `EN_MESA` con **pago diferido** (cobro presencial manual al cerrar la cuenta) e inventario descontado al enviar a cocina | El restaurante atiende también en salón; el cambio se hace **solo aditivo** sobre un MVP ya probado (473 tests): reutiliza mesas, KDS y pedidos, y no toca Mercado Pago | Crear un sistema de salón aparte; obligar a pagar por adelantado en mesa; que el Administrador de Sede absorba el salón |
 | ADR-14 | **Capas con principios de Clean Architecture** dentro del monolito modular: cada módulo se organiza en `domain`, `application`, `infrastructure` y `presentation`; la dependencia apunta hacia adentro; los casos de uso dependen de **puertos** (`Protocol`) y de un `UnitOfWork`; los eventos se publican después del commit; la regla se verifica con una prueba automática en CI. La migración fue gradual (patrón *strangler*) mediante fachadas de compatibilidad | Reglas de negocio testeables sin Flask, base de datos ni Redis; adaptadores intercambiables (pasarela, caché, tiempo real); evita que los módulos se acoplen por modelos ORM. **Equivalencia con el laboratorio:** corresponde al **ADR-002 "Clean Architecture"** del repositorio `RaizAndina-arquitSoft-jhonatanconde` (`docs/01-analisis-de-sistema/07-decisiones-arquitectonicas.md`); la numeración ADR-14 es la de este documento | Mantener `routes.py`/`services.py`/`models.py` por módulo (acoplamiento a Flask y a los modelos) |
+| ADR-15 | ECS Fargate ARM64, ALB y Application Auto Scaling de 2 a 10 tareas web en `us-east-2`. RDS MySQL 8.4 LTS y ElastiCache Valkey 9.0 `cache.t4g.small` en subredes privadas. Worker y scheduler separados. Migración puntual. | Reemplaza el diseño de infraestructura Azure preservando el monolito modular y los contratos de comunicación. | Azure Container Apps y Azure MySQL (diseño histórico) |
 
-> **Real (cierre de Fase 3):** el workflow `cd.yml` es solo manual (`workflow_dispatch`); el despliegue automático por push del ADR-12 queda para después de la Fase 4. Ver `docs/despliegue.md` y `docs/notas-divergencias-specs.md` §29.
+El workflow manual `cd.yml` conserva la implementación Azure histórica. El [flujo AWS](../../docs/despliegue.md#6-cicd-migración-y-reversión) define su futura sustitución.
 
 **Relación de ADR-14 con los ADR existentes:** refina **ADR-01** (sigue siendo monolito modular; solo cambia la organización interna); concreta **ADR-04** (el bus síncrono recibe ahora los eventos desde `AfterCommitEvents`) y **ADR-08** (los adaptadores pasan a ser implementaciones de puertos de `application`); es compatible con **ADR-13**, cuyo módulo `atencion_mesa` nació ya con estas capas.
 
@@ -508,15 +509,13 @@ Cada integración vive detrás de un **adaptador**: los servicios de negocio no 
 
 ## 14. Relación con el modelo C4
 
-| Nivel C4 | Contenido | Fuente en este documento | Estado |
-|----------|-----------|--------------------------|--------|
-| 1 — Contexto | 4 actores (el **Mozo** se suma al final, Fase 4), sistema Raíz Andina, Mercado Pago, Cloudinary, Cloudflare, Sentry, correo | Secciones 3 y 12 | Aprobado (Fase 1); suma la persona Mozo en Fase 4 |
-| 2 — Contenedores | Cloudflare (borde), SPA React, API Flask (web), Worker, MySQL, Redis | Secciones 4 y 6 | Borrador (Fase 1); ajustes en Fase 4 |
-| 3 — Componentes | Módulos del backend y sus dependencias (incluye `atencion_mesa`) | Sección 5 | Pendiente: Fase 4 |
+| Vista | Contenido | Evidencia |
+| --- | --- | --- |
+| Contexto | Cinco roles y las integraciones externas de negocio | [C4 de contexto](../../docs/arquitectura/c4-despliegue.md#c4-nivel-1--contexto) |
+| Contenedores | SPA, API, worker RQ, scheduler, Alembic, MySQL y Redis | [C4 de contenedores](../../docs/arquitectura/c4-despliegue.md#c4-nivel-2--contenedores) |
+| Despliegue | Borde Cloudflare, ALB, ECS Fargate, RDS, ElastiCache, GitHub Actions, CodeBuild y ECR | [C4 de despliegue](../../docs/arquitectura/c4-despliegue.md#c4--despliegue-objetivo) |
 
-> **Nota (Fase 01):** los diagramas C4 no reflejan aún las capas internas ni el módulo `atencion_mesa`; esa revisión sigue prevista para la Fase 4 y la tabla de trazabilidad laboratorio–proyecto queda como segundo paso.
-
-Los diagramas C4 viven en el repositorio del laboratorio (`docs/04-modelo-c4`, formato `.drawio` y PNG) y **no se duplican** en `raiz-andina`: aquí no existe `docs/c4/` ni hay un commit del C4 en el plan de versiones. En la Fase 1 se hicieron el nivel 1 (aprobado) y el nivel 2 (borrador); al final del proyecto (Fase 4) se ajustan, en ese mismo repositorio, el nivel 1 (suma la persona Mozo) y el nivel 2, y se completa el nivel 3 (Componentes), junto con el informe final.
+Las vistas del Sprint 3 se mantienen en este repositorio. Los diagramas del laboratorio conservan su carácter histórico. La sección 5 documenta los módulos y su relación para una futura vista de componentes.
 
 ---
 

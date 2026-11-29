@@ -43,25 +43,26 @@ Estilo: **monolito modular en capas**, arquitectura cliente-servidor. Una sola a
 
 - **Backend:** Python + Flask + SQLAlchemy + Flask-JWT-Extended.
 - **Frontend:** React + Vite + Tailwind + GSAP/ScrollTrigger (efecto parallax en la carta).
-- **Base de datos:** MySQL 8.0.
-- **Caché y colas:** Redis (Upstash).
+- **Base de datos:** MySQL 8.0 en local y Amazon RDS MySQL 8.4 LTS para despliegue.
+- **Caché, colas y Pub/Sub:** Amazon ElastiCache Valkey 9.0 en `cache.t4g.small`, con protocolo Redis sobre TLS.
 - **Tiempo real:** Socket.IO.
 - **Imágenes:** Cloudinary.
 - **Pagos:** Mercado Pago.
 - **Contenedores:** Docker + Docker Compose.
-- **CI/CD (26/11/2026):** el [workflow de GitHub Actions](../../.github/workflows/ci.yml) define pytest, la verificación de arquitectura, Jest, build de frontend y Playwright, además de los artefactos `backend-coverage` y `frontend-coverage`. Azure Container Apps, Vercel y Cloudflare se conservan como diseño de despliegue. El workflow de CI no acredita un despliegue automático.
+- **CI/CD (26/11/2026):** el [workflow de GitHub Actions](../../.github/workflows/ci.yml) define pytest, la verificación de arquitectura, Jest, build de frontend y Playwright, además de los artefactos `backend-coverage` y `frontend-coverage`. El flujo de CD para ECS Fargate y Cloudflare Pages queda definido en la [guía de despliegue](../../docs/despliegue.md) y pendiente de implementación.
 
 Capas: Presentación (React) → Lógica de Negocio (API REST Flask) → Datos (MySQL); más una capa transversal de Caché y Mensajería (Redis) que absorbe los picos de tráfico.
 
-Alta concurrencia: caché del menú, cola de pedidos, backend sin estado (stateless) que permite el autoescalado de la plataforma en la nube. Objetivo: 500–1,000 usuarios conectados a la vez entre las tres sedes.
+Alta concurrencia: caché del menú, cola de pedidos, backend sin estado (stateless) que permite el autoescalado de la plataforma en la nube. Objetivo base de 500 a 1000 usuarios conectados a la vez entre las tres sedes, con validación ampliada hasta 2000 concurrentes en AWS.
 
 ## Infraestructura y despliegue
 
-- Backend → **Azure Container Apps** (autoescala, nivel gratuito mensual).
-- Base de datos → **Azure Database for MySQL** (gratis 12 meses).
-- Caché/colas → **Upstash** (Redis serverless, gratis).
-- Frontend → **Vercel** (gratis, CDN global).
-- Capa de borde → **Cloudflare** (dominio `.com` con Cloudflare Registrar, DNS, HTTPS, protección DDoS/WAF y CDN) delante del frontend y de la API, por recomendación del docente. No cambia el resto de la infraestructura.
+- Backend en **ECS Fargate ARM64** en `us-east-2`, con web, worker RQ, scheduler y tarea de migración independientes.
+- Entrada web por **Application Load Balancer** y escalado web de **2 a 10 tareas** por **Application Auto Scaling**.
+- Datos en **Amazon RDS MySQL 8.4 LTS**. Caché, colas y eventos en **Amazon ElastiCache Valkey 9.0** (`cache.t4g.small`). Ambos se ubican en subredes privadas.
+- **GitHub Actions** orquesta **AWS CodeBuild**, que publica la imagen ARM64 en **Amazon ECR**.
+- Frontend en **Cloudflare Pages**. Cloudflare conserva el dominio, DNS y HTTPS.
+- Topología en el [modelo C4](../../docs/arquitectura/c4-despliegue.md). Capacidad, tamaños, cuotas y costos pendientes de validación.
 
 ## Producto Mínimo Viable (MVP)
 

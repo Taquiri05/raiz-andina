@@ -302,7 +302,7 @@ La spec adopta lo implementado en estos puntos (detalle y evidencia en `docs/not
 
 | ID | Atributo | Requisito |
 |----|----------|-----------|
-| RNF-01 | Escalabilidad | Soportar 500–1 000 usuarios conectados a la vez entre las 3 sedes. |
+| RNF-01 | Escalabilidad | Soportar 500–1 000 usuarios conectados a la vez entre las 3 sedes. El objetivo ampliado del Sprint 3 es validar hasta 2000 en AWS conforme al [plan de capacidad](../../docs/despliegue.md#5-sondas-observabilidad-y-capacidad). |
 | RNF-02 | Rendimiento | Consulta de la carta: p95 ≤ 500 ms (servida desde caché). Operaciones de escritura (crear pedido): p95 ≤ 1.5 s bajo carga objetivo. |
 | RNF-03 | Tiempo real | Un cambio de estado llega al cliente y al KDS en ≤ 2 s. |
 | RNF-04 | Disponibilidad | Objetivo 99 % mensual en horario de atención. |
@@ -334,7 +334,7 @@ La spec adopta lo implementado en estos puntos (detalle y evidencia en `docs/not
 | RES-01 | Backend: Python + Flask + SQLAlchemy + Flask-JWT-Extended. |
 | RES-02 | Frontend: React + Vite + Tailwind + GSAP/ScrollTrigger. |
 | RES-03 | Base de datos: MySQL 8.0. |
-| RES-04 | Caché y colas: Redis (Upstash). Tiempo real: Socket.IO. |
+| RES-04 | Caché y colas: Amazon ElastiCache Valkey con protocolo Redis. Tiempo real: Socket.IO. |
 | RES-05 | Pagos: Mercado Pago. Imágenes: Cloudinary. |
 | RES-06 | Estilo arquitectónico: monolito modular en capas, cliente-servidor. |
 | RES-07 | Se parte del repositorio `polleria-lena-carbon`, renombrado y ampliado. |

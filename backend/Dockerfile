@@ -6,6 +6,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     FLASK_ENV=production
 
+# Aplica las actualizaciones de Debian compatibles con la base fijada.
+RUN apt-get update \
+    && apt-get upgrade --yes --no-install-recommends \
+    && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libzstd1)" ge '1.5.7+dfsg-1+deb13u1' \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 
 RUN addgroup --system app && adduser --system --ingroup app app \
