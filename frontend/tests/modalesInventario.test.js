@@ -12,7 +12,7 @@ import { RecetaProducto } from "@/components/inventario/RecetaProducto";
 import { ModalKardex } from "@/components/inventario/ModalKardex";
 import { ListaMovimientos } from "@/components/inventario/ListaMovimientos";
 import { CampoCosto } from "@/components/inventario/CampoCosto";
-import { StaticRouter } from "react-router-dom/server";
+import { StaticRouter } from "react-router-dom";
 import { ErrorBoundary, FallbackError } from "@/components/ui/ErrorBoundary";
 
 const nada = () => {};

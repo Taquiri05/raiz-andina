@@ -1,6 +1,6 @@
 import { forwardRef, useEffect, useMemo, useRef } from "react";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodResolver } from "@/utils/zodResolver";
 import { Minus, Plus, CalendarCheck, CircleCheck, CircleX, Clock, GlassWater, Info, Phone, Search, User, Users } from "lucide-react";
 import { formatearHora12, formatearHorario12 } from "@/utils/fechaHora";
 import { generarFranjas, hoyLima } from "@/utils/franjasReserva";

@@ -14,8 +14,8 @@ export const cuentaSchema = z
       .string()
       .min(8, "La contraseña debe tener al menos 8 caracteres.")
       .max(128, "La contraseña admite hasta 128 caracteres."),
-    rol: z.enum(["ADMIN_SEDE", "COCINA", "MOZO"], { errorMap: () => ({ message: "Elige un rol." }) }),
-    sede_id: z.coerce.number({ invalid_type_error: "Elige una sede." }).int().positive("Elige una sede."),
+    rol: z.enum(["ADMIN_SEDE", "COCINA", "MOZO"], { error: "Elige un rol." }),
+    sede_id: z.coerce.number({ error: "Elige una sede." }).int().positive("Elige una sede."),
   })
   .required();
 

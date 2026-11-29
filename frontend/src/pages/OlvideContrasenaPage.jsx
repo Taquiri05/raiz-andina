@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Mail } from "lucide-react";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodResolver } from "@/utils/zodResolver";
 import { olvideContrasenaSchema } from "@/schemas/authSchema";
 import { authService } from "@/services/authService";
 import { getErrorMessage } from "@/services/api";

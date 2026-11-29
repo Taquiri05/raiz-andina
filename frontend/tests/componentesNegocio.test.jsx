@@ -30,7 +30,7 @@ function LoginDestino() {
 
 function renderizarRuta(roles) {
   render(
-    <MemoryRouter initialEntries={["/panel"]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={["/panel"]}>
       <Routes>
         <Route path="/" element={<h1>Inicio</h1>} />
         <Route path="/login" element={<LoginDestino />} />

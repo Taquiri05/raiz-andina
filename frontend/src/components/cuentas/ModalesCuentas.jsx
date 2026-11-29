@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodResolver } from "@/utils/zodResolver";
 import { Check, Eye, EyeOff, Minus } from "lucide-react";
 import { Modal } from "@/components/admin/AdminCards";
 import { Button } from "@/components/ui/Button";

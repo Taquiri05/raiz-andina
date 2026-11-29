@@ -6,7 +6,7 @@ const comunes = {
   hora: z.string().min(1, "Elige una hora"),
   num_personas: z.coerce.number().min(1, "Mínimo 1 persona").max(30, "Máximo 30 personas"),
   tipo_ocasion: z.enum(["familiar", "romantica", "reunion"], {
-    errorMap: () => ({ message: "Selecciona un tipo de ocasión" }),
+    error: "Selecciona un tipo de ocasión",
   }),
 };
 

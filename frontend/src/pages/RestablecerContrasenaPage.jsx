@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { LockKeyhole } from "lucide-react";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodResolver } from "@/utils/zodResolver";
 import { restablecerContrasenaSchema } from "@/schemas/authSchema";
 import { authService } from "@/services/authService";
 import { getErrorMessage } from "@/services/api";

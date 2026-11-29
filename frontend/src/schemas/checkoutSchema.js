@@ -14,7 +14,7 @@ export function construirCheckoutSchema(autenticado) {
   return z
     .object({
       modalidad: z.enum(["DELIVERY", "RECOJO"], {
-        errorMap: () => ({ message: "Elige una modalidad de entrega" }),
+        error: "Elige una modalidad de entrega",
       }),
       direccion_entrega: z.string().max(250, "Máximo 250 caracteres").optional().or(z.literal("")),
       ...(autenticado

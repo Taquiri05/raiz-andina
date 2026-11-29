@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodResolver } from "@/utils/zodResolver";
 import { Plus, Pencil, Eye, EyeOff, Ban, CircleCheck, Coins, Flame, Search, Sparkles, Tags } from "lucide-react";
 import { ETIQUETAS_PRODUCTO, ORDEN_ETIQUETAS } from "@/components/carta/etiquetas";
 import { ImagenProducto } from "@/components/ui/ImagenProducto";

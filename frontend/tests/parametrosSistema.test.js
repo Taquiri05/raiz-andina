@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import React from "react";
 import { renderToString } from "react-dom/server";
-import { StaticRouter } from "react-router-dom/server";
+import { StaticRouter } from "react-router-dom";
 import { SeccionParametros, FilaParametro, EsqueletoParametros, BarraParametros, Resaltado } from "@/components/parametros/SeccionesParametros";
 import { ModalEditarParametro } from "@/components/parametros/ModalEditarParametro";
 import {

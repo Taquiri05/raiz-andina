@@ -1,7 +1,7 @@
 import { formatearHora12, formatearHorario12 } from "@/utils/fechaHora";
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodResolver } from "@/utils/zodResolver";
 import { CircleCheck, CircleX, Clock3, Eye, MapPin, Pencil, Phone, Plus, Power, Search, Store } from "lucide-react";
 import { sedeService } from "@/services/sedeService";
 import { getErrorMessage } from "@/services/api";

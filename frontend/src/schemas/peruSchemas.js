@@ -12,7 +12,7 @@ import {
 
 function campo(normalizar, mensaje, { opcional }) {
   const base = z
-    .string({ required_error: mensaje, invalid_type_error: mensaje })
+    .string({ error: mensaje })
     .trim()
     .superRefine((valor, ctx) => {
       if (opcional && valor === "") return;

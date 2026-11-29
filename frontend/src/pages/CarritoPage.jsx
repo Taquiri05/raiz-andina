@@ -2,7 +2,7 @@ import { ImagenProducto } from "@/components/ui/ImagenProducto";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { zodResolver } from "@/utils/zodResolver";
 import {
   ArrowLeft,
   Bike,

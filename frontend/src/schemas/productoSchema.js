@@ -10,10 +10,10 @@ export const productoSchema = z.object({
   nombre: z.string().min(2, "Mínimo 2 caracteres").max(150, "Máximo 150 caracteres"),
   descripcion: z.string().max(2000, "Máximo 2000 caracteres").optional().or(z.literal("")),
   precio: z.coerce
-    .number({ invalid_type_error: "Ingresa un precio válido" })
+    .number({ error: "Ingresa un precio válido" })
     .positive("El precio debe ser mayor a 0"),
   categoria_id: z.coerce
-    .number({ invalid_type_error: "Elige una categoría" })
+    .number({ error: "Elige una categoría" })
     .int()
     .positive("Elige una categoría"),
 });

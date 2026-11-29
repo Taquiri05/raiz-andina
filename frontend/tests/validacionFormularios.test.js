@@ -1,6 +1,7 @@
 import { registroSchema, restablecerContrasenaSchema } from "@/schemas/authSchema";
 import { construirCheckoutSchema } from "@/schemas/checkoutSchema";
 import { reservaRegistradoSchema, reservaSchema } from "@/schemas/reservaSchema";
+import { zodResolver } from "@/utils/zodResolver";
 
 const invitado = {
   invitado_nombre: "Ana Torres",
@@ -51,5 +52,27 @@ test("el restablecimiento atribuye el error de contraseñas distintas a la confi
   expect(error.issues[0]).toMatchObject({
     path: ["confirmar"],
     message: "Las contraseñas no coinciden",
+  });
+});
+
+
+test("el resolver devuelve errores de Zod 4 por campo con sus mensajes en español", async () => {
+  const validar = zodResolver(construirCheckoutSchema(false));
+  const { errors, values } = await validar({ ...invitado, modalidad: "INCORRECTA", invitado_email: "ana" }, {}, { fields: {} });
+
+  expect(values).toEqual({});
+  expect(errors).toMatchObject({
+    modalidad: { message: "Elige una modalidad de entrega" },
+    invitado_email: { message: "Correo electrónico inválido" },
+  });
+});
+
+test("el resolver entrega los datos normalizados cuando el formulario es válido", async () => {
+  const validar = zodResolver(construirCheckoutSchema(false));
+  const resultado = await validar({ ...invitado, modalidad: "RECOJO" }, {}, { fields: {} });
+
+  expect(resultado).toEqual({
+    errors: {},
+    values: { ...invitado, modalidad: "RECOJO", invitado_telefono: "987654321" },
   });
 });

@@ -1,6 +1,7 @@
 module.exports = {
   testMatch: ["<rootDir>/tests/**/*.test.js", "<rootDir>/tests/**/*.test.jsx"],
   testEnvironment: "node",
+  setupFiles: ["<rootDir>/tests/support/web-encoding.cjs"],
   setupFilesAfterEnv: ["@testing-library/jest-dom"],
   transform: {
     "^.+\\.jsx?$": ["babel-jest", {
