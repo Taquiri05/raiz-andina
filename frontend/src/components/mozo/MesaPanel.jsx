@@ -1,6 +1,6 @@
 import { formatearHora12 } from "@/utils/fechaHora";
 import { useCallback, useEffect, useState } from "react";
-import { Banknote, CircleCheck, Clock, CreditCard, Plus, Receipt, UtensilsCrossed, Users } from "lucide-react";
+import { ArrowLeft, Banknote, CircleCheck, Clock, CreditCard, DoorOpen, Plus, Receipt, Send, UtensilsCrossed, Users } from "lucide-react";
 import { salonService } from "@/services/salonService";
 import { getErrorMessage } from "@/services/api";
 import { formatearPrecio } from "@/utils/formatters";
@@ -101,7 +101,7 @@ export function MesaPanel({ mesa, usuario, onCambio }) {
 
   return (
     <div className="space-y-5" data-panel-mesa={mesa.numero}>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-brand-cream p-3">
+      <div className="mozo-panel-franja flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl p-3">
         <Badge variant={estado.variante} className="px-3 py-1.5 text-base">{estado.etiqueta}</Badge>
         <span className="flex items-center gap-1.5 text-base font-medium text-brand-ink">
           <Users className="h-5 w-5" aria-hidden="true" /> Capacidad: {mesa.capacidad} {mesa.capacidad === 1 ? "persona" : "personas"}
@@ -126,26 +126,27 @@ export function MesaPanel({ mesa, usuario, onCambio }) {
           {aviso && (
             <Alert variant="warning">
               <p>{aviso.error}</p>
-              <Button className="mt-3 min-h-11" variant="orange" disabled={procesando} onClick={() => abrirCuenta({ confirmar_aviso_reserva: true })}>
+              <Button className="mozo-primario mt-3 h-auto whitespace-normal py-2" disabled={procesando} onClick={() => abrirCuenta({ confirmar_aviso_reserva: true })}>
                 Confirmo que el cliente terminará a tiempo
               </Button>
             </Alert>
           )}
           {mesa.reserva_asistio ? (
-            <Button variant="orange" className="min-h-12 w-full text-base font-bold" disabled={procesando}
+            <Button className="mozo-primario h-auto w-full py-2 text-base" disabled={procesando}
               onClick={() => abrirCuenta({ reserva_id: mesa.reserva_asistio.id })}>
               Abrir cuenta de la reserva de {formatearNombre(mesa.reserva_asistio.cliente_nombre) || "el cliente"}
             </Button>
           ) : mesa.estado === "OCUPADA" ? (
             <>
               <p className="text-base text-brand-muted">La mesa figura ocupada pero no tiene una cuenta abierta.</p>
-              <Button variant="outline" className="min-h-12 w-full border-2 text-base" disabled={procesando}
+              <Button variant="outline" className="mozo-secundario w-full text-base" disabled={procesando}
                 onClick={() => ejecutar(() => salonService.liberarMesa(mesa.id))}>
                 Liberar mesa
               </Button>
             </>
           ) : (
-            <Button variant="orange" className="min-h-12 w-full text-base font-bold" disabled={procesando} onClick={() => abrirCuenta()}>
+            <Button className="mozo-positivo w-full text-base" disabled={procesando} onClick={() => abrirCuenta()}>
+              <DoorOpen className="h-5 w-5" aria-hidden="true" />
               {procesando ? "Abriendo…" : "Abrir cuenta"}
             </Button>
           )}
@@ -189,7 +190,7 @@ export function MesaPanel({ mesa, usuario, onCambio }) {
                         </li>
                       ))}
                     </ul>
-                    <p className="mt-3 text-base font-bold text-brand-ink">Subtotal: {formatearPrecio(pedido.total)}</p>
+                    <p className="mt-3 border-t border-brand-line pt-2 text-base font-bold text-brand-ink">Subtotal: {formatearPrecio(pedido.total)}</p>
 
                     {confirmando ? (
                       <div className="mt-3 space-y-3 rounded-lg border-2 border-brand-error bg-brand-surface p-3" data-confirmar-cancelacion>
@@ -197,13 +198,13 @@ export function MesaPanel({ mesa, usuario, onCambio }) {
                           ¿Cancelar el pedido {pedido.codigo}? Se quitarán {pedido.items.length} {pedido.items.length === 1 ? "plato" : "platos"} ({formatearPrecio(pedido.total)}) de la cuenta.
                         </p>
                         <div className="flex flex-col gap-2 sm:flex-row">
-                          <Button size="sm" variant="orange" className="min-h-11 flex-1" disabled={procesando}
+                          <Button size="sm" className="mozo-confirmar-peligro flex-1" disabled={procesando}
                             onClick={async () => {
                               if (await ejecutar(() => salonService.cancelarPedido(pedido.id))) setACancelar(null);
                             }}>
                             Sí, cancelar pedido
                           </Button>
-                          <Button size="sm" variant="outline" className="min-h-11 flex-1 border-2" disabled={procesando} onClick={() => setACancelar(null)}>
+                          <Button size="sm" variant="outline" className="mozo-secundario flex-1" disabled={procesando} onClick={() => setACancelar(null)}>
                             No, conservarlo
                           </Button>
                         </div>
@@ -211,19 +212,19 @@ export function MesaPanel({ mesa, usuario, onCambio }) {
                     ) : (
                       <div className="mt-3 flex flex-wrap gap-2">
                         {pedido.estado === "RECIBIDO" && !pedido.enviado_cocina_at && (
-                          <Button size="sm" variant="orange" className="min-h-11" disabled={procesando}
+                          <Button size="sm" className="mozo-primario" disabled={procesando}
                             onClick={() => ejecutar(() => salonService.enviarACocina(pedido.id))}>
-                            Enviar a cocina
+                            <Send className="h-4 w-4" aria-hidden="true" /> Enviar a cocina
                           </Button>
                         )}
                         {pedido.estado === "LISTO" && (
-                          <Button size="sm" variant="orange" className="min-h-11" disabled={procesando}
+                          <Button size="sm" className="mozo-positivo" disabled={procesando}
                             onClick={() => ejecutar(() => salonService.entregarPedido(pedido.id))}>
                             <CircleCheck className="h-4 w-4" aria-hidden="true" /> Marcar entregado
                           </Button>
                         )}
                         {pedido.estado === "RECIBIDO" && (
-                          <Button size="sm" variant="ghost" className="min-h-11 text-brand-muted underline underline-offset-4" disabled={procesando}
+                          <Button size="sm" variant="ghost" className="mozo-peligro" disabled={procesando}
                             onClick={() => setACancelar(pedido.id)}>
                             Cancelar pedido
                           </Button>
@@ -236,7 +237,7 @@ export function MesaPanel({ mesa, usuario, onCambio }) {
             </ul>
           )}
 
-          <div className="space-y-3 border-t-2 border-brand-line pt-4">
+          <div className="mozo-panel-total space-y-3">
             <p className="flex items-baseline justify-between gap-3 font-display text-xl font-extrabold text-brand-ink" data-total-cuenta>
               <span>Total de la cuenta:</span>
               <span className="tabular-nums text-brand-orange">{formatearPrecio(detalle.total)}</span>
@@ -248,10 +249,10 @@ export function MesaPanel({ mesa, usuario, onCambio }) {
               </p>
             )}
             <div className="flex flex-col gap-2 sm:flex-row">
-              <Button variant="orange" className="min-h-12 flex-1 text-base font-bold" disabled={procesando} onClick={() => { setError(""); setVista("pedido"); }}>
+              <Button className="mozo-primario flex-1 text-base" disabled={procesando} onClick={() => { setError(""); setVista("pedido"); }}>
                 <Plus className="h-5 w-5" aria-hidden="true" /> Agregar pedido
               </Button>
-              <Button variant="outline" className="min-h-12 flex-1 border-2 text-base font-bold" disabled={procesando} onClick={() => { setError(""); setVista("cierre"); }}>
+              <Button variant="outline" className="mozo-secundario flex-1 text-base" disabled={procesando} onClick={() => { setError(""); setVista("cierre"); }}>
                 <Receipt className="h-5 w-5" aria-hidden="true" /> Cerrar cuenta
               </Button>
             </div>
@@ -273,7 +274,7 @@ export function MesaPanel({ mesa, usuario, onCambio }) {
       {esMiCuenta && detalle && vista === "cierre" && (
         <section aria-labelledby="titulo-cierre" className="space-y-4">
           <h3 id="titulo-cierre" className="font-display text-2xl font-extrabold text-brand-ink">Cobro presencial</h3>
-          <div className="rounded-xl border border-brand-line bg-brand-surface p-4">
+          <div className="mozo-panel-total">
             <p className="text-sm font-semibold text-brand-muted">Total a cobrar</p>
             <p className="font-display text-4xl font-extrabold tabular-nums text-brand-orange">{formatearPrecio(detalle.total)}</p>
             <p className="mt-1 text-base text-brand-muted">
@@ -286,22 +287,21 @@ export function MesaPanel({ mesa, usuario, onCambio }) {
             <label className="sr-only" htmlFor="metodo-cobro">Método de pago</label>
             <div className="grid grid-cols-2 gap-2" role="group">
               {METODOS.map(({ valor, etiqueta, icono: Icono }) => (
-                <button
+                <Button
                   key={valor}
                   type="button"
+                  variant="outline"
                   aria-pressed={metodo === valor}
+                  disabled={procesando}
                   onClick={() => setMetodo(valor)}
-                  className={cn(
-                    "flex min-h-14 items-center justify-center gap-2 rounded-xl border-2 text-base font-bold transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-gold",
-                    metodo === valor ? "border-brand-brick bg-brand-brick text-brand-surface" : "border-brand-line bg-brand-surface text-brand-ink hover:border-brand-brick"
-                  )}
+                  className="mozo-secundario mozo-pago min-h-14 px-2 text-base"
                 >
                   <Icono className="h-5 w-5" aria-hidden="true" /> {etiqueta}
-                </button>
+                </Button>
               ))}
             </div>
             {/* Control equivalente para lectores de pantalla y para las pruebas: elige el mismo método. */}
-            <select id="metodo-cobro" className="sr-only" value={metodo} onChange={(e) => setMetodo(e.target.value)}>
+            <select id="metodo-cobro" className="sr-only" tabIndex={-1} disabled={procesando} value={metodo} onChange={(e) => setMetodo(e.target.value)}>
               <option value="EFECTIVO">Efectivo</option>
               <option value="TARJETA">Tarjeta</option>
             </select>
@@ -314,9 +314,11 @@ export function MesaPanel({ mesa, usuario, onCambio }) {
             </p>
           )}
 
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Button variant="ghost" className="min-h-12 text-base" disabled={procesando} onClick={volverACuenta}>Volver</Button>
-            <Button variant="orange" className="min-h-12 px-6 text-base font-bold" disabled={procesando || pendientes.length > 0}
+          <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+            <Button variant="outline" className="mozo-secundario text-base" disabled={procesando} onClick={volverACuenta}>
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Volver
+            </Button>
+            <Button className="mozo-primario px-4 text-base" disabled={procesando || pendientes.length > 0}
               onClick={async () => {
                 let cierre = null;
                 const cerrada = await ejecutar(async () => {

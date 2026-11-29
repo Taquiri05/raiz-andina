@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Armchair, BellRing, Clock, Home, LogOut, MapPin, Radio, Users, WifiOff } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { ArrowRight, BellRing, Clock, ConciergeBell, Grid2X2, Home, LayoutDashboard, LogOut, MapPin, NotebookPen, Radio, Receipt, Users, WifiOff } from "lucide-react";
 import { useAuthStore } from "@/store/authStore";
 import { authService } from "@/services/authService";
 import { sedeService } from "@/services/sedeService";
@@ -18,6 +18,23 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Alert, EmptyState, LoadingPage } from "@/components/ui/Spinner";
 import { cn } from "@/lib/utils";
+import "./mozo.css";
+
+const FILTROS_MESA = [
+  { id: "todas", texto: "Todas", icono: Grid2X2 },
+  { id: "libres", texto: "Libres", icono: MesaIcono },
+  { id: "ocupadas", texto: "Ocupadas", icono: MesaIcono },
+  { id: "listas", texto: "Listas", icono: ConciergeBell },
+];
+
+function MesaIcono({ className }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" className={className} aria-hidden="true">
+      <ellipse cx="12" cy="7" rx="10" ry="4" />
+      <path d="M3 9v10m18-10v10m-9-8v10" />
+    </svg>
+  );
+}
 
 /**
  * /mozo — Panel del Mozo (ADR-13, HU-53 a HU-56): mesas de su sede en tiempo
@@ -32,6 +49,7 @@ export default function MozoPage() {
   const [cobro, setCobro] = useState(null);
   const [errorComprobante, setErrorComprobante] = useState("");
   const [sede, setSede] = useState(null);
+  const [filtro, setFiltro] = useState("todas");
 
   // El nombre de la sede sale de la lista pública de sedes (la sesión solo trae su id).
   useEffect(() => {
@@ -54,6 +72,12 @@ export default function MozoPage() {
 
   // Mesas con algún pedido «Listo» por llevar: por la cuenta abierta o por el aviso en vivo de cocina (RF-NOT-07).
   const mesasConListo = useMemo(() => mesasConPedidoListo(misAvisos, mesas, cuentas), [misAvisos, mesas, cuentas]);
+  const mesasVisibles = ordenadas.filter((mesa) => {
+    if (filtro === "libres") return mesa.estado === "LIBRE";
+    if (filtro === "ocupadas") return mesa.estado === "OCUPADA";
+    if (filtro === "listas") return mesasConListo.has(mesa.id);
+    return true;
+  });
 
   const conteo = useMemo(
     () => ({
@@ -92,44 +116,42 @@ export default function MozoPage() {
   };
 
   return (
-    <div className="min-h-screen bg-brand-cream" data-pantalla="mozo">
-      <header className="border-b border-brand-line bg-brand-surface shadow-card">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3 sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
-            <img src="/brand/logo-58.png" srcSet="/brand/logo-58.png 1x, /brand/logo-116.png 2x" width="48" height="48" alt="Raíz Andina" className="h-12 w-12 shrink-0 rounded-full" />
-            <div className="min-w-0">
-              <h1 className="font-display text-3xl font-extrabold leading-tight text-brand-ink">Salón</h1>
-              <p className="text-base text-brand-muted">
-                <strong className="text-brand-ink">{formatearNombre(usuario?.nombre)}</strong>
-                <span className="mx-1.5" aria-hidden="true">·</span>
-                <span className="inline-flex items-center gap-1">
-                  <MapPin className="h-4 w-4" aria-hidden="true" />
-                  {sede?.nombre ?? "Tu sede"}
-                </span>
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span
-              className={cn(
-                "inline-flex min-h-11 items-center gap-2 rounded-full border-2 px-4 text-base font-bold",
-                conectado ? "border-brand-success bg-brand-surface text-brand-ink" : "border-brand-error bg-brand-surface text-brand-error"
-              )}
-            >
-              {conectado ? <Radio className="h-4 w-4 text-brand-success" aria-hidden="true" /> : <WifiOff className="h-4 w-4" aria-hidden="true" />}
-              {conectado ? "En vivo" : "Reconectando…"}
+    <div className="mozo" data-pantalla="mozo">
+      <header className="mozo-header">
+        <div className="mozo-header__interior">
+          <Link to="/" className="mozo-marca">
+            <img src="/brand/logo-58.png" srcSet="/brand/logo-58.png 1x, /brand/logo-116.png 2x" width="58" height="58" alt="" />
+            <span className="mozo-marca__texto">
+              <span className="mozo-marca__nombre font-display">Raíz Andina</span>
+              <span className="mozo-marca__subtitulo">Cocina ayacuchana</span>
             </span>
-            <Button variant="ghost" className="min-h-11 text-base font-semibold" onClick={() => navigate("/")}>
+          </Link>
+          <nav className="mozo-header__acciones" aria-label="Navegación del mozo">
+            <Link to="/" className="mozo-enlace">
               <Home className="h-5 w-5" aria-hidden="true" /> Inicio
-            </Button>
-            <Button variant="outline" className="min-h-11 border-2 text-base font-bold" onClick={salir}>
+            </Link>
+            <span className="mozo-header__sede">
+              <MapPin className="h-5 w-5" aria-hidden="true" /> {sede?.nombre ?? "Tu sede"}
+            </span>
+            <Link to="/mozo" className="mozo-enlace" aria-current="page">
+              <LayoutDashboard className="h-5 w-5" aria-hidden="true" /> Panel
+            </Link>
+            <span className="mozo-header__usuario">{formatearNombre(usuario?.nombre)}</span>
+            <Button variant="ghost" className="mozo-enlace" onClick={salir}>
               <LogOut className="h-5 w-5" aria-hidden="true" /> Salir
             </Button>
-          </div>
+          </nav>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl space-y-5 px-4 py-5 sm:px-6 sm:py-6">
+      <main className="mozo-ancho mozo-main">
+        <div className="mozo-encabezado">
+          <h1 className="font-display"><ConciergeBell aria-hidden="true" /> Salón</h1>
+          <span className="mozo-conexion" data-conectado={conectado} role="status">
+            {conectado ? <Radio className="h-4 w-4" aria-hidden="true" /> : <WifiOff className="h-4 w-4" aria-hidden="true" />}
+            {conectado ? "En vivo" : "Reconectando…"}
+          </span>
+        </div>
         {cobro && cobro.pedidos.length > 0 && (
           <Alert variant="success" data-cobro-registrado>
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -138,11 +160,11 @@ export default function MozoPage() {
               </span>
               <span className="flex flex-wrap gap-2">
                 {cobro.pedidos.map((pedido) => (
-                  <Button key={pedido.id} size="sm" variant="outline" className="min-h-11" onClick={() => descargarComprobante(pedido)}>
-                    Comprobante {pedido.codigo}
+                  <Button key={pedido.id} size="sm" variant="outline" className="mozo-secundario" onClick={() => descargarComprobante(pedido)}>
+                    <Receipt className="h-4 w-4" aria-hidden="true" /> Comprobante {pedido.codigo}
                   </Button>
                 ))}
-                <Button size="sm" variant="ghost" className="min-h-11" onClick={() => { setCobro(null); setErrorComprobante(""); }}>Cerrar</Button>
+                <Button size="sm" variant="ghost" className="mozo-secundario" onClick={() => { setCobro(null); setErrorComprobante(""); }}>Cerrar</Button>
               </span>
             </div>
             {errorComprobante && <p role="alert" className="mt-2 text-base">{errorComprobante}</p>}
@@ -156,11 +178,11 @@ export default function MozoPage() {
                 <strong>Pedido listo:</strong> {aviso.codigo}
                 {numeroDeMesa(aviso.mesa_id) ? ` de la mesa ${numeroDeMesa(aviso.mesa_id)}` : ""} está listo para llevar.
               </span>
-              <span className="flex gap-2">
-                <Button size="sm" variant="orange" className="min-h-11" onClick={() => { setMesaId(aviso.mesa_id); descartarAviso(aviso.pedido_id); }}>
+              <span className="flex flex-wrap gap-2">
+                <Button size="sm" variant="orange" className="mozo-primario" onClick={() => { setMesaId(aviso.mesa_id); descartarAviso(aviso.pedido_id); }}>
                   Ver mesa
                 </Button>
-                <Button size="sm" variant="ghost" className="min-h-11" onClick={() => descartarAviso(aviso.pedido_id)}>Cerrar</Button>
+                <Button size="sm" variant="ghost" className="mozo-secundario" onClick={() => descartarAviso(aviso.pedido_id)}>Cerrar</Button>
               </span>
             </div>
           </Alert>
@@ -170,38 +192,54 @@ export default function MozoPage() {
           <Alert variant="error">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span>{error}</span>
-              <Button size="sm" variant="outline" className="min-h-11" onClick={recargar}>Reintentar</Button>
+              <Button size="sm" variant="outline" className="mozo-secundario" onClick={recargar}>Reintentar</Button>
             </div>
           </Alert>
         )}
 
-        <ul className="grid grid-cols-3 gap-3" aria-label="Resumen del salón" data-resumen-salon>
+        <ul className="mozo-resumen" aria-label="Resumen del salón" data-resumen-salon>
           {[
-            { etiqueta: "Libres", valor: conteo.libres, punto: "bg-brand-success" },
-            { etiqueta: "Ocupadas", valor: conteo.ocupadas, punto: "bg-brand-error" },
-            { etiqueta: "Pedido listo", valor: conteo.listos, punto: "bg-brand-gold" },
-          ].map(({ etiqueta, valor, punto }) => (
-            <li key={etiqueta} className="rounded-xl border border-brand-line bg-brand-surface p-3 shadow-card sm:p-4">
-              <p className="font-display text-3xl font-extrabold tabular-nums text-brand-ink">{valor}</p>
-              <p className="flex items-center gap-2 text-base font-semibold text-brand-muted">
-                <span className={cn("h-3 w-3 shrink-0 rounded-full", punto)} aria-hidden="true" />
-                {etiqueta}
-              </p>
+            { id: "libres", etiqueta: "Libres", valor: conteo.libres, icono: MesaIcono },
+            { id: "ocupadas", etiqueta: "Ocupadas", valor: conteo.ocupadas, icono: MesaIcono },
+            { id: "listas", etiqueta: "Pedido listo", valor: conteo.listos, icono: ConciergeBell },
+          ].map(({ id, etiqueta, valor, icono: Icono }) => (
+            <li key={id} className="mozo-indicador" data-filtro={id}>
+              <span className="mozo-indicador__icono"><Icono className="h-7 w-7 sm:h-9 sm:w-9" aria-hidden="true" /></span>
+              <div>
+                <p className="font-display tabular-nums">{valor}</p>
+                <p>{etiqueta}</p>
+              </div>
             </li>
           ))}
         </ul>
 
+        <div className="mozo-filtros" role="group" aria-labelledby="mozo-filtros-titulo">
+          <p id="mozo-filtros-titulo">Filtrar mesas</p>
+          <div className="mozo-filtros__botones">
+            {FILTROS_MESA.map(({ id, texto, icono: Icono }) => (
+              <button key={id} type="button" data-filtro={id} aria-pressed={filtro === id} onClick={() => setFiltro(id)}>
+                <Icono className="h-5 w-5" aria-hidden="true" /> {texto}
+              </button>
+            ))}
+          </div>
+        </div>
+
         {cargando ? (
           <LoadingPage message="Cargando las mesas…" />
         ) : ordenadas.length === 0 && !error ? (
-          <EmptyState icon={Armchair} title="Tu sede no tiene mesas activas" description="Pídele al administrador de la sede que registre las mesas." />
+          <EmptyState icon={MesaIcono} title="Tu sede no tiene mesas activas" description="Pídele al administrador de la sede que registre las mesas." />
+        ) : mesasVisibles.length === 0 ? (
+          !error && <EmptyState icon={MesaIcono} title="Sin mesas para este filtro" description="Selecciona Todas para volver a ver el salón." />
         ) : (
-          <ul className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-label="Mesas de la sede">
-            {ordenadas.map((mesa) => {
+          <ul className="mozo-mesas" aria-label="Mesas de la sede">
+            {mesasVisibles.map((mesa) => {
               const estado = ESTADO_MESA[mesa.estado] || ESTADO_MESA.LIBRE;
               const mia = mesa.cuenta && mesa.cuenta.mozo_id === usuario?.id;
               const listo = mesasConListo.has(mesa.id);
               const apertura = mesa.cuenta ? aperturaCuenta(mesa.cuenta.abierta_at) : null;
+              const tomarPedido = mesa.estado === "LIBRE" && !mesa.cuenta;
+              const accion = tomarPedido ? "Tomar pedido" : mesa.cuenta ? "Ver pedido" : "Ver mesa";
+              const IconoAccion = tomarPedido ? NotebookPen : Receipt;
               return (
                 <li key={mesa.id}>
                   <button
@@ -209,23 +247,23 @@ export default function MozoPage() {
                     data-mesa={mesa.numero}
                     data-estado={mesa.estado}
                     onClick={() => setMesaId(mesa.id)}
-                    className={cn(
-                      "flex min-h-36 w-full flex-col gap-3 rounded-xl border border-brand-line bg-brand-surface p-4 text-left shadow-card transition duration-150 ease-out hover:border-brand-brick hover:shadow-elevated active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-gold sm:p-5",
-                      listo && "ring-2 ring-brand-gold"
-                    )}
+                    className="mozo-mesa"
+                    data-lista={listo}
                   >
-                    <span className="flex items-start justify-between gap-2">
-                      <span className="font-display text-3xl font-extrabold text-brand-ink">Mesa {mesa.numero}</span>
-                      <Badge variant={estado.variante} className="px-3 py-1.5 text-base">{estado.etiqueta}</Badge>
+                    <span className="mozo-mesa__cabecera">
+                      <span className="mozo-mesa__titulo font-display">
+                        <MesaIcono className="h-8 w-8 shrink-0" /> Mesa {mesa.numero}
+                      </span>
+                      <Badge variant={estado.variante} className="mozo-mesa__estado">{estado.etiqueta}</Badge>
                     </span>
-                    <span className="flex flex-col gap-1.5 text-base text-brand-muted">
+                    <span className="mozo-mesa__datos">
                       <span className="flex items-center gap-1.5 font-medium">
                         <Users className="h-5 w-5" aria-hidden="true" /> {mesa.capacidad} {mesa.capacidad === 1 ? "persona" : "personas"}
                       </span>
                       {mesa.cuenta && (
                         <>
-                          <span className="font-bold text-brand-ink">
-                            {mia ? "Tu cuenta" : "Otro mozo"}: <span className="font-display text-xl tabular-nums text-brand-orange">{formatearPrecio(mesa.cuenta.total)}</span>
+                          <span className="flex flex-wrap items-center gap-1.5 font-bold">
+                            <Receipt className="h-5 w-5" aria-hidden="true" /> {mia ? "Tu cuenta" : "Otro mozo"}: <strong className="tabular-nums text-brand-orange">{formatearPrecio(mesa.cuenta.total)}</strong>
                           </span>
                           {apertura && (
                             <span className="flex items-center gap-1.5 text-sm font-medium">
@@ -237,10 +275,15 @@ export default function MozoPage() {
                       {!mesa.cuenta && mesa.reserva_proxima && <span className="font-medium">Reserva a las {formatearHora12(mesa.reserva_proxima.hora)}</span>}
                     </span>
                     {listo && (
-                      <span className="mt-auto inline-flex items-center gap-2 rounded-lg bg-brand-gold px-3 py-2 text-base font-extrabold text-brand-ink" data-pedido-listo-mesa>
+                      <span className="mozo-mesa__lista" data-pedido-listo-mesa>
                         <BellRing className="h-5 w-5" aria-hidden="true" /> Pedido listo
                       </span>
                     )}
+                    <span className={cn("mozo-mesa__accion", tomarPedido && "mozo-mesa__accion--libre")}>
+                      <IconoAccion className="h-5 w-5" aria-hidden="true" />
+                      {accion}
+                      <ArrowRight className="h-5 w-5" aria-hidden="true" />
+                    </span>
                   </button>
                 </li>
               );
