@@ -20,3 +20,5 @@ Las tres láminas Draw.io y sus exportaciones se publican en el [índice de diag
 La [revisión de imagen](seguridad-imagen.md) clasifica los hallazgos Debian por alcance y condiciones de exposición.
 
 La actualización Debian corrigió CVE-2026-124851 y los dos pares de CVE-2026-135901. Los escaneos detectaron 53 altos en AMD64 y 53 en ARM64. Se construyeron y verificaron ambas imágenes con pruebas de humo aisladas. La validación en ECS y la prueba de carga siguen pendientes.
+
+La [adaptación posterior a PC3](pc3-adaptacion-aws.md) registra la corrección Alembic para MySQL 8.4, los ensayos dirigidos, los cambios pendientes en CI/CD y el hallazgo de ECR.
