@@ -198,3 +198,11 @@ Guarda como `SecureString` en SSM las credenciales de prueba de Mercado Pago y l
 ## Rotación y despliegue sin CodeBuild
 
 `verificar_cloudinary.py` (solo lectura) inventaría las imágenes y comprueba que ninguna se pierda al rotar la clave. `construir_imagen_aws.ps1` construye la imagen ARM64 desde el commit actual y solo publica con `-Publicar`. `preparar_despliegue_ecs.py` genera revisiones y plantilla sin escribir en AWS. Orden y autorizaciones en el [plan de despliegue](../../docs/despliegue-sandbox.md).
+
+## probar_subida_aws.py
+
+Prueba funcional contra la API desplegada: pide credenciales de administrador sin mostrarlas, agrega una portada de prueba tras escribir `SUBIR`, la retira de la sede y comprueba que las imágenes publicadas no cambien. La imagen de prueba permanece en Cloudinary. Escribe en RDS y Cloudinary: requiere autorización.
+
+## activar_mp_sandbox.ps1
+
+Pide la Public Key y, sin mostrarlo, el Access Token de prueba; exige un pago de comprobación `approved` con `live_mode` en falso; solo entonces guarda el token en SSM para web y worker y compila el frontend fuera del repositorio. No redespliega ni publica. Rechaza el prefijo `TEST-` salvo con `-PermitirPrefijoTest`, para credenciales nuevas que lo usen. Escribe en AWS: requiere autorización.
