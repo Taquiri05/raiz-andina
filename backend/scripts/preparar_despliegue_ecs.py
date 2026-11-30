@@ -1,7 +1,8 @@
 """Genera los archivos del siguiente despliegue en ECS sin escribir en AWS.
 
     python scripts/preparar_despliegue_ecs.py revisiones --digest sha256:... --salida <carpeta>
-        [--origen https://dominio] [--cloudinary] [--mercadopago --mp-rotado]
+        [--origen https://dominio ...] [--limite-login "20 per minute"] [--ip-cliente-cloudfront]
+        [--cloudinary] [--mercadopago --mp-rotado]
     python scripts/preparar_despliegue_ecs.py plantilla --web <ARN> --worker <ARN> --scheduler <ARN> --salida <carpeta>
 
 `revisiones` parte de las definiciones que usan hoy los servicios y escribe un JSON por servicio, listo para
@@ -20,6 +21,7 @@ from pathlib import Path
 REPOSITORIO_LOCAL = Path(__file__).resolve().parents[2]
 CLUSTER = "raiz-andina"
 PILA = "raiz-andina-pc4-services"
+ALB = "raiz-andina-pc4-internal"
 REPOSITORIO_ECR = "raiz-andina/backend"
 SERVICIOS = ("web", "worker", "scheduler")
 RECURSOS = {"web": "Web", "worker": "Worker", "scheduler": "Scheduler"}
@@ -27,6 +29,7 @@ RAIZ_PARAMETROS = "/raiz-andina/runtime"
 CONSULTAS = frozenset({
     ("ecs", "describe-services"), ("ecs", "describe-task-definition"), ("ecr", "describe-images"),
     ("ssm", "describe-parameters"), ("cloudformation", "get-template"),
+    ("elbv2", "describe-load-balancers"), ("ec2", "describe-subnets"),
 })
 CAMPOS = (
     "family", "taskRoleArn", "executionRoleArn", "networkMode", "containerDefinitions", "volumes",
@@ -71,7 +74,18 @@ def secretos_requeridos(cloudinary: bool, mercadopago: bool) -> dict[str, list[s
     return requeridos
 
 
-def nueva_revision(actual: dict, servicio: str, imagen: str, secretos: dict[str, str], origen: str | None) -> dict:
+def redes_del_alb(consultar) -> str:
+    """CIDR de las subredes del ALB interno: el único par que entrega solicitudes a web."""
+    balanceadores = consultar("elbv2", "describe-load-balancers", "--names", ALB)["LoadBalancers"]
+    exigir(len(balanceadores) == 1 and balanceadores[0]["Scheme"] == "internal", "El ALB debe ser interno.")
+    subredes = [zona["SubnetId"] for zona in balanceadores[0]["AvailabilityZones"]]
+    bloques = consultar("ec2", "describe-subnets", "--subnet-ids", *subredes)["Subnets"]
+    exigir(len(bloques) == len(subredes) > 0, "No se identificaron las subredes del ALB.")
+    return ",".join(sorted(bloque["CidrBlock"] for bloque in bloques))
+
+
+def nueva_revision(actual: dict, servicio: str, imagen: str, secretos: dict[str, str], origenes: list[str] | None,
+                   redes_alb: str | None = None, limite_login: str | None = None) -> dict:
     """Copia la definición vigente cambiando solo imagen, variables previstas y referencias nuevas."""
     payload = {campo: copy.deepcopy(actual[campo]) for campo in CAMPOS if campo in actual}
     contenedores = payload["containerDefinitions"]
@@ -82,8 +96,13 @@ def nueva_revision(actual: dict, servicio: str, imagen: str, secretos: dict[str,
     variables = {v["name"]: v["value"] for v in contenedor.get("environment", [])}
     exigir("CLOUDINARY_ELIMINACION_REMOTA" not in variables, "El borrado remoto de imágenes debe seguir apagado.")
     exigir(variables.get("MAIL_BACKEND") == "archivo", "MAIL_BACKEND debe seguir en archivo.")
-    if origen:
-        variables.update(FRONTEND_URL=origen, CORS_ORIGINS=origen)
+    if origenes:
+        # El primero es el frontend de los enlaces; todos se admiten en CORS y Socket.IO.
+        variables.update(FRONTEND_URL=origenes[0], CORS_ORIGINS=",".join(origenes))
+    if servicio == "web" and limite_login:
+        variables["RATELIMIT_LOGIN"] = limite_login
+    if servicio == "web" and redes_alb:
+        variables["TRUSTED_PROXY_CIDRS"] = redes_alb
     if servicio == "worker":
         variables["PAGOS_CONCILIACION_MAX_INTENTOS"] = INTENTOS_CONCILIACION
     contenedor["environment"] = [{"name": n, "value": v} for n, v in variables.items()]
@@ -123,8 +142,10 @@ def preparar_revisiones(consultar, args) -> None:
     exigir(re.fullmatch(r"sha256:[a-f0-9]{64}", args.digest), "Digest inválido.")
     exigir(not args.mercadopago or args.mp_rotado,
            "Mercado Pago no se incluye hasta resolver la rotación (--mp-rotado la declara resuelta).")
-    exigir(not args.origen or re.fullmatch(r"https://[a-z0-9.-]+\.[a-z]{2,}", args.origen),
-           "El origen debe ser https://host, sin barra final ni ruta.")
+    exigir(all(re.fullmatch(r"https://[a-z0-9.-]+\.[a-z]{2,}", o) for o in args.origen or ()),
+           "Cada origen debe ser https://host, sin barra final ni ruta.")
+    exigir(not args.limite_login or re.fullmatch(r"(?:[1-9]|[1-5]\d|60) per minute", args.limite_login),
+           "El límite de login debe ser 'N per minute', con N entre 1 y 60.")
     imagenes = consultar("ecr", "describe-images", "--repository-name", REPOSITORIO_ECR,
                          "--image-ids", f"imageDigest={args.digest}")["imageDetails"]
     exigir(len(imagenes) == 1, "El digest no está en ECR.")
@@ -140,6 +161,7 @@ def preparar_revisiones(consultar, args) -> None:
                           *(f"raiz-andina-{s}" for s in SERVICIOS))
     exigir(not descritos.get("failures") and len(descritos["services"]) == 3, "No se encontraron los tres servicios.")
     actuales = {s["serviceName"]: s["taskDefinition"] for s in descritos["services"]}
+    redes_alb = redes_del_alb(consultar) if args.ip_cliente_cloudfront else None
     carpeta = carpeta_de_salida(args.salida)
     for servicio in SERVICIOS:
         referencia = actuales[f"raiz-andina-{servicio}"]
@@ -150,7 +172,7 @@ def preparar_revisiones(consultar, args) -> None:
         region = referencia.split(":")[3]
         secretos = {n: f"arn:aws:ssm:{region}:{cuenta}:parameter{RAIZ_PARAMETROS}/{servicio}/{n}"
                     for n in requeridos[servicio]}
-        payload = nueva_revision(definicion, servicio, f"{repositorio}@{args.digest}", secretos, args.origen)
+        payload = nueva_revision(definicion, servicio, f"{repositorio}@{args.digest}", secretos, args.origen, redes_alb, args.limite_login)
         previas = {v["name"]: v["value"] for v in contenedor.get("environment", [])}
         cambios = [v["name"] for v in payload["containerDefinitions"][0]["environment"]
                    if previas.get(v["name"]) != v["value"]]
@@ -175,7 +197,10 @@ def main(argumentos=None, *, consultar=None) -> int:
     acciones = parser.add_subparsers(dest="accion", required=True)
     revisiones = acciones.add_parser("revisiones")
     revisiones.add_argument("--digest", required=True)
-    revisiones.add_argument("--origen")
+    revisiones.add_argument("--origen", action="append", help="Repetible; el primero será FRONTEND_URL.")
+    revisiones.add_argument("--limite-login")
+    revisiones.add_argument("--ip-cliente-cloudfront", action="store_true",
+                            help="Confía en CF-Connecting-IP desde el ALB. Exige la función de CloudFront que la sobrescribe.")
     revisiones.add_argument("--cloudinary", action="store_true")
     revisiones.add_argument("--mercadopago", action="store_true")
     revisiones.add_argument("--mp-rotado", action="store_true")

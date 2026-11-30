@@ -10,7 +10,7 @@ Plan al 29/11/2026. **Nada de esto se ha ejecutado en AWS.** Cada paso que escri
 | SSM | Sin parámetros de Mercado Pago ni de Cloudinary |
 | Definiciones de tarea | Fuera de CloudFormation. La pila `raiz-andina-pc4-services` fija el ARN de la revisión `:2` en cada servicio |
 | Construcción | No hay proyecto CodeBuild. La CD documentada no puede ejecutarse todavía |
-| Entrada pública | ALB interno. La URL temporal vence el 29/11 a las 21:16 (Lima) y su código fuente no está en el repositorio |
+| Entrada pública | ALB interno sin acceso público. Vista previa temporal detenida. Entrada prevista: [CloudFront](despliegue-cloudfront.md) |
 | Plan AWS | FREE, crédito restante informado por la API: USD 120 |
 
 ## 2. Rotación de credenciales
@@ -90,7 +90,7 @@ No definir otras variables `VITE_*` salvo `VITE_NOMINATIM_EMAIL`: la compilació
 | 9 | Ejecutar el conjunto de cambios | ECS | Servicios estables y readiness |
 | 10 | Verificar heartbeat, logs y una imagen nueva sin perder la anterior | Solo pruebas | Evidencia fechada |
 
-[construir_imagen_aws.ps1](../backend/scripts/construir_imagen_aws.ps1) y [preparar_despliegue_ecs.py](../backend/scripts/preparar_despliegue_ecs.py) reemplazan a CodeBuild y a la CD mientras no exista el proyecto. **No usar `cd.yml` en su estado actual:** fija `FRONTEND_URL` y `CORS_ORIGINS` a `pages.dev`.
+[construir_imagen_aws.ps1](../backend/scripts/construir_imagen_aws.ps1) y [preparar_despliegue_ecs.py](../backend/scripts/preparar_despliegue_ecs.py) reemplazan a CodeBuild y a la CD mientras no exista el proyecto. La CD sigue sin poder ejecutarse sin CodeBuild.
 
 ### Pasos 4 a 6
 
@@ -98,10 +98,10 @@ No definir otras variables `VITE_*` salvo `VITE_NOMINATIM_EMAIL`: la compilació
 & '.\backend\scripts\construir_imagen_aws.ps1' -Publicar
 $digest = Read-Host 'Digest sha256 informado'
 $salida = Join-Path $env:USERPROFILE 'raiz-despliegue'
-& '.\backend\venv\Scripts\python.exe' '.\backend\scripts\preparar_despliegue_ecs.py' revisiones --digest $digest --salida $salida --cloudinary
+& '.\backend\venv\Scripts\python.exe' '.\backend\scripts\preparar_despliegue_ecs.py' revisiones --digest $digest --salida $salida --origen https://raiz-andina.com --origen https://raiz-andina-33q.pages.dev --limite-login '20 per minute' --ip-cliente-cloudfront --cloudinary
 ```
 
-Añadir `--origen https://raiz-andina.com` cuando el dominio exista. `--mercadopago --mp-rotado` declara que las credenciales ya se rotaron; sin ambos no se incluye Mercado Pago y **la aplicación desplegada no puede cobrar** (responde 503).
+`--cloudinary` exige sus parámetros ya rotados y cargados en SSM. `--mercadopago --mp-rotado` declara que las credenciales ya se rotaron; sin ambos no se incluye Mercado Pago y **la aplicación desplegada no puede cobrar** (responde 503).
 
 ### Pasos 7 a 9
 
@@ -144,13 +144,4 @@ Mantener `MAIL_BACKEND=archivo` y no definir `CLOUDINARY_ELIMINACION_REMOTA`.
 
 ## 6. Acceso público con raiz-andina.com
 
-Decisión del 29/11/2026: no renovar la URL temporal y esperar al dominio. Hasta entonces el despliegue **no se puede usar desde un navegador**: el ALB es interno y solo escucha HTTP 80.
-
-| Falta | Detalle |
-| --- | --- |
-| Dominio y DNS en Cloudflare | `raiz-andina.com` para Pages y `api.raiz-andina.com` para la API. Compra pendiente |
-| Entrada hacia la API | Elegir: ALB público nuevo con certificado ACM, o túnel de Cloudflare con nombre desde una tarea hacia el ALB interno. Ambas escriben en AWS y consumen crédito |
-| Orígenes | Revisiones con `--origen https://raiz-andina.com` |
-| Pages | Variables de la sección 4 y dominio personalizado |
-| Mercado Pago | Rotación resuelta antes de exponer la aplicación |
-| Webhook | Se mantiene desactivado |
+El dominio se compró en Spaceship (29/11/2026). La entrada de la API será CloudFront con origen VPC hacia el ALB interno; requisitos, configuración y verificación en [dominio y CloudFront](despliegue-cloudfront.md). No se renueva la URL temporal. Mercado Pago sigue fuera del despliegue público hasta resolver su rotación, y el webhook permanece desactivado.

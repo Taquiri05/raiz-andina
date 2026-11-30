@@ -83,7 +83,7 @@ Cada paso en AWS o en un proveedor requiere coordinación previa.
 2. Guardar `MP_ACCESS_TOKEN` y Cloudinary con el script.
 3. Construir y escanear la imagen nueva.
 4. Registrar revisiones de web y worker con esa imagen y las referencias `secrets` de la tabla. Revisar antes cómo se gestionan las definiciones en la pila `raiz-andina-pc4-services` para no generar desviaciones.
-5. Actualizar worker y web, y comprobar readiness. La CD fija `FRONTEND_URL` y `CORS_ORIGINS` a `pages.dev`: ajustar los orígenes antes de usarla.
+5. Actualizar worker y web, y comprobar readiness. Los orígenes vigentes están en [dominio y CloudFront](despliegue-cloudfront.md).
 6. Probar subida de una imagen nueva y confirmar que la anterior sigue disponible.
 7. Con dominio y entrada pública HTTPS: crear `api.raiz-andina.com`, permitir la ruta del webhook sin desafíos de Cloudflare y configurar la URL en modo de prueba.
 8. Guardar `MP_WEBHOOK_SECRET`, añadir su referencia a web y redesplegar.

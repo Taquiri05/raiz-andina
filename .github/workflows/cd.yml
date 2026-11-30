@@ -28,8 +28,8 @@ jobs:
       id-token: write
     env:
       AWS_REGION: us-east-2
-      FRONTEND_URL: https://raiz-andina-33q.pages.dev
-      CORS_ORIGINS: https://raiz-andina-33q.pages.dev
+      FRONTEND_URL: https://raiz-andina.com
+      CORS_ORIGINS: https://raiz-andina.com,https://raiz-andina-33q.pages.dev
       AWS_PAGER: ""
       AWS_CODEBUILD_PROJECT: ${{ vars.AWS_CODEBUILD_PROJECT }}
       AWS_ECR_REPOSITORY: raiz-andina/backend

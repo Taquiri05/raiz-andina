@@ -82,6 +82,11 @@ def _consultor(parametros=()):
         if args[:2] == ("ecs", "describe-services"):
             return {"services": [{"serviceName": f"raiz-andina-{s}", "taskDefinition":
                     f"arn:aws:ecs:us-east-2:{CUENTA}:task-definition/raiz-andina-{s}:2"} for s in ecs.SERVICIOS]}
+        if args[:2] == ("elbv2", "describe-load-balancers"):
+            return {"LoadBalancers": [{"Scheme": "internal",
+                    "AvailabilityZones": [{"SubnetId": "subnet-b"}, {"SubnetId": "subnet-a"}]}]}
+        if args[:2] == ("ec2", "describe-subnets"):
+            return {"Subnets": [{"CidrBlock": "10.0.21.0/24"}, {"CidrBlock": "10.0.20.0/24"}]}
         servicio = args[-1].rsplit("raiz-andina-", 1)[1].split(":")[0]
         return {"taskDefinition": _definicion(servicio)}
 
@@ -120,6 +125,31 @@ class TestRevisiones:
         assert _secretos(definiciones["web"]) == {"REDIS_URL", *ecs.CLOUDINARY}
         assert _secretos(definiciones["worker"]) == {"REDIS_URL"}
         assert {"name": "CORS_ORIGINS", "value": "https://raiz-andina.com"} in definiciones["web"]["environment"]
+
+    def test_ip_de_cloudfront_confia_solo_en_las_subredes_del_alb_y_solo_en_web(self, tmp_path):
+        codigo, definiciones = _generar(tmp_path, "--ip-cliente-cloudfront")
+        assert codigo == 0
+        web = {v["name"]: v["value"] for v in definiciones["web"]["environment"]}
+        assert web["TRUSTED_PROXY_CIDRS"] == "10.0.20.0/24,10.0.21.0/24"
+        for servicio in ("worker", "scheduler"):
+            assert "TRUSTED_PROXY_CIDRS" not in {v["name"] for v in definiciones[servicio]["environment"]}
+
+    def test_dos_origenes_y_limite_de_login(self, tmp_path):
+        codigo, definiciones = _generar(tmp_path, "--origen", "https://raiz-andina.com",
+                                        "--origen", "https://raiz-andina-33q.pages.dev", "--limite-login", "20 per minute")
+        assert codigo == 0
+        for servicio, contenedor in definiciones.items():
+            variables = {v["name"]: v["value"] for v in contenedor["environment"]}
+            assert variables["FRONTEND_URL"] == "https://raiz-andina.com"
+            assert variables["CORS_ORIGINS"] == "https://raiz-andina.com,https://raiz-andina-33q.pages.dev"
+            assert variables.get("RATELIMIT_LOGIN") == ("20 per minute" if servicio == "web" else None)
+
+    @pytest.mark.parametrize("extra", [
+        ("--origen", "https://raiz-andina.com/"), ("--origen", "http://raiz-andina.com"),
+        ("--limite-login", "1000 per minute"), ("--limite-login", "20 per second"),
+    ])
+    def test_origen_o_limite_invalido_no_genera(self, tmp_path, extra):
+        assert _generar(tmp_path, *extra) == (1, {})
 
     def test_mercadopago_exige_declarar_la_rotacion(self, tmp_path):
         assert _generar(tmp_path, "--mercadopago") == (1, {})

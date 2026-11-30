@@ -15,6 +15,8 @@ Para las cuatro definiciones de tarea ARM64, usar `runtimePlatform` con `operati
 
 ## 2. Red, TLS y Socket.IO
 
+> **Vigente desde el 29/11/2026:** la API entra por [CloudFront con origen VPC](despliegue-cloudfront.md) hacia el ALB interno. Reemplaza lo que esta sección indica sobre el proxy de Cloudflare ante la API, el ALB público y su listener HTTPS.
+
 - **Navegador → Cloudflare → ALB.** Usar subdominios del mismo dominio registrable para Pages y API. En Cloudflare, proxy HTTPS/WSS y modo Full (strict). En el ALB público, listener HTTPS 443 con certificado regional ACM que cubra el host de API. Enrutar `/api/*` y `/socket.io/*` al mismo target group web. Excluir ambas rutas de caché y preservar cookies, upgrade y encabezados CORS. Permitir el webhook firmado de Mercado Pago TEST sin desafíos de navegador. Validar el bloqueo de acceso directo al origen con restricción de origen Cloudflare y regla de host. [Cloudflare Full (strict)](https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/full-strict/) · [ALB para ECS](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/alb.html)
 - **ALB → web.** HTTP 5000 dentro de la VPC. El security group web admite ese puerto solo desde el security group del ALB. Usar `TRUSTED_PROXY_CIDRS` solo tras verificar el par inmediato y asegurar que Cloudflare establece `CF-Connecting-IP` y que el origen rechaza accesos que eludan el proxy. Mantenerlo vacío hasta esa validación. Worker, scheduler y migración carecen de ingreso público. El ALB usa dos zonas y las tareas se sitúan en subredes privadas.
 - **Web y worker → RDS, migración → RDS.** MySQL 3306 privado, permitido desde los security groups autorizados. Usar `utf8mb4`, `require_secure_transport=ON`, FQDN de RDS y verificación del nombre con el bundle CA de RDS. Separar credencial de aplicación y de migración. Probar rechazo de CA o nombre erróneos. [TLS obligatorio en RDS](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/mysql-ssl-connections.require-ssl.html) · [Verificación de identidad](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ConnectToInstanceSSL.CLI.html)
@@ -42,7 +44,7 @@ La activación de Mercado Pago, Cloudinary y correo, la URL futura del webhook y
 
 ## 4. Frontend en Cloudflare Pages
 
-Para PC4, el CD fija `FRONTEND_URL` y `CORS_ORIGINS` a `https://raiz-andina-33q.pages.dev`, sin barra final. Las revisiones nuevas reciben ambos valores cuando el CD las registra. En Pages, `VITE_API_URL` debe apuntar al origen HTTPS del túnel seguido de `/api`. El túnel debe encaminar `/api/*` y `/socket.io/*`, conservar `Origin` y permitir el upgrade WSS.
+El CD fija `FRONTEND_URL` a `https://raiz-andina.com` y `CORS_ORIGINS` a ese origen y, temporalmente, `https://raiz-andina-33q.pages.dev`, sin barra final. La entrada vigente de la API es [CloudFront con origen VPC](despliegue-cloudfront.md). Las revisiones nuevas reciben ambos valores cuando el CD las registra. En Pages, `VITE_API_URL` es `https://api.raiz-andina.com/api`. La entrada debe encaminar `/api/*` y `/socket.io/*`, conservar `Origin` y permitir el upgrade WSS.
 
 La API usa JWT en la cabecera `Authorization` y Socket.IO recibe su autenticación en el handshake. El cliente actual no solicita cookies de API. Las cookies de Cloudflare Access o de afinidad del ALB dependen del dominio y de la configuración externa. Verificar su comportamiento desde el navegador cuando el túnel y el servicio web estén disponibles.
 
