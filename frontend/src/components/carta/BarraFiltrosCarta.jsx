@@ -25,12 +25,12 @@ function iconoCategoria(nombre) {
   return CookingPot;
 }
 
-export function BarraFiltrosCarta({ filtros, onCambiar, onLimpiar, categorias, totalResultados, esCliente, totalFavoritos, orden, onOrdenar }) {
+export function BarraFiltrosCarta({ filtros, onCambiar, onSeleccionarCategoria, onLimpiar, categorias, totalResultados, esCliente, totalFavoritos, orden, onOrdenar }) {
   const cambiar = (campo) => (e) => onCambiar({ ...filtros, [campo]: e.target.value });
   const activos = hayValoresEnFiltros(filtros);
   // Al limpiar se vuelven a montar los campos: un número a medio escribir («1e») no vive en el estado y, si no, quedaría a la vista.
   const [reinicio, setReinicio] = useState(0);
-  const [avanzados, setAvanzados] = useState(true);
+  const [avanzados, setAvanzados] = useState(() => !window.matchMedia?.("(max-width: 767px)")?.matches);
   const limpiar = () => {
     onLimpiar();
     setReinicio((n) => n + 1);
@@ -69,7 +69,7 @@ export function BarraFiltrosCarta({ filtros, onCambiar, onLimpiar, categorias, t
       </div>
 
       <div className="catalogo-categorias" aria-label="Categorías de la carta" role="group">
-        <button type="button" aria-pressed={!filtros.categoriaId} onClick={() => onCambiar({ ...filtros, categoriaId: "" })}>
+        <button type="button" aria-pressed={!filtros.categoriaId} onClick={() => onSeleccionarCategoria("")}>
           <ConciergeBell aria-hidden="true" /> Todos
         </button>
         {categorias.map((categoria) => {
@@ -77,7 +77,7 @@ export function BarraFiltrosCarta({ filtros, onCambiar, onLimpiar, categorias, t
           const id = String(categoria.id);
           return (
             <h3 key={id}>
-              <button type="button" aria-pressed={filtros.categoriaId === id} onClick={() => onCambiar({ ...filtros, categoriaId: id })}>
+              <button type="button" aria-pressed={filtros.categoriaId === id} onClick={() => onSeleccionarCategoria(id)}>
                 <Icono aria-hidden="true" /> <span>{categoria.nombre}</span>
               </button>
             </h3>
@@ -90,7 +90,7 @@ export function BarraFiltrosCarta({ filtros, onCambiar, onLimpiar, categorias, t
           <label htmlFor="filtro-categoria" className={ETIQUETA_CAMPO}>
             Categoría
           </label>
-          <Select id="filtro-categoria" className={CAMPO} value={filtros.categoriaId} onChange={cambiar("categoriaId")}>
+          <Select id="filtro-categoria" className={CAMPO} value={filtros.categoriaId} onChange={(e) => onSeleccionarCategoria(e.target.value)}>
             <option value="">Todas</option>
             {categorias.map((c) => (
               <option key={c.id} value={c.id}>

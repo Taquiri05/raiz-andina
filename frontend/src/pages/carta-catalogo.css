@@ -247,3 +247,44 @@
   .catalogo-grilla { grid-template-columns: minmax(0, 1fr); }
   .catalogo-montanas { display: none; }
 }
+
+.resultados-carta {
+  scroll-margin-top: calc(var(--altura-navbar-carta, 72px) + .65rem);
+}
+
+@media (1000px < width <= 1024px) {
+  .catalogo-grilla { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 640px) {
+  .catalogo-contenido { width: calc(100% - 2 * clamp(.75rem, 3.6vw, 1.25rem)); }
+  .catalogo-encabezado { padding-bottom: 2.65rem; }
+  .catalogo-encabezado h2 { font-size: clamp(1.9rem, 7.8vw, 2.35rem); }
+  .catalogo-barra { gap: .45rem; padding: .55rem; }
+  .catalogo-orden { display: grid; align-content: center; padding: .24rem .5rem; }
+  .catalogo-orden span { font-size: .73rem; }
+  .catalogo-orden select { min-height: 28px; padding: 0 .15rem; font-size: .93rem; }
+  .catalogo-orden:focus-within { outline: 2px solid var(--catalogo-acento); outline-offset: 2px; }
+  .catalogo-categorias {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.25rem), 1fr));
+    gap: .4rem;
+    margin-block: .85rem .6rem;
+    font-size: .85rem;
+  }
+  .catalogo-categorias button { gap: .3rem; padding: .32rem .38rem; line-height: 1.18; }
+  .catalogo-categorias svg { width: 1rem; height: 1rem; }
+  .catalogo-avanzados:not([hidden]) { gap: .5rem; padding: .55rem; }
+  .catalogo-avanzados :is(input, select) { padding-inline: .5rem; }
+  .catalogo-resultados { gap: .4rem .55rem; }
+  .catalogo-resultados :is(button, p) { font-size: .84rem; }
+  .catalogo-grilla { gap: .65rem; }
+  .catalogo-tarjeta-cuerpo { padding: .55rem .62rem .62rem; }
+  .catalogo-tarjeta-titulo h3 { font-size: 1.05rem; }
+  .catalogo-tarjeta-titulo [data-precio] { font-size: .9rem; }
+  .catalogo-tarjeta-cuerpo p { font-size: .84rem; }
+  .catalogo-tarjeta-cuerpo .catalogo-agregar { align-self: stretch; padding-inline: .45rem; font-size: .9rem; }
+}
+@media (375px <= width <= 640px) {
+  .catalogo-grilla { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .catalogo-tarjeta-titulo h3 { flex-basis: 100%; }
+}

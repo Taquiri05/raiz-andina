@@ -119,3 +119,22 @@
     font-size: .75em;
   }
 }
+
+@media (max-width: 1024px) {
+  .navbar-contenedor .navbar-enlaces-movil {
+    max-height: calc(100dvh - var(--altura-navbar-carta, 72px));
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+}
+
+@media (max-width: 767px) {
+  .v1-public:has(> .navbar-carta) { --altura-navbar-carta: 56px; }
+  .navbar-contenedor { padding-inline: clamp(.875rem, 4vw, 1.375rem); }
+  .navbar-contenedor .navbar-fila { min-height: 56px; }
+  .navbar-fila > a { gap: .6rem; }
+  .navbar-fila > a > img { width: 39px; height: 39px; }
+  .navbar-fila .navbar-marca { font-size: clamp(1.15rem, 5vw, 1.55rem); }
+  .navbar-fila .navbar-subtitulo { display: none; }
+  .navbar-contenedor .navbar-enlaces-movil { max-height: calc(100dvh - 56px); }
+}

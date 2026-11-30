@@ -255,7 +255,7 @@ export function CartaHero({ sede, destacados = [], onAgregar }) {
         if (e.key === "ArrowRight") ir(indice + 1);
       }}
     >
-      <div className="carta-hero-escena">
+      <div className="carta-hero-escena" data-tiene-fotos={fotosVisibles.length > 0 || undefined}>
         <div
           className="carta-hero-pista flex transition-transform duration-500 ease-out motion-reduce:transition-none"
           style={{ transform: `translateX(-${indice * 100}%)` }}

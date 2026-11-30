@@ -138,13 +138,14 @@ export function Navbar() {
             onClick={() => setMenuOpen(!menuOpen)}
             aria-label={menuOpen ? "Cerrar menú" : "Abrir menú"}
             aria-expanded={menuOpen}
+            aria-controls={menuOpen ? "navbar-navegacion-movil" : undefined}
           >
             {menuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
           </button>
         </div>
 
         {menuOpen && (
-          <nav className="navbar-enlaces-movil md:hidden pb-4 space-y-1 text-brand-ink">
+          <nav id="navbar-navegacion-movil" className="navbar-enlaces-movil md:hidden pb-4 space-y-1 text-brand-ink">
             {navLinks.map(({ to, label, icon: Icon }) => (
               <Link
                 key={to}

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { ConciergeBell, UtensilsCrossed } from "lucide-react";
 import { cartaService } from "@/services/cartaService";
@@ -32,9 +32,9 @@ function EncabezadoCarta() {
   );
 }
 
-function CartaVacia() {
+function CartaVacia({ resultadosRef }) {
   return (
-    <div className="flex flex-col items-center justify-center text-center py-20">
+    <div ref={resultadosRef} className="resultados-carta flex flex-col items-center justify-center text-center py-20">
       <UtensilsCrossed className="h-12 w-12 text-brand-orange/50 mb-4" strokeWidth={1.5} />
       <h2 className="font-display text-xl font-bold text-brand-brick mb-2">
         Todavía no hay platillos publicados
@@ -60,6 +60,8 @@ export default function CartaDigitalPage() {
   const [recomendado, setRecomendado] = useState(null);
   const [filtros, setFiltros] = useState(FILTROS_VACIOS);
   const [orden, setOrden] = useState("destacados");
+  const resultadosRef = useRef(null);
+  const [solicitudDesplazamiento, setSolicitudDesplazamiento] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [avisoCarritoVaciado, setAvisoCarritoVaciado] = useState(
@@ -85,6 +87,18 @@ export default function CartaDigitalPage() {
       window.scrollTo({ top: 0, behavior });
     }
   }, [sedeId, loading, location.hash, location.key]);
+
+  const seleccionarCategoria = (categoriaId) => {
+    setFiltros((actuales) => ({ ...actuales, categoriaId }));
+    setSolicitudDesplazamiento((actual) => actual + 1);
+  };
+
+  useEffect(() => {
+    if (!solicitudDesplazamiento || loading || error || !resultadosRef.current) return;
+    const reducido = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    resultadosRef.current.scrollIntoView({ behavior: reducido ? "instant" : "smooth", block: "start" });
+    setSolicitudDesplazamiento(0);
+  }, [solicitudDesplazamiento, loading, error]);
 
   // La sede guardada en el navegador puede ser anterior a un cambio de portada: se refresca en silencio.
   useEffect(() => {
@@ -175,6 +189,7 @@ export default function CartaDigitalPage() {
             <BarraFiltrosCarta
               filtros={filtros}
               onCambiar={setFiltros}
+              onSeleccionarCategoria={seleccionarCategoria}
               onLimpiar={() => setFiltros(FILTROS_VACIOS)}
               categorias={categorias}
               totalResultados={totalResultados}
@@ -189,7 +204,7 @@ export default function CartaDigitalPage() {
           )}
 
           {!error && (categoriaVacia || (hayCarta && platillos.length === 0)) ? (
-            <div className="text-center text-brand-muted py-12" data-sin-resultados>
+            <div ref={resultadosRef} className="resultados-carta text-center text-brand-muted py-12" data-sin-resultados>
               <p className="mb-4">
                 {categoriaVacia
                   ? `Todavía no hay platos publicados en «${categoriaElegida.nombre}».`
@@ -202,9 +217,9 @@ export default function CartaDigitalPage() {
               </Button>
             </div>
           ) : !error && categoriasConProductos.length === 0 ? (
-            <CartaVacia />
+            <CartaVacia resultadosRef={resultadosRef} />
           ) : (
-            <div className="catalogo-grilla">
+            <div ref={resultadosRef} className="catalogo-grilla resultados-carta">
               {platillos.map((platillo, index) => (
                 <TarjetaPlatillo
                   key={platillo.id}
