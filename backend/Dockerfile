@@ -45,3 +45,7 @@ FROM runtime AS desarrollo
 COPY seed.py ./
 
 FROM runtime AS produccion
+
+FROM produccion AS aws
+COPY --chmod=0444 rds-us-east-2.crt /etc/ssl/rds-us-east-2.pem
+COPY scripts/migrar_aws.py ./scripts/

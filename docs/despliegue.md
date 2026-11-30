@@ -9,9 +9,9 @@ Cloudflare Pages sirve la SPA. Cloudflare gestiona DNS, HTTPS y el proxy de API.
 | Web | `gunicorn --bind 0.0.0.0:5000 --worker-class gthread --workers 1 --threads 8 run:app` | Servicio con target group ALB tipo `ip` y red `awsvpc`. Un proceso Gunicorn por tarea. Los ocho hilos son la configuración actual que se medirá. |
 | Worker | `python worker.py` | Servicio interno. Consume `default` y procesa reintentos diferidos. |
 | Scheduler | `python scheduler.py` | Servicio interno con una tarea deseada y sin autoescalamiento. Relevo con parada de revisión anterior antes de iniciar la nueva (`minimumHealthyPercent=0`, `maximumPercent=100`). Medir la pausa y verificar un solo heartbeat activo. |
-| Migración | `flask --app run:app db upgrade` | Tarea puntual ECS `RunTask`, misma imagen por digest y usuario MySQL con permisos de migración. |
+| Migración | `python -m scripts.migrar_aws` | Tarea puntual ECS `RunTask`, misma imagen por digest y usuario MySQL con permisos de migración. |
 
-Para las cuatro definiciones de tarea ARM64, usar `runtimePlatform` con `operatingSystemFamily=LINUX` y `cpuArchitecture=ARM64` en las definiciones de tarea, y un digest que incluya `linux/arm64`. Antes de publicar, reconstruir sin reutilizar la capa APT y escanear el digest seleccionado. [Plataforma de ejecución de ECS](https://docs.aws.amazon.com/AmazonECS/latest/APIReference/API_RuntimePlatform.html)
+Para las cuatro definiciones de tarea ARM64, usar `runtimePlatform` con `operatingSystemFamily=LINUX` y `cpuArchitecture=ARM64` en las definiciones de tarea, y un digest que incluya `linux/arm64`. CodeBuild usa el objetivo `aws`, derivado de `produccion`, con el bundle de RDS validado y sin reutilizar la capa APT. ECR escanea el digest publicado. [Plataforma de ejecución de ECS](https://docs.aws.amazon.com/AmazonECS/latest/APIReference/API_RuntimePlatform.html)
 
 ## 2. Red, TLS y Socket.IO
 
@@ -23,7 +23,7 @@ Para las cuatro definiciones de tarea ARM64, usar `runtimePlatform` con `operati
 
 ## 3. Variables y secretos
 
-Usar referencias a AWS Secrets Manager en las definiciones de tarea y permisos por rol de ejecución. Reservar el rol de tarea para llamadas AWS del proceso, si resultan necesarias. Usar `FLASK_ENV=production` y consultar los marcadores de `backend/.env.example` y `frontend/.env.example`. Separar entornos y renovar tareas tras rotar secretos inyectados como variables.
+Conservar las referencias a Parameter Store y los roles de ejecución de las definiciones existentes de PC3. Reservar el rol de tarea para llamadas AWS del proceso, si resultan necesarias. Usar `FLASK_ENV=production` y consultar los marcadores de `backend/.env.example` y `frontend/.env.example`. Separar entornos y renovar tareas tras rotar secretos inyectados como variables.
 
 | Variables | Configuración |
 | --- | --- |
@@ -41,6 +41,12 @@ Excluir de producción `DATABASE_URL_DEV`, `DB_NAME_OVERRIDE`, `USE_FAKE_REDIS` 
 La activación de Mercado Pago, Cloudinary y correo, la URL futura del webhook y la carga de secretos están en [integraciones externas](integraciones.md).
 
 ## 4. Frontend en Cloudflare Pages
+
+Para PC4, el CD fija `FRONTEND_URL` y `CORS_ORIGINS` a `https://raiz-andina-33q.pages.dev`, sin barra final. Las revisiones nuevas reciben ambos valores cuando el CD las registra. En Pages, `VITE_API_URL` debe apuntar al origen HTTPS del túnel seguido de `/api`. El túnel debe encaminar `/api/*` y `/socket.io/*`, conservar `Origin` y permitir el upgrade WSS.
+
+La API usa JWT en la cabecera `Authorization` y Socket.IO recibe su autenticación en el handshake. El cliente actual no solicita cookies de API. Las cookies de Cloudflare Access o de afinidad del ALB dependen del dominio y de la configuración externa. Verificar su comportamiento desde el navegador cuando el túnel y el servicio web estén disponibles.
+
+La prueba de humo HTTPS aislada de PC4 comprobó CORS para el origen Pages, preflight con `Authorization`, polling 200, upgrade WebSocket 101 y rechazo de un origen ajeno en Socket.IO. Las respuestas probadas no emitieron cookies de aplicación. En el recorrido público, Pages respondió 522. El Quick Tunnel redirigió health, polling y el intento de upgrade WebSocket a su inicio de sesión (302). La cookie observada era de estado de autenticación del túnel, con `Secure`, `HttpOnly`, `SameSite=None` y ruta de callback. El preflight con origen Pages y cabecera solicitada `Authorization` devolvió 401 sin `Access-Control-Allow-Origin`. El navegador envía ese preflight sin cookies. Aceptar el origen en Flask no resuelve la respuesta del túnel. El target group de PC4 no tenía destinos y las revisiones en AWS aún conservaban el origen anterior. [Preflight CORS](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS#preflight_requests_and_credentials)
 
 | Opción de Pages | Valor |
 | --- | --- |
@@ -74,11 +80,25 @@ Application Auto Scaling ajustará `ecs:service:DesiredCount` del servicio web e
 
 ## 6. CI/CD, migración y reversión
 
-1. GitHub Actions conserva `ci.yml` como puerta de calidad. El CD AWS propuesto es manual por GitHub Environments, con aprobación de producción y exclusión mutua por entorno. El workflow Azure `.github/workflows/cd.yml` es legado y queda fuera del flujo autorizado.
-2. GitHub Actions selecciona el SHA aprobado y asume por OIDC un rol restringido al repositorio y entorno. Inicia AWS CodeBuild para ese SHA y espera el resultado de esa compilación. CodeBuild construye y escanea la imagen `linux/arm64`, la publica en Amazon ECR y devuelve el digest. Promover el mismo digest en las cuatro definiciones de tarea. Separar el rol de compilación, limitado a ECR y sus artefactos, del rol de despliegue. La conexión del repositorio y el entorno ARM de CodeBuild quedan por configurar. [OIDC de GitHub en AWS](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws) · [Entornos de CodeBuild](https://docs.aws.amazon.com/codebuild/latest/userguide/build-env-ref-compute-types.html)
+1. [CD manual AWS](../.github/workflows/cd.yml) usa GitHub Environments, aprobación de producción y exclusión mutua del CD en el repositorio. Exige un CI por push exitoso con `CI required checks` aprobado para el mismo SHA.
+2. GitHub Actions selecciona el SHA aprobado y asume por OIDC un rol restringido al repositorio y entorno. Inicia AWS CodeBuild para ese SHA y espera el resultado de esa compilación. [CodeBuild](../buildspec.yml) construye y publica la imagen `linux/arm64`. El CD resuelve el digest de la etiqueta exclusiva de la corrida y espera el escaneo básico ECR. Exige estado `COMPLETE` y bloquea hallazgos `HIGH` o `CRITICAL`. Promover el mismo digest en las cuatro definiciones de tarea. Separar el rol de compilación, limitado a ECR y sus artefactos, del rol de despliegue. La conexión del repositorio y el entorno ARM de CodeBuild quedan por configurar. [OIDC de GitHub en AWS](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws) · [Entornos de CodeBuild](https://docs.aws.amazon.com/codebuild/latest/userguide/build-env-ref-compute-types.html)
 3. Ejecutar una sola tarea Alembic con `RunTask`. Rechazar fallos de colocación. Capturar el ARN devuelto, esperar su estado `STOPPED` y consultar **ese ARN**. Continuar únicamente si la espera concluye y el contenedor de migración tiene `exitCode=0`. Capturar revisión Alembic, logs y digest. Timeout o salida ausente bloquean la publicación. Antes de reintentar, confirmar si la tarea anterior continúa activa. Confirmar compatibilidad del esquema con la revisión anterior y respaldo recuperable antes de migrar. [API RunTask](https://docs.aws.amazon.com/AmazonECS/latest/APIReference/API_RunTask.html)
-4. Actualizar web y worker por rolling deploy con comprobación de estabilidad y digest objetivo, habilitando circuit breaker y rollback cuando aplique. Coordinar versiones de productores y consumidores de jobs. Reemplazar el scheduler sin solapamiento y comprobar su heartbeat. Validar readiness, WebSocket/polling y cola antes de publicar Pages, con compatibilidad temporal entre versiones. Guardar ARN, revisiones y resultados de smoke. [Circuit breaker ECS](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-circuit-breaker.html)
+4. Actualizar worker, web y scheduler en ese orden, esperando la estabilidad de cada servicio con la revisión exacta. Conservar la configuración de despliegue de cada servicio. Scheduler exige una única tarea y relevo sin solapamiento. El CD consulta readiness si `API_BASE_URL` está configurada. Verificar aparte heartbeat, WebSocket/polling y cola antes de publicar Pages. [Circuit breaker ECS](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/deployment-circuit-breaker.html)
 5. Ante fallo, detener la promoción y revisar qué servicios cambiaron. Restaurar las revisiones previas compatibles con el esquema y los trabajos en cola. El rollback del contenedor no revierte Alembic. Una corrección de esquema o restauración de datos requiere un procedimiento aprobado y evidencia de recuperación.
+
+### Variables del entorno de GitHub
+
+| Variables | Valor esperado |
+| --- | --- |
+| `AWS_DEPLOY_ROLE_ARN` | Rol OIDC existente, limitado a los recursos del entorno. |
+| `AWS_CODEBUILD_PROJECT` | Proyecto existente con origen GitHub, soporte Docker y capacidad para compilar ARM64. El workflow proporciona `buildspec.yml` y el SHA. |
+| `AWS_RDS_CA_SHA256` | SHA-256 del bundle oficial regional utilizado en la imagen, en minúsculas. |
+| `AWS_ECS_CLUSTER`, `AWS_ECS_WEB_SERVICE`, `AWS_ECS_WORKER_SERVICE`, `AWS_ECS_SCHEDULER_SERVICE` | Clúster y tres servicios activos existentes con familias ARM64 de PC3. La evidencia PC3 registró familias y tareas puntuales, con cero servicios activos. |
+| `AWS_ECS_MIGRATION_TASK_DEFINITION` | Revisión exacta de la familia `raiz-andina-migration` de PC3, con su rol, referencias SSM y `RAIZ_AWS_RDS_HOST`. El CD sustituye su comando de contingencia por la migración versionada, con bloqueo MySQL y comprobaciones de destino, TLS y revisión final. |
+| `AWS_ECS_MIGRATION_SUBNETS`, `AWS_ECS_MIGRATION_SECURITY_GROUPS` | Listas separadas por coma de las subredes privadas y grupos de seguridad existentes de migración. |
+| `API_BASE_URL` | Origen HTTPS, opcional hasta habilitar el endpoint público. |
+
+El repositorio ECR usado es `raiz-andina/backend` en `us-east-2`, con escaneo básico al publicar. El rol de compilación publica en ECR. El rol de despliegue consulta ECR, inicia y consulta CodeBuild, opera sobre el clúster existente y necesita `iam:PassRole` acotado a los roles ECS existentes. Para migración se deshabilita la IP pública. El workflow requiere que la infraestructura y permisos ya existan.
 
 ## 7. Adaptaciones de Azure a AWS
 

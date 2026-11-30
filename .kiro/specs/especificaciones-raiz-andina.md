@@ -49,7 +49,7 @@ Estilo: **monolito modular en capas**, arquitectura cliente-servidor. Una sola a
 - **Imágenes:** Cloudinary.
 - **Pagos:** Mercado Pago.
 - **Contenedores:** Docker + Docker Compose.
-- **CI/CD (26/11/2026):** el [workflow de GitHub Actions](../../.github/workflows/ci.yml) define pytest, la verificación de arquitectura, Jest, build de frontend y Playwright, además de los artefactos `backend-coverage` y `frontend-coverage`. El flujo de CD para ECS Fargate y Cloudflare Pages queda definido en la [guía de despliegue](../../docs/despliegue.md) y pendiente de implementación.
+- **CI/CD (26/11/2026):** el [workflow de GitHub Actions](../../.github/workflows/ci.yml) define pytest, la verificación de arquitectura, Jest, build de frontend y Playwright, además de los artefactos `backend-coverage` y `frontend-coverage`. El flujo de CD para ECS Fargate y Cloudflare Pages queda definido en la [guía de despliegue](../../docs/despliegue.md) y pendiente de validación contra AWS.
 
 Capas: Presentación (React) → Lógica de Negocio (API REST Flask) → Datos (MySQL); más una capa transversal de Caché y Mensajería (Redis) que absorbe los picos de tráfico.
 

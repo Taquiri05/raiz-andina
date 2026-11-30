@@ -16,6 +16,8 @@
 !seed.py
 !scripts/
 !scripts/monitorear_rq.py
+!scripts/migrar_aws.py
+!rds-us-east-2.crt
 
 # Aplicar también dentro de los directorios permitidos.
 **/.env

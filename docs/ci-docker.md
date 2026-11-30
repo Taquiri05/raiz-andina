@@ -39,7 +39,7 @@ En GitHub crea, en **Settings → Secrets and variables → Actions**, los secre
 Mercado Pago informa que se omitió y finaliza correctamente. Los secretos no se
 imprimen ni se guardan en el repositorio. Los jobs E2E usan la configuración de producción con datos de prueba, por lo que
 definen `PERMITIR_SEED_DEMO=1` (para que `seed.py` cree los usuarios de demostración) y `MAIL_BACKEND=archivo`; en un
-despliegue real ninguna de las dos se define. El workflow manual `.github/workflows/cd.yml` corresponde al diseño Azure anterior. El flujo AWS pendiente de implementar se documenta en la [guía de despliegue](despliegue.md). `ci.yml` implementa CI.
+despliegue real ninguna de las dos se define. El workflow manual `.github/workflows/cd.yml` usa CodeBuild, ECR y ECS Fargate. Sus variables y requisitos están en la [guía de despliegue](despliegue.md). `ci.yml` implementa CI.
 
 ## Socket.IO con dos réplicas
 

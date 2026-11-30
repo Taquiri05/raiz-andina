@@ -1,12 +1,4 @@
-name: CD manual a Azure Container Apps
-
-# ADR-12 (despliegue) queda en modo MANUAL por decisión del equipo: este workflow solo se ejecuta con
-# "Run workflow" (workflow_dispatch). No hay disparadores por push ni por pull request.
-# No contiene secretos: usa OIDC con Azure y lee identificadores desde secretos/variables del ENVIRONMENT de GitHub
-# (Settings → Environments → staging | production, con aprobación obligatoria para production).
-# Las claves de la aplicación (base de datos, JWT, Mercado Pago, SMTP...) viven en Azure Container Apps / Key Vault,
-# nunca en GitHub ni en este archivo. El frontend se despliega con la integración Vercel–GitHub, no desde aquí.
-# Pasos y recursos: docs/despliegue.md.
+name: CD manual a AWS ECS Fargate
 
 on:
   workflow_dispatch:
@@ -20,58 +12,66 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 concurrency:
-  group: cd-${{ inputs.environment }}
+  group: raiz-andina-cd-aws
   cancel-in-progress: false
 
 jobs:
   deploy-backend:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     environment: ${{ inputs.environment }}
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
     env:
-      # Variables NO secretas del environment: nombres de recursos, no credenciales.
-      ACR_NAME: ${{ vars.ACR_NAME }}
-      RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
-      APP_WEB: ${{ vars.ACA_WEB_NAME }}
-      APP_WORKER: ${{ vars.ACA_WORKER_NAME }}
-      JOB_MIGRACION: ${{ vars.ACA_MIGRATE_JOB }}
-      IMAGEN: raiz-andina-backend:${{ github.sha }}
+      AWS_REGION: us-east-2
+      FRONTEND_URL: https://raiz-andina-33q.pages.dev
+      CORS_ORIGINS: https://raiz-andina-33q.pages.dev
+      AWS_PAGER: ""
+      AWS_CODEBUILD_PROJECT: ${{ vars.AWS_CODEBUILD_PROJECT }}
+      AWS_ECR_REPOSITORY: raiz-andina/backend
+      AWS_RDS_CA_SHA256: ${{ vars.AWS_RDS_CA_SHA256 }}
+      AWS_ECS_CLUSTER: ${{ vars.AWS_ECS_CLUSTER }}
+      AWS_ECS_WEB_SERVICE: ${{ vars.AWS_ECS_WEB_SERVICE }}
+      AWS_ECS_WORKER_SERVICE: ${{ vars.AWS_ECS_WORKER_SERVICE }}
+      AWS_ECS_SCHEDULER_SERVICE: ${{ vars.AWS_ECS_SCHEDULER_SERVICE }}
+      AWS_ECS_MIGRATION_TASK_DEFINITION: ${{ vars.AWS_ECS_MIGRATION_TASK_DEFINITION }}
+      AWS_ECS_MIGRATION_SUBNETS: ${{ vars.AWS_ECS_MIGRATION_SUBNETS }}
+      AWS_ECS_MIGRATION_SECURITY_GROUPS: ${{ vars.AWS_ECS_MIGRATION_SECURITY_GROUPS }}
+      API_BASE_URL: ${{ vars.API_BASE_URL }}
     steps:
       - uses: actions/checkout@v7
-      - uses: azure/login@v2
         with:
-          client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
-      - name: Construir y publicar la imagen en Azure Container Registry
-        run: az acr build --registry "$ACR_NAME" --image "$IMAGEN" backend
-      - name: Migrar la base antes de actualizar los servicios
-        run: |
-          az containerapp job update --name "$JOB_MIGRACION" --resource-group "$RESOURCE_GROUP" \
-            --image "$ACR_NAME.azurecr.io/$IMAGEN"
-          az containerapp job start --name "$JOB_MIGRACION" --resource-group "$RESOURCE_GROUP"
-          echo "Revisa en Azure que la ejecución del job de migración termine en Succeeded antes de continuar con web y worker."
-      - name: Actualizar web y worker
-        run: |
-          az containerapp update --name "$APP_WEB" --resource-group "$RESOURCE_GROUP" \
-            --image "$ACR_NAME.azurecr.io/$IMAGEN"
-          az containerapp update --name "$APP_WORKER" --resource-group "$RESOURCE_GROUP" \
-            --image "$ACR_NAME.azurecr.io/$IMAGEN"
-
-  verificar-salud:
-    needs: deploy-backend
-    runs-on: ubuntu-latest
-    environment: ${{ inputs.environment }}
-    steps:
-      - name: GET /api/health del entorno desplegado
+          persist-credentials: false
+      - name: Verificar el CI del SHA seleccionado
         env:
-          API_BASE_URL: ${{ vars.API_BASE_URL }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          for intento in 1 2 3 4 5 6; do
-            if curl --fail --silent --show-error "$API_BASE_URL/api/health"; then exit 0; fi
-            sleep 10
-          done
-          echo "El health check no respondió a tiempo." >&2
-          exit 1
+          set -euo pipefail
+          run_id=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" \
+            -f "head_sha=$GITHUB_SHA" -f event=push -f status=success \
+            --jq '.workflow_runs[0].id // empty')
+          test -n "$run_id"
+          passed=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs" \
+            --jq '.jobs[] | select(.name == "CI required checks" and .conclusion == "success") | .id')
+          test -n "$passed"
+      - name: Asumir el rol AWS del entorno mediante OIDC
+        uses: aws-actions/configure-aws-credentials@v6.3.1
+        with:
+          aws-region: us-east-2
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+      - name: Construir, verificar el digest, migrar y promover
+        run: python .github/scripts/desplegar_aws.py
+      - name: Verificar disponibilidad de la API pública si está configurada
+        if: env.API_BASE_URL != ''
+        run: |
+          set -euo pipefail
+          if [[ "$API_BASE_URL" != https://* ]]; then
+            echo "API_BASE_URL debe usar HTTPS." >&2
+            exit 1
+          fi
+          curl --fail --silent --show-error --retry 5 --retry-all-errors \
+            --connect-timeout 5 --max-time 15 --output /dev/null "${API_BASE_URL%/}/api/health/ready"

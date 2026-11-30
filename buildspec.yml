@@ -1,0 +1,24 @@
+version: 0.2
+
+env:
+  shell: bash
+
+phases:
+  build:
+    commands:
+      - |
+        set -euo pipefail
+        [[ "$CODEBUILD_RESOLVED_SOURCE_VERSION" == "$DEPLOY_SHA" ]]
+        [[ "$RDS_CA_SHA256" =~ ^[a-f0-9]{64}$ ]]
+        curl --fail --silent --show-error --retry 3 \
+          https://truststore.pki.rds.amazonaws.com/us-east-2/us-east-2-bundle.pem \
+          --output backend/rds-us-east-2.crt
+        printf '%s  %s\n' "$RDS_CA_SHA256" backend/rds-us-east-2.crt | sha256sum --check
+        registry="${ECR_URI%%/*}"
+        aws ecr get-login-password --region "$AWS_REGION" |
+          docker login --username AWS --password-stdin "$registry"
+        image="$ECR_URI:$IMAGE_TAG"
+        docker buildx build --platform linux/arm64 --target aws --no-cache-filter runtime \
+          --provenance=false --load --tag "$image" backend
+        [[ "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$image")" == linux/arm64 ]]
+        docker push "$image"

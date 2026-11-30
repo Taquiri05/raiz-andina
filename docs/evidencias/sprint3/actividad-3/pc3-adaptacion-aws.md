@@ -28,3 +28,7 @@ El informe ECR de PC3 terminó en `COMPLETE` y registró un hallazgo `MEDIUM`. D
 - **SQL offline**. En ambos escenarios se comprobó que el SQL generado aplica `NOT NULL` antes de crear ambas FK.
 
 Los ensayos usaron contenedores sin puertos publicados, datos temporales en memoria y el directorio de migraciones montado en solo lectura. El primer intento se detuvo en la comprobación de arranque del contenedor sin ejecutar migraciones. Los dos ensayos definitivos usaron una consulta autenticada de disponibilidad. No se ejecutaron suites completas ni se accedió a RDS.
+
+## Implementación local del CD AWS
+
+El workflow de Azure se reemplazó por un CD manual AWS. Las variables de GitHub, el proyecto CodeBuild y los servicios ECS requeridos se enumeran en la [guía de despliegue](../../../despliegue.md#6-cicd-migración-y-reversión). Pasaron las verificaciones de sintaxis y los escenarios simulados de promoción, bloqueo por CI de imagen, fallo de migración y ausencia de servicios. La guarda de Alembic aprobó sus comprobaciones simuladas de destino, TLS, bloqueo y revisión final. Quedan pendientes el build en CodeBuild y la primera ejecución autorizada contra AWS.
