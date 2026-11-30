@@ -2,6 +2,8 @@
 
 Plan al 29/11/2026. **Nada de esto se ha ejecutado en AWS.** Cada paso que escribe en AWS, en un registro o en un proveedor requiere autorización. Punto de partida: [pago en sandbox verificado en local](evidencias/sprint3/actividad-3/pago-sandbox-mercadopago.md). Contrato y secretos: [integraciones](integraciones.md).
 
+> Ejecutado el 29/11/2026 con Cloudinary y sin Mercado Pago: [evidencia](evidencias/sprint3/actividad-3/despliegue-aws-20261129.md). La sección 1 describe la situación previa.
+
 ## 1. Estado de partida (consultado en solo lectura)
 
 | Elemento | Estado |

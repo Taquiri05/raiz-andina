@@ -24,3 +24,5 @@ La actualización Debian corrigió CVE-2026-124851 y los dos pares de CVE-2026-1
 La [adaptación posterior a PC3](pc3-adaptacion-aws.md) registra la corrección Alembic para MySQL 8.4, los ensayos dirigidos, los cambios pendientes en CI/CD y el hallazgo de ECR.
 
 El [pago de prueba en el sandbox de Mercado Pago](pago-sandbox-mercadopago.md) se verificó en local el 29/11/2026. La activación en AWS sigue el [plan del siguiente despliegue](../../../despliegue-sandbox.md).
+
+El [despliegue de la imagen corregida, las pruebas de seguridad y la deriva de infraestructura](despliegue-aws-20261129.md) se registraron el 29/11/2026. La entrada no se abrió al público.
