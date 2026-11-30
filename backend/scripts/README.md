@@ -183,3 +183,18 @@ npm install
 ## guardar_secretos_ssm.ps1
 
 Guarda como `SecureString` en SSM las credenciales de prueba de Mercado Pago y las de Cloudinary, pidiéndolas sin mostrarlas. `-Verificar` solo consulta qué parámetros existen. Escribir en AWS requiere autorización. Uso y permisos en [integraciones](../../docs/integraciones.md#3-secretos-en-ssm).
+
+## Prueba local de pagos en el sandbox de Mercado Pago
+
+`iniciar_prueba_pagos.ps1` levanta backend y frontend contra `raiz_andina_e2e` (se detiene si `/api/health` no la confirma) y `-Detener` los termina. `verificar_sandbox_mp.py` es de solo lectura: `previo` revisa pasarela, catálogo y token; `pago [CODIGO]` comprueba que el pago existe en Mercado Pago, no es `dev-` y tiene `live_mode` en falso. Ninguno muestra credenciales.
+
+```powershell
+& '.\backend\scripts\iniciar_prueba_pagos.ps1'
+& '.\backend\venv\Scripts\python.exe' '.\backend\scripts\verificar_sandbox_mp.py' previo
+& '.\backend\venv\Scripts\python.exe' '.\backend\scripts\verificar_sandbox_mp.py' pago
+& '.\backend\scripts\iniciar_prueba_pagos.ps1' -Detener
+```
+
+## Rotación y despliegue sin CodeBuild
+
+`verificar_cloudinary.py` (solo lectura) inventaría las imágenes y comprueba que ninguna se pierda al rotar la clave. `construir_imagen_aws.ps1` construye la imagen ARM64 desde el commit actual y solo publica con `-Publicar`. `preparar_despliegue_ecs.py` genera revisiones y plantilla sin escribir en AWS. Orden y autorizaciones en el [plan de despliegue](../../docs/despliegue-sandbox.md).

@@ -1,6 +1,6 @@
 # Integraciones externas · activación
 
-Estado al 29/11/2026: código preparado en local. **Ninguna integración está activa en AWS**: faltan las credenciales, la imagen nueva, las revisiones de tarea y la entrada pública. Complementa la [guía de despliegue](despliegue.md).
+Estado al 29/11/2026: código preparado en local. **Ninguna integración está activa en AWS**: faltan las credenciales, la imagen nueva, las revisiones de tarea y la entrada pública. El [sandbox de Mercado Pago está verificado en local](evidencias/sprint3/actividad-3/pago-sandbox-mercadopago.md). El [plan del siguiente despliegue](despliegue-sandbox.md) detalla rotación, confirmación sin webhook y orden vigente. Complementa la [guía de despliegue](despliegue.md).
 
 ## 1. Webhook de Mercado Pago
 
@@ -33,7 +33,7 @@ Mercado Pago reintenta mientras no reciba 200 o 201 ([notificaciones webhook](ht
 - Una notificación real: firma, `data.id` en la URL y envío de avisos con credenciales de prueba.
 - PagoEfectivo: la documentación consultada sugiere que en medios fuera de línea la firma podría no servir para validar el origen. En ese caso esos avisos recibirían 401 y dependerían de la conciliación.
 - Antigüedad de `ts`: no se limita, para no rechazar reintentos. Repetir un aviso no duplica efectos.
-- Formato actual de las credenciales de prueba.
+- Las credenciales `TEST-` existentes aprobaron un pago local; la documentación actual muestra `APP_USR` para las de prueba.
 
 ## 2. Cloudinary
 
