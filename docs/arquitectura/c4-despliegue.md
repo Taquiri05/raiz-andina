@@ -6,6 +6,7 @@ Láminas horizontales de la arquitectura desplegada en el Sprint 3. Los archivos
 | --- | --- | --- | --- |
 | Contexto del sistema | [Draw.io](diagramas/c4-contexto.drawio) | [SVG](diagramas/c4-contexto.svg) | [PNG](diagramas/c4-contexto.png) |
 | Contenedores | [Draw.io](diagramas/c4-contenedores.drawio) | [SVG](diagramas/c4-contenedores.svg) | [PNG](diagramas/c4-contenedores.png) |
+| Componentes de Pagos | [Draw.io](diagramas/c4-componentes-pagos.drawio) | [SVG](diagramas/c4-componentes-pagos.svg) | [PNG](diagramas/c4-componentes-pagos.png) |
 | Despliegue físico en AWS | [Draw.io](diagramas/despliegue-aws.drawio) | [SVG](diagramas/despliegue-aws.svg) | [PNG](diagramas/despliegue-aws.png) |
 
 ## C4 nivel 1 · Contexto
@@ -15,6 +16,10 @@ Cinco roles de usuario y los servicios de negocio. SMTP y Sentry se muestran com
 ## C4 nivel 2 · Contenedores
 
 SPA React, API Flask y Socket.IO, worker RQ, scheduler y migración Alembic del monolito modular. Las filas inferiores identifican el origen y el destino de los flujos que comparten almacenamiento o integraciones.
+
+## C4 nivel 3 · Componentes de Pagos
+
+Vista del flujo de cobro y conciliación dentro de la API Flask. El Blueprint llama al servicio de aplicación. El servicio aplica reglas de dominio y usa puertos para persistir con SQLAlchemy y consultar Mercado Pago Sandbox. La composición se encuentra en [workflow_bootstrap.py](../../backend/app/modules/pagos/workflow_bootstrap.py).
 
 ## C4 · Despliegue en AWS
 

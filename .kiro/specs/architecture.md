@@ -3,7 +3,7 @@
 **Sistema Integral de Pedidos y Gestión — Cadena Raíz Andina (3 sedes, Ayacucho)**
 Curso: Arquitectura de Software (IS488, G2) · Autor: Jhonatan Conde Taquiri (27221201) · Metodología: Scrum + SDD
 
-> Este documento define **cómo** se organiza el sistema para cumplir `requirements.md`. El modelo de datos está en `database.md`; los atributos de calidad medibles, en `quality-scenarios.md`; los diagramas C4, en el repositorio del laboratorio (`docs/04-modelo-c4`), no en este repositorio (ver §14).
+> Este documento define **cómo** se organiza el sistema para cumplir `requirements.md`. El modelo de datos está en `database.md`; los atributos de calidad medibles, en `quality-scenarios.md`; los [diagramas C4 de la entrega](../../docs/arquitectura/c4-despliegue.md), en la sección 14.
 
 > **Actualización de la Fase 01 (corte 07/11/2026).** Este documento se contrastó con el código (Clean 6.1 a 6.69). Donde la spec y el código divergen, la spec adopta lo implementado y lo indica con **Real:**; lo que sigue sin construirse se conserva como requisito y se marca **Pendiente**. Las divergencias detalladas están en `docs/notas-divergencias-specs.md`.
 
@@ -514,9 +514,10 @@ El workflow manual `cd.yml` implementa el [flujo AWS](../../docs/despliegue.md#6
 | --- | --- | --- |
 | Contexto | Cinco roles y las integraciones externas de negocio | [C4 de contexto](../../docs/arquitectura/c4-despliegue.md#c4-nivel-1--contexto) |
 | Contenedores | SPA, API, worker RQ, scheduler, Alembic, MySQL y Redis | [C4 de contenedores](../../docs/arquitectura/c4-despliegue.md#c4-nivel-2--contenedores) |
+| Componentes | Blueprint REST, servicio, puertos, dominio y adaptadores del módulo Pagos | [C4 de componentes](../../docs/arquitectura/c4-despliegue.md#c4-nivel-3--componentes-de-pagos) |
 | Despliegue | Cloudflare Pages y DNS, CloudFront, ALB interno, ECS Fargate, RDS, ElastiCache y ECR | [C4 de despliegue](../../docs/arquitectura/c4-despliegue.md#c4--despliegue-en-aws) |
 
-Las vistas del Sprint 3 se mantienen en este repositorio. Los diagramas del laboratorio conservan su carácter histórico. La sección 5 documenta los módulos y su relación para una futura vista de componentes.
+Las vistas del Sprint 3 se mantienen en este repositorio. Los diagramas del laboratorio conservan su carácter histórico. La sección 5 documenta el conjunto de módulos. La vista de componentes de la entrega detalla Pagos.
 
 ---
 

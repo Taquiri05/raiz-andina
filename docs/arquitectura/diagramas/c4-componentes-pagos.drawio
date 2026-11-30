@@ -1,0 +1,194 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram id="c4-pagos" name="C4 · Componentes de Pagos">
+    <mxGraphModel grid="1" page="1" pageScale="1" pageWidth="1920" pageHeight="1080" background="#F5F7FB">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="page" value="" style="rounded=0;arcSize=0;strokeColor=none;fillColor=#F5F7FB;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="0" y="0" width="1920" height="1080" />
+        </mxCell>
+        <mxCell id="band" value="" style="rounded=0;arcSize=0;strokeColor=none;fillColor=#132B41;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="0" y="0" width="1920" height="146" />
+        </mxCell>
+        <mxCell id="line" value="" style="rounded=0;arcSize=0;strokeColor=none;fillColor=#E49A62;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="0" y="0" width="1920" height="6" />
+        </mxCell>
+        <mxCell id="eyebrow" value="RAÍZ ANDINA  /  ARQUITECTURA DE SOFTWARE" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=19;fontColor=#ACD3E3;fontStyle=1;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="72" y="28" width="1400" height="23" />
+        </mxCell>
+        <mxCell id="headline" value="C4 · Componentes del módulo de Pagos" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=47;fontColor=#FFFFFF;fontStyle=1;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="72" y="53" width="1550" height="54" />
+        </mxCell>
+        <mxCell id="sub" value="Nivel 3 · Flujo de cobro y conciliación dentro del contenedor API Flask" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=20;fontColor=#EAF1F7;fontStyle=0;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="74" y="114" width="1650" height="21" />
+        </mxCell>
+        <mxCell id="number" value="03" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=42;fontColor=#ACD3E3;fontStyle=1;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1744" y="48" width="96" height="54" />
+        </mxCell>
+        <mxCell id="api" value="" style="rounded=1;arcSize=7;strokeColor=#116761;fillColor=#E7F3F2;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="72" y="304" width="1776" height="517" />
+        </mxCell>
+        <mxCell id="api-label" value="API FLASK  /  MÓDULO PAGOS" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=21;fontColor=#116761;fontStyle=1;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="710" y="318" width="1100" height="29" />
+        </mxCell>
+        <mxCell id="spa" value="" style="rounded=1;arcSize=10;strokeColor=#9B4C21;fillColor=#FFFFFF;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="100" y="165" width="500" height="118" />
+        </mxCell>
+        <mxCell id="spa-layer" value="CONTENEDOR CLIENTE" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=16;fontColor=#9B4C21;fontStyle=1;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="124" y="179" width="452" height="23" />
+        </mxCell>
+        <mxCell id="spa-title" value="SPA React" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=25;fontColor=#132B41;fontStyle=1;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="124" y="210" width="452" height="34" />
+        </mxCell>
+        <mxCell id="spa-text" value="Solicita el pago de un pedido" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=19;fontColor=#354B5F;fontStyle=0;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="124" y="242" width="452" height="29" />
+        </mxCell>
+        <mxCell id="flask" value="" style="rounded=1;arcSize=10;strokeColor=#116761;fillColor=#FFFFFF;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="100" y="375" width="500" height="172" />
+        </mxCell>
+        <mxCell id="flask-layer" value="PRESENTACIÓN" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=16;fontColor=#116761;fontStyle=1;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="124" y="389" width="452" height="23" />
+        </mxCell>
+        <mxCell id="flask-title" value="Blueprint de pagos" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=25;fontColor=#132B41;fontStyle=1;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="124" y="420" width="452" height="34" />
+        </mxCell>
+        <mxCell id="flask-text" value="Valida la solicitud y llama al caso de uso.&#10;presentation/payment_routes.py" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=19;fontColor=#354B5F;fontStyle=0;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="124" y="462" width="452" height="60" />
+        </mxCell>
+        <mxCell id="service" value="" style="rounded=1;arcSize=10;strokeColor=#116761;fillColor=#FFFFFF;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="710" y="375" width="500" height="172" />
+        </mxCell>
+        <mxCell id="service-layer" value="APLICACIÓN" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=16;fontColor=#116761;fontStyle=1;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="734" y="389" width="452" height="23" />
+        </mxCell>
+        <mxCell id="service-title" value="PagosApplicationService" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=25;fontColor=#132B41;fontStyle=1;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="734" y="420" width="452" height="34" />
+        </mxCell>
+        <mxCell id="service-text" value="Coordina cobro y conciliación mediante puertos.&#10;application/service.py" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=19;fontColor=#354B5F;fontStyle=0;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="734" y="462" width="452" height="60" />
+        </mxCell>
+        <mxCell id="rules" value="" style="rounded=1;arcSize=10;strokeColor=#116761;fillColor=#FFFFFF;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1320" y="375" width="500" height="172" />
+        </mxCell>
+        <mxCell id="rules-layer" value="DOMINIO" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=16;fontColor=#116761;fontStyle=1;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1344" y="389" width="452" height="23" />
+        </mxCell>
+        <mxCell id="rules-title" value="EstadoPago y eventos" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=25;fontColor=#132B41;fontStyle=1;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1344" y="420" width="452" height="34" />
+        </mxCell>
+        <mxCell id="rules-text" value="Define estados y el evento de confirmación.&#10;domain/payment.py" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=19;fontColor=#354B5F;fontStyle=0;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1344" y="462" width="452" height="60" />
+        </mxCell>
+        <mxCell id="root" value="" style="rounded=1;arcSize=10;strokeColor=#35588C;fillColor=#FFFFFF;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="100" y="622" width="500" height="172" />
+        </mxCell>
+        <mxCell id="root-layer" value="COMPOSICIÓN" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=16;fontColor=#35588C;fontStyle=1;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="124" y="636" width="452" height="23" />
+        </mxCell>
+        <mxCell id="root-title" value="Composición de dependencias" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=25;fontColor=#132B41;fontStyle=1;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="124" y="667" width="452" height="34" />
+        </mxCell>
+        <mxCell id="root-text" value="Conecta el servicio con los adaptadores.&#10;workflow_bootstrap.py" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=19;fontColor=#354B5F;fontStyle=0;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="124" y="709" width="452" height="60" />
+        </mxCell>
+        <mxCell id="uow" value="" style="rounded=1;arcSize=10;strokeColor=#35588C;fillColor=#FFFFFF;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="710" y="622" width="500" height="172" />
+        </mxCell>
+        <mxCell id="uow-layer" value="INFRAESTRUCTURA" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=16;fontColor=#35588C;fontStyle=1;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="734" y="636" width="452" height="23" />
+        </mxCell>
+        <mxCell id="uow-title" value="Unidad de trabajo SQLAlchemy" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=25;fontColor=#132B41;fontStyle=1;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="734" y="667" width="452" height="34" />
+        </mxCell>
+        <mxCell id="uow-text" value="Agrupa escrituras y publica tras confirmar.&#10;infrastructure/workflow_uow.py" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=19;fontColor=#354B5F;fontStyle=0;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="734" y="709" width="452" height="60" />
+        </mxCell>
+        <mxCell id="gateway" value="" style="rounded=1;arcSize=10;strokeColor=#35588C;fillColor=#FFFFFF;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1320" y="622" width="500" height="172" />
+        </mxCell>
+        <mxCell id="gateway-layer" value="INFRAESTRUCTURA" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=16;fontColor=#35588C;fontStyle=1;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1344" y="636" width="452" height="23" />
+        </mxCell>
+        <mxCell id="gateway-title" value="MercadoPagoPasarela" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=25;fontColor=#132B41;fontStyle=1;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1344" y="667" width="452" height="34" />
+        </mxCell>
+        <mxCell id="gateway-text" value="Implementa el puerto de cobro y consulta.&#10;infrastructure/mercadopago_gateway.py" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=19;fontColor=#354B5F;fontStyle=0;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1344" y="709" width="452" height="60" />
+        </mxCell>
+        <mxCell id="mysql" value="" style="rounded=1;arcSize=10;strokeColor=#663D90;fillColor=#FFFFFF;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="710" y="884" width="500" height="126" />
+        </mxCell>
+        <mxCell id="mysql-layer" value="CONTENEDOR DE DATOS" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=16;fontColor=#663D90;fontStyle=1;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="734" y="898" width="452" height="23" />
+        </mxCell>
+        <mxCell id="mysql-title" value="Amazon RDS MySQL" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=25;fontColor=#132B41;fontStyle=1;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="734" y="929" width="452" height="34" />
+        </mxCell>
+        <mxCell id="mysql-text" value="Persiste el estado del pago y el pedido" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=19;fontColor=#354B5F;fontStyle=0;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="734" y="961" width="452" height="29" />
+        </mxCell>
+        <mxCell id="provider" value="" style="rounded=1;arcSize=10;strokeColor=#9B4C21;fillColor=#FFFFFF;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1320" y="884" width="500" height="126" />
+        </mxCell>
+        <mxCell id="provider-layer" value="SISTEMA EXTERNO" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=16;fontColor=#9B4C21;fontStyle=1;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1344" y="898" width="452" height="23" />
+        </mxCell>
+        <mxCell id="provider-title" value="Mercado Pago Sandbox" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=25;fontColor=#132B41;fontStyle=1;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1344" y="929" width="452" height="34" />
+        </mxCell>
+        <mxCell id="provider-text" value="Proveedor de pagos de prueba" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=19;fontColor=#354B5F;fontStyle=0;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1344" y="961" width="452" height="29" />
+        </mxCell>
+        <mxCell id="a" edge="1" parent="1" source="spa" target="flask" style="edgeStyle=orthogonalEdgeStyle;rounded=0;jettySize=0;html=0;strokeColor=#536A7E;strokeWidth=3;endArrow=block;endFill=1;dashed=0;entryX=0.5;entryY=0;exitX=0.5;exitY=1;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="a-label" value="HTTPS / REST" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=16;fontColor=#415A71;fontStyle=1;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="375" y="307" width="180" height="26" />
+        </mxCell>
+        <mxCell id="b" edge="1" parent="1" source="flask" target="service" style="edgeStyle=orthogonalEdgeStyle;rounded=0;jettySize=0;html=0;strokeColor=#536A7E;strokeWidth=3;endArrow=block;endFill=1;dashed=0;entryX=0;entryY=0.5;exitX=1;exitY=0.5;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="b-label" value="Invoca" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=16;fontColor=#415A71;fontStyle=1;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="618" y="427" width="88" height="26" />
+        </mxCell>
+        <mxCell id="c" edge="1" parent="1" source="service" target="rules" style="edgeStyle=orthogonalEdgeStyle;rounded=0;jettySize=0;html=0;strokeColor=#536A7E;strokeWidth=3;endArrow=block;endFill=1;dashed=0;entryX=0;entryY=0.5;exitX=1;exitY=0.5;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="c-label" value="Aplica" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=16;fontColor=#415A71;fontStyle=1;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1227" y="427" width="88" height="26" />
+        </mxCell>
+        <mxCell id="d" edge="1" parent="1" source="service" target="uow" style="edgeStyle=orthogonalEdgeStyle;rounded=0;jettySize=0;html=0;strokeColor=#536A7E;strokeWidth=3;endArrow=block;endFill=1;dashed=1;entryX=0.5;entryY=0;exitX=0.5;exitY=1;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="d-label" value="Puerto de persistencia" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=16;fontColor=#415A71;fontStyle=1;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="732" y="552" width="214" height="26" />
+        </mxCell>
+        <mxCell id="e" edge="1" parent="1" source="service" target="gateway" style="edgeStyle=orthogonalEdgeStyle;rounded=0;jettySize=0;html=0;strokeColor=#536A7E;strokeWidth=3;endArrow=block;endFill=1;dashed=1;entryX=0.5;entryY=0;exitX=0.85;exitY=1;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="e-label" value="Puerto PagoGateway" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=16;fontColor=#415A71;fontStyle=1;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1301" y="544" width="250" height="26" />
+        </mxCell>
+        <mxCell id="f" edge="1" parent="1" source="root" target="uow" style="edgeStyle=orthogonalEdgeStyle;rounded=0;jettySize=0;html=0;strokeColor=#536A7E;strokeWidth=3;endArrow=block;endFill=1;dashed=1;entryX=0;entryY=0.5;exitX=1;exitY=0.5;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="g" edge="1" parent="1" source="uow" target="mysql" style="edgeStyle=orthogonalEdgeStyle;rounded=0;jettySize=0;html=0;strokeColor=#536A7E;strokeWidth=3;endArrow=block;endFill=1;dashed=0;entryX=0.5;entryY=0;exitX=0.5;exitY=1;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="g-label" value="MySQL / TLS" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=16;fontColor=#415A71;fontStyle=1;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="982" y="843" width="180" height="26" />
+        </mxCell>
+        <mxCell id="h" edge="1" parent="1" source="gateway" target="provider" style="edgeStyle=orthogonalEdgeStyle;rounded=0;jettySize=0;html=0;strokeColor=#536A7E;strokeWidth=3;endArrow=block;endFill=1;dashed=0;entryX=0.5;entryY=0;exitX=0.5;exitY=1;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="h-label" value="HTTPS" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=16;fontColor=#415A71;fontStyle=1;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1591" y="843" width="140" height="26" />
+        </mxCell>
+        <mxCell id="legend" value="Línea discontinua: composición o uso de un puerto. La confirmación del pago se publica después del commit." style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Arial;fontSize=17;fontColor=#415A71;fontStyle=0;spacing=0;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="100" y="1030" width="1640" height="24" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
