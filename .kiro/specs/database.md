@@ -393,7 +393,7 @@ Registro de cada notificación recibida de Mercado Pago.
 | error | VARCHAR(300) | | |
 | created_at | DATETIME | NN | |
 
-> **Clave de idempotencia (`evento_id`):** el body de la notificación de Mercado Pago trae un campo `id` a nivel raíz (numérico, distinto de `data.id`, que es el ID del pago) que la documentación oficial describe como *"Identificador único de la notificación. Utilízalo para el control de idempotencia."* `webhook_eventos.evento_id` guarda ese `id` de notificación — no el `data.id` (que ya vive en `pagos.mp_payment_id`). Esta es la clave que Mercado Pago indica usar para este fin.
+> **Clave de idempotencia (`evento_id`):** el body de la notificación de Mercado Pago trae un campo `id` a nivel raíz (numérico, distinto de `data.id`, que es el ID del pago) que la documentación oficial describe como *"Identificador único de la notificación. Utilízalo para el control de idempotencia."* `webhook_eventos.evento_id` guarda ese `id` de notificación — no el `data.id` (que ya vive en `pagos.mp_payment_id`). Esta es la clave que Mercado Pago indica usar para este fin. Como ese `id` no forma parte de la firma, solo se descarta un aviso cuando el registro está `procesado` y su `payload.data.id` coincide con el pago firmado. `procesado` queda en falso mientras no se aplique un estado final; las firmas inválidas no se registran.
 
 ### 3.6 Reservas de Mesas
 

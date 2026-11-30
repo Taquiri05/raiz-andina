@@ -21417,6 +21417,15 @@
         "description": "Endpoint público que invoca Mercado Pago (no es para clientes). Verifica la firma de las cabeceras x-signature y x-request-id y consulta el pago real en la API de Mercado Pago antes de confirmarlo; los eventos repetidos se ignoran (idempotente). No usa JWT.",
         "parameters": [
           {
+            "description": "Identificador del pago que envía Mercado Pago y cubre la firma. Si falta se usa el del cuerpo; si ambos difieren se rechaza.",
+            "in": "query",
+            "name": "data.id",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "description": "Firma de la notificación; sin ella (o inválida) se rechaza con 401.",
             "in": "header",
             "name": "x-signature",
@@ -21426,7 +21435,7 @@
             }
           },
           {
-            "description": "Identificador de la petición usado en la verificación de la firma.",
+            "description": "Identificador de la petición; forma parte de la firma cuando está presente.",
             "in": "header",
             "name": "x-request-id",
             "required": false,
@@ -21531,7 +21540,7 @@
                 }
               }
             },
-            "description": "El cuerpo no trae el id del evento."
+            "description": "El cuerpo no trae un id de evento válido."
           },
           "401": {
             "content": {
@@ -21544,7 +21553,20 @@
                 }
               }
             },
-            "description": "Firma inválida o ausente, o el pago no se pudo verificar en Mercado Pago."
+            "description": "Firma inválida o ausente, data.id contradictorio o pago no verificable en Mercado Pago."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": "Mercado Pago no está disponible para verificar el pago. Reintente más tarde."
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Mercado Pago no está disponible para verificar el pago; la notificación puede reintentarse."
           }
         },
         "summary": "Webhook de notificaciones de Mercado Pago",

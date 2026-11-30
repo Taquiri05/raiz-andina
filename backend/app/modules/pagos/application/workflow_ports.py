@@ -15,6 +15,7 @@ class UsuarioDePago(Protocol):
 class EventoWebhook(Protocol):
     """Resultado persistido de una notificación del proveedor."""
 
+    payload: dict[str, Any]
     procesado: bool
     error: str | None
 
@@ -36,8 +37,8 @@ class RepositorioUsuariosPago(Protocol):
 class RepositorioWebhooksPago(Protocol):
     """Persistencia idempotente de eventos externos de pago."""
 
-    def existe(self, evento_id: str) -> bool:
-        """Informa si un evento ya se procesó."""
+    def obtener(self, evento_id: str) -> EventoWebhook | None:
+        """Lee un evento registrado sin bloquearlo."""
 
     def registrar_si_nuevo(
         self, evento_id: str, tipo: str, payload: dict[str, Any], error: str | None

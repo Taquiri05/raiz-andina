@@ -38,6 +38,8 @@ Usar referencias a AWS Secrets Manager en las definiciones de tarea y permisos p
 
 Excluir de producción `DATABASE_URL_DEV`, `DB_NAME_OVERRIDE`, `USE_FAKE_REDIS` y `PERMITIR_SEED_DEMO`. La siembra y el administrador inicial se autorizan aparte.
 
+La activación de Mercado Pago, Cloudinary y correo, la URL futura del webhook y la carga de secretos están en [integraciones externas](integraciones.md).
+
 ## 4. Frontend en Cloudflare Pages
 
 | Opción de Pages | Valor |

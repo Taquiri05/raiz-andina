@@ -107,13 +107,8 @@ class SqlAlchemyRepositorioWebhooks:
     def __init__(self, session: Any) -> None:
         self._session = session
 
-    def existe(self, evento_id: str) -> bool:
-        return (
-            self._session.query(WebhookEvento)
-            .filter_by(evento_id=evento_id)
-            .first()
-            is not None
-        )
+    def obtener(self, evento_id: str) -> WebhookEvento | None:
+        return self._session.query(WebhookEvento).filter_by(evento_id=evento_id).first()
 
     def registrar_si_nuevo(
         self, evento_id: str, tipo: str, payload: dict, error: str | None

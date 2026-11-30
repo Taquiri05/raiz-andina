@@ -83,6 +83,9 @@ class Config:
     CLOUDINARY_CLOUD_NAME = os.getenv("CLOUDINARY_CLOUD_NAME")
     CLOUDINARY_API_KEY = os.getenv("CLOUDINARY_API_KEY")
     CLOUDINARY_API_SECRET = os.getenv("CLOUDINARY_API_SECRET")
+    # Borrado en Cloudinary al reemplazar o quitar una imagen. Apagado por defecto: varias bases pueden compartir
+    # los mismos recursos y el borrado no se puede deshacer. Las subidas no dependen de esta opción.
+    CLOUDINARY_ELIMINACION_REMOTA = os.getenv("CLOUDINARY_ELIMINACION_REMOTA", "0").lower() in ("1", "true", "yes")
 
     # Mercado Pago: pagos (RF-PAG-01 a 03). Opcionales a propósito — todavía
     # no hay cuenta/llaves reales de Mercado Pago. La app debe arrancar
@@ -179,6 +182,7 @@ class TestingConfig(Config):
     RECUPERAR_TIEMPO_MINIMO_S = 0
     # Fijo: ningún correo sale a disco ni a la red en pytest.
     MAIL_BACKEND = "memoria"
+    CLOUDINARY_ELIMINACION_REMOTA = False
 
 
 class ProductionConfig(Config):

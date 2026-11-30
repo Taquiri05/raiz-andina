@@ -372,7 +372,7 @@ class TestProcesarWebhookMercadoPago:
             assert evento.procesado is False
             assert evento.error is not None
 
-    def test_webhook_mercadopago_no_configurado_se_trata_como_no_verificable(
+    def test_webhook_sin_mercadopago_configurado_pide_reintento(
         self, app, session, pedido_pedidos, monkeypatch
     ):
         def _sin_llaves(payment_id):
@@ -385,7 +385,7 @@ class TestProcesarWebhookMercadoPago:
 
             with pytest.raises(ServiceError) as exc:
                 pago_service.procesar_webhook_mercadopago(self._payload(), headers)
-            assert exc.value.status_code == 401
+            assert exc.value.status_code == 503
 
     def test_webhook_indica_fallo_no_toca_estado_pago_del_pedido(
         self, app, session, pedido_pedidos, monkeypatch

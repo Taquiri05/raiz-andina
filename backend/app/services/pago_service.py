@@ -35,10 +35,10 @@ def crear_intento_pago(
     return _delegar(servicio.crear_intento_pago, pedido_id, datos, usuario_id)
 
 
-def procesar_webhook_mercadopago(payload: dict, headers=None) -> dict:
+def procesar_webhook_mercadopago(payload: dict, headers=None, data_id_consulta: str | None = None) -> dict:
     """Delega la verificación idempotente al caso de uso modular."""
     servicio = crear_servicio_pagos()
-    return _delegar(servicio.procesar_webhook_mercadopago, payload, headers)
+    return _delegar(servicio.procesar_webhook_mercadopago, payload, headers, data_id_consulta)
 
 
 def conciliar_pagos_pendientes() -> dict:

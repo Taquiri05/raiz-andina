@@ -338,7 +338,7 @@ sequenceDiagram
 
 ### 8.2 Notificación (webhook) de Mercado Pago idempotente
 
-1. Recibir la notificación en `POST /api/v1/webhooks/mercadopago?data.id={id}&type=payment`. Verificar su autenticidad con la cabecera `x-signature` (HMAC con el *webhook secret*, formato `ts=...,v1=...`) y, además, siempre confirmar el pago consultando `GET /v1/payments/{data.id}` con el Access Token — nunca se confía solo en el cuerpo de la notificación. Si la firma no valida → 401 y se ignora.
+1. Recibir la notificación en `POST /api/webhooks/mercadopago?data.id={id}&type=payment`. Verificar su autenticidad con la cabecera `x-signature` (HMAC con el *webhook secret*, formato `ts=...,v1=...`) y, además, siempre confirmar el pago consultando `GET /v1/payments/{data.id}` con el Access Token — nunca se confía solo en el cuerpo de la notificación. Si la firma no valida → 401 y se ignora, **sin persistir nada**. El manifiesto firma `data.id` (URL o, si falta, cuerpo; si difieren se rechaza) y omite `request-id` cuando no llega. Si el proveedor no responde o responde con error al consultar → 503, sin cambiar el pago (nunca se toma como rechazo). Un evento se descarta como duplicado solo si ya aplicó un estado final al mismo pago; en los demás casos admite el reintento. Detalle en [integraciones](../../docs/integraciones.md).
 2. Buscar el pago por `mp_payment_id` (el `data.id` de la notificación). Si ya está `Confirmado` → responder 200 sin hacer nada (RNF-10).
 3. En una transacción: pago → `Confirmado`; commit.
 4. Publicar `pago.confirmado` → Pedidos lo encola para cocina, Inventario descuenta stock, Notificaciones avisa.
@@ -466,7 +466,7 @@ Reglas del flujo: el pedido en mesa **no pasa por Mercado Pago** ni por el webho
 | Servicio | Uso | Adaptador |
 |----------|-----|-----------|
 | Mercado Pago | Cobros, notificaciones (webhook), reembolsos | `integrations/mercadopago.py` |
-| Cloudinary | Fotos de productos | `integrations/cloudinary.py` |
+| Cloudinary | Fotos de productos (borrado remoto apagado por defecto, `CLOUDINARY_ELIMINACION_REMOTA`) | `integrations/cloudinary.py` |
 | Servicio de correo (SMTP) | Recuperación de contraseña, comprobantes | `integrations/mailer.py` |
 | Sentry | Registro de errores | configuración en `extensions.py` |
 | Cloudflare | Dominio `.com` (Registrar), DNS, HTTPS, protección DDoS/WAF y CDN delante del frontend y de la API | Infraestructura, no código: se configura en el panel de Cloudflare, sin adaptador. Solo requiere que el backend lea la IP real del cliente (ver §10) |

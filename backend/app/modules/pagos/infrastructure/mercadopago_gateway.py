@@ -182,11 +182,15 @@ def _normalizar_pago(respuesta: requests.Response, es_consulta: bool = False) ->
     if respuesta.status_code == 404 and es_consulta:
         return {"encontrado": False, "id": None, "exitoso": None, "codigo_error": None, "instrucciones": None}
 
+    if es_consulta and respuesta.status_code >= 400:
+        # Un 401, 429 o 5xx al consultar no dice nada del pago: nunca se interpreta como rechazo.
+        raise MercadoPagoError(f"Mercado Pago respondió {respuesta.status_code} al consultar el pago.")
+
     datos = _cuerpo_json(respuesta)
 
     if respuesta.status_code >= 400:
         return {
-            "encontrado": es_consulta,
+            "encontrado": False,
             "id": datos.get("id"),
             "exitoso": False,
             "codigo_error": _mensaje_error(datos),
@@ -234,10 +238,12 @@ def verificar_firma_webhook(*, x_signature: Optional[str], x_request_id: Optiona
     Verifica la cabecera `x-signature` de una notificación de webhook
     (ESC-11), formato `ts=...,v1=...`. El manifiesto firmado es
     `id:{data.id};request-id:{x-request-id};ts:{ts};`, HMAC-SHA256 con
-    `MP_WEBHOOK_SECRET` (documentación oficial de webhooks de Mercado
-    Pago). Sin secreto configurado, sin cabecera, o sin `data_id`, no se
-    puede validar — falla cerrado (devuelve `False`), nunca acepta a
-    ciegas.
+    `MP_WEBHOOK_SECRET`; como en el validador del SDK oficial, el par
+    `request-id` se omite si la cabecera no llegó. Sin secreto configurado,
+    sin cabecera, o sin `data_id`, no se puede validar — falla cerrado
+    (devuelve `False`), nunca acepta a ciegas. No se aplica tolerancia sobre
+    `ts`: la repetición de un aviso es inocua porque el estado se consulta al
+    proveedor y la confirmación es idempotente.
     """
     secreto = _webhook_secret()
     if not secreto or not x_signature or not data_id:
@@ -248,9 +254,11 @@ def verificar_firma_webhook(*, x_signature: Optional[str], x_request_id: Optiona
     if not ts or not v1:
         return False
 
-    manifiesto = f"id:{data_id};request-id:{x_request_id or ''};ts:{ts};"
+    solicitud = f"request-id:{x_request_id};" if x_request_id else ""
+    manifiesto = f"id:{data_id};{solicitud}ts:{ts};"
     firma_calculada = hmac.new(secreto.encode(), manifiesto.encode(), hashlib.sha256).hexdigest()
-    return hmac.compare_digest(firma_calculada, v1)
+    # En bytes: compare_digest lanza TypeError ante texto con caracteres fuera de ASCII.
+    return hmac.compare_digest(firma_calculada.encode(), v1.encode("utf-8", "replace"))
 
 
 class MercadoPagoPasarela(PasarelaPago):

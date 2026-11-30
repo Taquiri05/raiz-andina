@@ -1,4 +1,5 @@
 """Casos de uso de creación, webhook y conciliación de pagos."""
+import logging
 from dataclasses import dataclass
 from datetime import timedelta
 from decimal import Decimal
@@ -6,6 +7,7 @@ from typing import Any, Callable
 
 from app.core.domain.tiempo import a_columna
 from app.core.application import Clock
+from app.modules.pagos.domain import EstadoPago
 
 from .confirmation import ConfirmarPagoVerificado
 from .ports import (
@@ -18,6 +20,10 @@ from .workflow_ports import LimitadorFrecuencia
 EMAIL_POR_DEFECTO = "cliente@raizandina.pe"
 MINUTOS_ESPERA_CONCILIACION = 5
 SEGUNDOS_ENTRE_CONSULTAS_PEDIDO = 5
+LARGO_MAXIMO_EVENTO = 80  # columnas de webhook_eventos
+LARGO_MAXIMO_TIPO = 60
+
+logger = logging.getLogger(__name__)
 
 
 class ErrorCasoUsoPago(Exception):
@@ -103,24 +109,29 @@ class PagosApplicationService:
             return respuesta
 
     def procesar_webhook_mercadopago(
-        self, payload: dict[str, Any], headers: Any = None
+        self,
+        payload: dict[str, Any],
+        headers: Any = None,
+        data_id_consulta: str | None = None,
     ) -> dict[str, Any]:
-        """Verifica firma y proveedor antes de usar la transición común."""
-        evento_id = payload.get("id")
-        tipo = payload.get("type") or payload.get("action") or "desconocido"
-        if not evento_id:
+        """Verifica firma y proveedor antes de usar la transición común.
+
+        Nada se persiste antes de validar la firma, para que un aviso falso no
+        ocupe el id de uno legítimo. Solo se descarta como duplicado un evento
+        ya aplicado hasta un estado final: cualquier fallo anterior admite el
+        reintento de Mercado Pago, y `ConfirmarPagoVerificado` evita repetir
+        efectos.
+        """
+        if not isinstance(payload, dict) or not payload.get("id"):
             raise ErrorCasoUsoPago(
                 "El payload del webhook no trae un id de evento.", 400
             )
-        evento_id = str(evento_id)
+        evento_id = str(payload["id"])
+        if len(evento_id) > LARGO_MAXIMO_EVENTO:
+            raise ErrorCasoUsoPago("El id del evento del webhook no es válido.", 400)
+        tipo = str(payload.get("type") or payload.get("action") or "desconocido")[:LARGO_MAXIMO_TIPO]
 
-        with self.uow_factory() as uow:
-            if uow.webhooks.existe(evento_id):
-                uow.rollback()
-                return {"message": "Evento ya procesado.", "duplicado": True}
-            uow.rollback()
-
-        data_id = (payload.get("data") or {}).get("id")
+        data_id = self._data_id_notificado(payload, data_id_consulta)
         x_signature = headers.get("x-signature") if headers else None
         x_request_id = headers.get("x-request-id") if headers else None
         pasarela = self.gateway_provider()
@@ -130,45 +141,54 @@ class PagosApplicationService:
             data_id=data_id,
         )
         if not firma_valida:
-            self._registrar_evento_webhook(
-                evento_id, tipo, payload, "Firma x-signature inválida o ausente."
-            )
+            logger.warning("Webhook de Mercado Pago rechazado: firma ausente o inválida.")
             raise ErrorCasoUsoPago("Webhook no verificable — rechazado.", 401)
 
-        try:
-            verificacion = pasarela.consultar_pago(str(data_id))
-        except (PagoGatewayNoConfigurada, PagoGatewayError):
-            verificacion = None
-
-        if not verificacion or not verificacion.get("encontrado"):
-            self._registrar_evento_webhook(
-                evento_id,
-                tipo,
-                payload,
-                "No se pudo verificar el pago contra la API de Mercado Pago.",
+        # El id del evento no va firmado: solo es duplicado si además coincide el pago.
+        with self.uow_factory() as uow:
+            evento = uow.webhooks.obtener(evento_id)
+            ya_aplicado = bool(
+                evento and evento.procesado and self._es_del_pago(evento, data_id)
             )
-            raise ErrorCasoUsoPago("Webhook no verificable — rechazado.", 401)
-
-        if not self._registrar_evento_webhook(evento_id, tipo, payload):
+            uow.rollback()
+        if ya_aplicado:
             return {"message": "Evento ya procesado.", "duplicado": True}
 
+        # El evento queda sin procesar hasta aplicar un resultado final.
+        self._registrar_evento_webhook(evento_id, tipo, payload, data_id)
+        try:
+            verificacion = pasarela.consultar_pago(data_id)
+        except (PagoGatewayNoConfigurada, PagoGatewayError) as error:
+            mensaje = "Mercado Pago no está disponible para verificar el pago."
+            self._actualizar_evento_webhook(evento_id, data_id, procesado=False, error=mensaje)
+            raise ErrorCasoUsoPago(mensaje + " Reintente más tarde.", 503) from error
+
+        if not verificacion or not verificacion.get("encontrado"):
+            self._actualizar_evento_webhook(
+                evento_id,
+                data_id,
+                procesado=False,
+                error="No se pudo verificar el pago contra la API de Mercado Pago.",
+            )
+            raise ErrorCasoUsoPago("Webhook no verificable — rechazado.", 401)
+
         resultado = ConfirmarPagoVerificado(self.uow_factory, self.clock).ejecutar(
-            str(data_id), verificacion
+            data_id, verificacion
         )
         if not resultado["encontrado"]:
             self._actualizar_evento_webhook(
                 evento_id,
+                data_id,
                 procesado=False,
-                error=(
-                    "No existe un pago con ese id de Mercado Pago "
-                    f"({data_id})."
-                ),
+                error=f"No existe un pago con ese id de Mercado Pago ({data_id}).",
             )
             return {
                 "message": "Evento registrado, pero no corresponde a ningún pago conocido."
             }
 
-        self._actualizar_evento_webhook(evento_id, procesado=True)
+        self._actualizar_evento_webhook(
+            evento_id, data_id, procesado=resultado["estado"] != EstadoPago.PENDIENTE
+        )
         return {
             "message": "Evento procesado.",
             "pago_id": resultado["pago_id"],
@@ -297,22 +317,42 @@ class PagosApplicationService:
                 return usuario.email
         return EMAIL_POR_DEFECTO
 
+    @staticmethod
+    def _data_id_notificado(payload: dict[str, Any], data_id_consulta: str | None) -> str | None:
+        """Id del pago que cubre la firma: el parámetro `data.id` de la URL o, si no llegó, el del cuerpo."""
+        datos = payload.get("data")
+        del_cuerpo = datos.get("id") if isinstance(datos, dict) else None
+        if data_id_consulta and del_cuerpo and str(data_id_consulta) != str(del_cuerpo):
+            logger.warning("Webhook de Mercado Pago rechazado: data.id contradictorio.")
+            raise ErrorCasoUsoPago("Webhook no verificable — rechazado.", 401)
+        elegido = data_id_consulta or del_cuerpo
+        return str(elegido) if elegido else None
+
+    @staticmethod
+    def _es_del_pago(evento: Any, data_id: str) -> bool:
+        datos = (evento.payload or {}).get("data")
+        return isinstance(datos, dict) and str(datos.get("id")) == data_id
+
     def _registrar_evento_webhook(
-        self, evento_id: str, tipo: str, payload: dict[str, Any], error: str | None = None
-    ) -> bool:
+        self, evento_id: str, tipo: str, payload: dict[str, Any], data_id: str
+    ) -> None:
+        """Registra el aviso con el id firmado; si el evento ya existe, lo conserva."""
+        datos = payload.get("data")
+        datos = datos if isinstance(datos, dict) else {}
+        registro = {**payload, "data": {**datos, "id": datos.get("id") or data_id}}
         with self.uow_factory() as uow:
-            if not uow.webhooks.registrar_si_nuevo(evento_id, tipo, payload, error):
+            if uow.webhooks.registrar_si_nuevo(evento_id, tipo, registro, None):
+                uow.commit()
+            else:
                 uow.rollback()
-                return False
-            uow.commit()
-            return True
 
     def _actualizar_evento_webhook(
-        self, evento_id: str, *, procesado: bool, error: str | None = None
+        self, evento_id: str, data_id: str, *, procesado: bool, error: str | None = None
     ) -> None:
+        """Guarda el resultado sin degradar un evento ya aplicado ni tocar el de otro pago."""
         with self.uow_factory() as uow:
             evento = uow.webhooks.obtener_para_actualizar(evento_id)
-            if evento:
+            if evento and not evento.procesado and self._es_del_pago(evento, data_id):
                 evento.procesado = procesado
                 evento.error = error
             uow.commit()

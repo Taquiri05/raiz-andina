@@ -6,6 +6,11 @@ description: >-
   x-request-id y consulta el pago real en la API de Mercado Pago antes de confirmarlo; los eventos repetidos se
   ignoran (idempotente). No usa JWT.
 parameters:
+  - name: data.id
+    in: query
+    required: false
+    description: Identificador del pago que envía Mercado Pago y cubre la firma. Si falta se usa el del cuerpo; si ambos difieren se rechaza.
+    schema: {type: string}
   - name: x-signature
     in: header
     required: false
@@ -14,7 +19,7 @@ parameters:
   - name: x-request-id
     in: header
     required: false
-    description: Identificador de la petición usado en la verificación de la firma.
+    description: Identificador de la petición; forma parte de la firma cuando está presente.
     schema: {type: string}
 requestBody:
   required: true
@@ -56,14 +61,20 @@ responses:
             summary: Evento repetido
             value: {message: Evento ya procesado., duplicado: true}
   "400":
-    description: El cuerpo no trae el id del evento.
+    description: El cuerpo no trae un id de evento válido.
     content:
       application/json:
         schema: {$ref: '#/components/schemas/Error'}
         example: {error: El payload del webhook no trae un id de evento.}
   "401":
-    description: Firma inválida o ausente, o el pago no se pudo verificar en Mercado Pago.
+    description: Firma inválida o ausente, data.id contradictorio o pago no verificable en Mercado Pago.
     content:
       application/json:
         schema: {$ref: '#/components/schemas/Error'}
         example: {error: Webhook no verificable — rechazado.}
+  "503":
+    description: Mercado Pago no está disponible para verificar el pago; la notificación puede reintentarse.
+    content:
+      application/json:
+        schema: {$ref: '#/components/schemas/Error'}
+        example: {error: Mercado Pago no está disponible para verificar el pago. Reintente más tarde.}

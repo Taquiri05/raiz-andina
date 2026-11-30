@@ -16,7 +16,7 @@ def mercadopago_webhook():
     payload = request.get_json(silent=True) or {}
     try:
         resultado = crear_servicio_pagos().procesar_webhook_mercadopago(
-            payload, request.headers
+            payload, request.headers, request.args.get("data.id")
         )
         return jsonify(resultado), 200
     except ErrorCasoUsoPago as error:

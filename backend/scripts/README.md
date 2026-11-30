@@ -179,3 +179,7 @@ npm install
 * Solo para los E2E con Mercado Pago (`@mp`): copia `frontend\.env.example` a `frontend\.env.local` y pega tu Public Key de
   **prueba** en `MP_PUBLIC_KEY_TEST`. Sin ella esos specs se omiten con un aviso; el resto de la suite no la necesita.
 * Si arrancas y ves «Falta la variable de entorno obligatoria…», define la variable que nombra el mensaje en `backend\.env`.
+
+## guardar_secretos_ssm.ps1
+
+Guarda como `SecureString` en SSM las credenciales de prueba de Mercado Pago y las de Cloudinary, pidiéndolas sin mostrarlas. `-Verificar` solo consulta qué parámetros existen. Escribir en AWS requiere autorización. Uso y permisos en [integraciones](../../docs/integraciones.md#3-secretos-en-ssm).
