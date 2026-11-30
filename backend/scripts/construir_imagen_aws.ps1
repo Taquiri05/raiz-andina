@@ -94,17 +94,27 @@ $uri = aws ecr describe-repositories --repository-names $Repositorio --profile $
     --query 'repositories[0].repositoryUri' --output text
 Assert-Salida 'No se pudo consultar el repositorio ECR.'
 $registro = $uri.Split('/')[0]
-aws ecr get-login-password --profile $Perfil --region $Region |
-    docker login --username AWS --password-stdin $registro
-Assert-Salida 'No se pudo autenticar Docker en ECR.'
+$destinoDocker = docker context inspect --format '{{.Endpoints.docker.Host}}'
+Assert-Salida 'No se pudo consultar el contexto de Docker.'
+docker tag $local "${uri}:$etiqueta"
+Assert-Salida 'No se pudo etiquetar la imagen.'
+# El almacén de credenciales de Windows no admite el token de ECR (12 h): se usa una configuración de Docker
+# temporal, que se borra siempre.
+$configuracion = Join-Path ([System.IO.Path]::GetTempPath()) "raiz-ecr-$([guid]::NewGuid().ToString('N'))"
+$null = New-Item -ItemType Directory -Path $configuracion
 try {
-    docker tag $local "${uri}:$etiqueta"
-    Assert-Salida 'No se pudo etiquetar la imagen.'
-    docker push "${uri}:$etiqueta"
+    $token = aws ecr get-login-password --profile $Perfil --region $Region
+    Assert-Salida 'No se pudo autenticar en ECR.'
+    $acceso = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes("AWS:$token"))
+    [System.IO.File]::WriteAllText((Join-Path $configuracion 'config.json'),
+        "{`"auths`":{`"$registro`":{`"auth`":`"$acceso`"}}}")
+    docker --config $configuracion -H $destinoDocker push "${uri}:$etiqueta"
     Assert-Salida 'No se pudo publicar la imagen.'
 }
 finally {
-    docker logout $registro | Out-Null
+    Remove-Item -LiteralPath $configuracion -Recurse -Force -ErrorAction SilentlyContinue
+    $token = $null
+    $acceso = $null
 }
 $digest = aws ecr describe-images --repository-name $Repositorio --image-ids "imageTag=$etiqueta" `
     --profile $Perfil --region $Region --query 'imageDetails[0].imageDigest' --output text
