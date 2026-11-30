@@ -4,7 +4,7 @@ Coordinación al 29/11/2026 entre la infraestructura de entrada (DNS, certificad
 
 `Navegador → raiz-andina.com (Cloudflare Pages)` y `Navegador → api.raiz-andina.com (CloudFront) → origen VPC → ALB interno :80 → web :5000`
 
-> Estado posterior: [evidencia del despliegue y de la deriva](evidencias/sprint3/actividad-3/despliegue-aws-20261129.md). La sección 1 describe la situación previa.
+> El dominio público y la API se verificaron el 30/11/2026. La sección 1 conserva la situación previa, seguida por la configuración aplicada. [Evidencia actual](evidencias/sprint3/actividad-3/RESUMEN.md) · [Evidencia del despliegue y de la deriva](evidencias/sprint3/actividad-3/despliegue-aws-20261129.md)
 
 ## 1. Estado del ALB (consultado en solo lectura)
 

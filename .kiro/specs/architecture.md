@@ -514,7 +514,7 @@ El workflow manual `cd.yml` implementa el [flujo AWS](../../docs/despliegue.md#6
 | --- | --- | --- |
 | Contexto | Cinco roles y las integraciones externas de negocio | [C4 de contexto](../../docs/arquitectura/c4-despliegue.md#c4-nivel-1--contexto) |
 | Contenedores | SPA, API, worker RQ, scheduler, Alembic, MySQL y Redis | [C4 de contenedores](../../docs/arquitectura/c4-despliegue.md#c4-nivel-2--contenedores) |
-| Despliegue | Borde Cloudflare, ALB, ECS Fargate, RDS, ElastiCache, GitHub Actions, CodeBuild y ECR | [C4 de despliegue](../../docs/arquitectura/c4-despliegue.md#c4--despliegue-objetivo) |
+| Despliegue | Cloudflare Pages y DNS, CloudFront, ALB interno, ECS Fargate, RDS, ElastiCache y ECR | [C4 de despliegue](../../docs/arquitectura/c4-despliegue.md#c4--despliegue-en-aws) |
 
 Las vistas del Sprint 3 se mantienen en este repositorio. Los diagramas del laboratorio conservan su carácter histórico. La sección 5 documenta los módulos y su relación para una futura vista de componentes.
 

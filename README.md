@@ -355,7 +355,15 @@ Desde la raíz del repositorio, con las variables de entorno configuradas:
 
 Docker Compose inicia MySQL, Redis, migraciones, backend, worker, scheduler y frontend. El worker y el scheduler son procesos independientes y esperan a que termine la migración.
 
-La [guía de despliegue](docs/despliegue.md) y el [modelo C4](docs/arquitectura/c4-despliegue.md) describen Cloudflare Pages, ECS Fargate ARM64, ALB, RDS MySQL 8.4 LTS, ElastiCache Valkey, GitHub Actions, CodeBuild y ECR en la arquitectura objetivo.
+## Sistema desplegado · Entrega del Sprint 3
+
+La [aplicación web](https://raiz-andina.com) se sirve desde Cloudflare Pages. [La API](https://api.raiz-andina.com/api/health/ready) entra por Amazon CloudFront y un ALB interno. En AWS Ohio (`us-east-2`), ECS Fargate ARM64 ejecuta la API Flask/Socket.IO, el worker RQ y el scheduler en servicios independientes. Amazon RDS MySQL 8.4 LTS almacena los datos y Amazon ElastiCache Valkey gestiona caché, colas y eventos.
+
+- [Evidencias de la entrega y recorrido de cinco minutos](docs/evidencias/sprint3/actividad-3/RESUMEN.md)
+- [Diagramas C4 editables y láminas para exponer](docs/arquitectura/c4-despliegue.md)
+- [Procedimiento de integración, despliegue manual y reversión](docs/despliegue.md)
+
+GitHub mantiene el código. La publicación del backend usa Docker Buildx, Amazon ECR y revisiones ECS por digest. El CI/CD automático queda fuera de esta entrega.
 
 Consultar la [guía de Docker e integración continua](docs/ci-docker.md) para la configuración detallada.
 
