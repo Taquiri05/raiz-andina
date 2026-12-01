@@ -2,6 +2,11 @@ name: CD Raíz Andina
 
 on:
   workflow_call:
+    inputs:
+      solo_construccion:
+        description: Ensayar sin credenciales, publicación ni promoción
+        type: boolean
+        default: false
     secrets:
       CLOUDFLARE_API_TOKEN:
         required: false
@@ -39,17 +44,25 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           CI_RUN_ID: ${{ inputs.ci_run_id || github.run_id }}
-        run: python .github/scripts/verificar_ci_cd.py
+          SOLO_CONSTRUCCION: ${{ inputs.solo_construccion }}
+        run: |
+          set -euo pipefail
+          if [[ "$SOLO_CONSTRUCCION" == true ]]; then
+            python .github/scripts/verificar_ci_cd.py --head-only
+          else
+            python .github/scripts/verificar_ci_cd.py
+          fi
       - name: Determinar si la promoción está autorizada
         id: control
         env:
           CD_ENABLED: ${{ vars.RAIZ_CD_ENABLED }}
           CD_AUTO: ${{ vars.RAIZ_CD_AUTO }}
           MANUAL: ${{ inputs.publicar }}
+          SOLO_CONSTRUCCION: ${{ inputs.solo_construccion }}
         run: |
           set -euo pipefail
           publicar=false
-          if [[ "$CD_ENABLED" == true ]] && {
+          if [[ "$SOLO_CONSTRUCCION" != true && "$CD_ENABLED" == true ]] && {
             [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$MANUAL" == true ]] ||
             [[ "$GITHUB_EVENT_NAME" == push && "$CD_AUTO" == true ]];
           }; then
@@ -100,7 +113,15 @@ jobs:
           docker buildx build --platform linux/arm64 --target aws --no-cache-filter runtime --provenance=false --load \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "raiz-andina:$GITHUB_SHA" backend
           test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "raiz-andina:$GITHUB_SHA")" = linux/arm64
-          docker run --rm --network none --entrypoint python "raiz-andina:$GITHUB_SHA" -m pip check
+          docker run --rm --network none --entrypoint python "raiz-andina:$GITHUB_SHA" -c '
+          import os
+          import ssl
+          from pathlib import Path
+          import app, gunicorn, worker, scheduler, scripts.migrar_aws
+          assert os.getuid() != 0
+          assert not list(Path("/app").rglob(".env*"))
+          assert ssl.create_default_context(cafile="/etc/ssl/rds-us-east-2.pem").cert_store_stats()["x509_ca"]
+          print("Backend linux/arm64 validado sin red.")'
       - name: Empaquetar artefactos del SHA
         if: needs.verificar.outputs.publicar == 'true'
         run: |

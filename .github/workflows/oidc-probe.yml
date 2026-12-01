@@ -6,6 +6,7 @@ on:
     branches: [sprint3/despliegue]
     paths:
       - .github/workflows/oidc-probe.yml
+      - .github/workflows/cd.yml
       - .github/scripts/oidc_probe.py
 
 permissions:
