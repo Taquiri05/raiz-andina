@@ -23,3 +23,82 @@ jobs:
         with:
           persist-credentials: false
       - run: python .github/scripts/oidc_probe.py
+
+  aws-read:
+    name: AWS OIDC de solo lectura
+    if: github.repository == 'Taquiri05/raiz-andina' && github.ref == 'refs/heads/sprint3/despliegue' && vars.AWS_DEPLOY_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      id-token: write
+    env:
+      AWS_REGION: us-east-2
+      AWS_PAGER: ''
+    steps:
+      - name: Asumir rol con permisos de sesión limitados
+        uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
+        with:
+          aws-region: us-east-2
+          audience: sts.amazonaws.com
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          allowed-account-ids: '150226692307'
+          role-session-name: raiz-oidc-${{ github.run_id }}-${{ github.run_attempt }}
+          role-duration-seconds: 900
+          mask-aws-account-id: true
+          unset-current-credentials: true
+          inline-session-policy: >-
+            {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": "ecr:DescribeRepositories",
+                  "Resource": "arn:aws:ecr:us-east-2:150226692307:repository/raiz-andina/backend"
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "ecs:DescribeServices",
+                  "Resource": [
+                    "arn:aws:ecs:us-east-2:150226692307:service/raiz-andina/raiz-andina-web",
+                    "arn:aws:ecs:us-east-2:150226692307:service/raiz-andina/raiz-andina-worker",
+                    "arn:aws:ecs:us-east-2:150226692307:service/raiz-andina/raiz-andina-scheduler"
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": "cloudformation:DescribeStacks",
+                  "Resource": "arn:aws:cloudformation:us-east-2:150226692307:stack/raiz-andina-pc4-services/*"
+                }
+              ]
+            }
+      - name: Confirmar identidad STS
+        id: identity
+        run: |
+          set -euo pipefail
+          arn=$(aws sts get-caller-identity --query Arn --output text)
+          session="raiz-oidc-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          test "$arn" = "arn:aws:sts::150226692307:assumed-role/raiz-andina-github-deploy/$session"
+          printf 'STS confirmó el rol raiz-andina-github-deploy. Sesión %s.\n' "$session"
+      - name: Comprobar lectura ECR
+        if: ${{ !cancelled() && steps.identity.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          repository=$(aws ecr describe-repositories --repository-names raiz-andina/backend --no-paginate --query 'repositories[0].repositoryName' --output text)
+          test "$repository" = raiz-andina/backend
+          printf 'ECR confirmó lectura de %s.\n' "$repository"
+      - name: Comprobar lectura ECS
+        if: ${{ !cancelled() && steps.identity.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          aws ecs describe-services --cluster raiz-andina \
+            --services raiz-andina-web raiz-andina-worker raiz-andina-scheduler \
+            --query '{names:services[].serviceName,failures:length(failures)}' --output json |
+            jq -e '.failures == 0 and (.names | sort) == ["raiz-andina-scheduler","raiz-andina-web","raiz-andina-worker"]'
+          printf 'ECS confirmó lectura de los tres servicios.\n'
+      - name: Comprobar lectura CloudFormation
+        if: ${{ !cancelled() && steps.identity.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          stack=$(aws cloudformation describe-stacks --stack-name raiz-andina-pc4-services --no-paginate --query 'Stacks[0].StackName' --output text)
+          test "$stack" = raiz-andina-pc4-services
+          printf 'CloudFormation confirmó lectura de %s.\n' "$stack"
