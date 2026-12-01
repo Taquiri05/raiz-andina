@@ -85,7 +85,7 @@ Preparar el mismo SHA en un árbol de trabajo limpio. En los pasos de compilaci�
 5. **Verificación y registro.** Consultar la SPA, readiness, una lectura de catálogo, preflight CORS y WebSocket. Revisar las revisiones ECS, el digest de ECR y la revisión Alembic. Registrar por separado los resultados de pago Sandbox y de Cloudinary cuando se ejecute una prueba autorizada.
 6. **Reversión.** Promover las revisiones ECS previas compatibles con el esquema y recuperar la publicación anterior de Pages si procede. La reversión de contenedores no revierte Alembic. Conservar antes de publicar las revisiones previas, el digest y la identificación de la publicación de Pages.
 
-GitHub Actions y CodeBuild quedan como trabajo posterior. Los [workflows](../.github/workflows/) y [buildspec](../buildspec.yml) se conservan como referencia. La operación de esta entrega usa el procedimiento manual.
+GitHub Actions y CodeBuild quedan como trabajo posterior. Los [workflows](../.github/workflows/) y [buildspec](../buildspec.yml) se conservan como referencia. La operación de esta entrega usa el procedimiento manual. La [preparación de CI/CD controlado](cicd-controlado.md) documenta la transición a GitHub Actions sin CodeBuild.
 
 ## 7. Adaptaciones de Azure a AWS
 

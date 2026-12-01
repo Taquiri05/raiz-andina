@@ -9,7 +9,7 @@ permissions:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/sprint3/despliegue' }}
 
 jobs:
   security-audit:
@@ -312,9 +312,33 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  cd-tests:
+    name: Guardas locales de CD
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: python -m unittest discover -s .github/tests -v
+
   ci-ok:
     name: CI required checks
-    needs: [security-audit, backend-tests, frontend-build, e2e]
+    needs: [security-audit, backend-tests, frontend-build, e2e, cd-tests]
     runs-on: ubuntu-latest
     steps:
       - run: echo "Required CI checks passed."
+
+  cd:
+    needs: ci-ok
+    if: >-
+      github.repository == 'Taquiri05/raiz-andina' &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/sprint3/despliegue' &&
+      (vars.RAIZ_CD_VERIFY == 'true' || (vars.RAIZ_CD_ENABLED == 'true' && vars.RAIZ_CD_AUTO == 'true'))
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/cd.yml
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

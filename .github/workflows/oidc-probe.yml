@@ -1,0 +1,24 @@
+name: Diagnóstico OIDC
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [sprint3/despliegue]
+    paths:
+      - .github/workflows/oidc-probe.yml
+      - .github/scripts/oidc_probe.py
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  subject:
+    if: github.repository == 'Taquiri05/raiz-andina' && github.ref == 'refs/heads/sprint3/despliegue'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: python .github/scripts/oidc_probe.py
