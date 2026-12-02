@@ -27,6 +27,14 @@ def aws(*args, allow_missing_scan=False):
             return None
         code = re.search(r"An error occurred \(([A-Za-z0-9]+)\)", error.stderr or "")
         detail = f" ({code[1]})" if code else ""
+        if code and code[1] in {"AccessDenied", "AccessDeniedException", "UnauthorizedOperation", "ForbiddenException"}:
+            denied = re.search(
+                r"not authorized to perform:\s+([a-z][a-z0-9-]*:[A-Za-z0-9]+)"
+                r"\s+on resources?:?\s+(arn:[A-Za-z0-9_./:@*+=-]+|\*)",
+                error.stderr or "", re.IGNORECASE,
+            )
+            if denied:
+                detail += f" [{denied[1]} sobre {denied[2]}]"
         raise DeploymentError(f"Falló AWS CLI: {args[0]} {args[1]}{detail}.") from None
     except (subprocess.SubprocessError, ValueError):
         raise DeploymentError(f"Falló AWS CLI: {args[0]} {args[1]}.") from None

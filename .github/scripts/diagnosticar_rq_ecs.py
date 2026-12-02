@@ -46,7 +46,8 @@ class RqProbe:
                      "--platform-version", scheduler["platformVersion"],
                      "--task-definition", self.revision, "--started-by", self.run,
                      "--client-token", self.run, "--network-configuration", json.dumps(net),
-                     "--overrides", json.dumps(overrides))
+                     "--overrides", json.dumps(overrides),
+                     "--tags", "key=RaizDiagnostico,value=rq")
         tasks = result["tasks"]
         if len(tasks) == 1:
             self.arn = tasks[0]["taskArn"]
