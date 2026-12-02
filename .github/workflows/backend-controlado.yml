@@ -19,6 +19,7 @@ concurrency:
 
 jobs:
   controller-ci:
+    # Un push nuevo crea el intento 1. Un rerun conserva el SHA y no puede promover.
     if: >-
       github.repository == 'Taquiri05/raiz-andina' &&
       github.ref == 'refs/heads/sprint3/despliegue' &&
