@@ -54,6 +54,14 @@ La sonda se puede disparar por un push autorizado que incluya su definición en 
 
 Primero ejecutar la sonda OIDC, luego el ensayo de construcción y finalmente una promoción autorizada. Antes de activar el disparador automático, confirmar minutos y almacenamiento incluidos en GitHub, controles de la rama y permisos AWS/Cloudflare. Se reutilizan los recursos existentes y el escaneo de ECR. Las pruebas de carga y escalamiento quedan para el cierre.
 
+## Despliegue controlado del frontend
+
+[CI](../.github/workflows/ci.yml) ejecuta [CD de frontend](../.github/workflows/cd-frontend.yml) después de `CI required checks` para un push en `sprint3/despliegue`, en el primer intento y solo si `RAIZ_FRONTEND_CD_TARGET` coincide exactamente con el SHA. `RAIZ_CD_ENABLED` y `RAIZ_CD_AUTO` deben estar desactivadas. Tras la corrida se retira la autorización de ese SHA.
+
+El workflow verifica el CI y la punta de la rama, compila el frontend con la configuración pública de Mercado Pago Sandbox y transfiere únicamente el artefacto de Pages con su SHA-256. El token de cuenta de Cloudflare requiere edición de Pages y se inyecta solo en el paso que publica con Wrangler. El flujo tiene permisos de lectura en GitHub y comprueba el SHA, el bundle de pagos, los encabezados, CORS y Engine.IO por polling y WebSocket desde los dos orígenes públicos.
+
+Antes de publicar se registra el ID del despliegue anterior y se comprueba que sea una versión exitosa de producción. Si falla la publicación o una comprobación posterior, el flujo intenta restaurar ese ID únicamente cuando el despliegue vigente pertenece al SHA y a la corrida que intentaron promoverlo.
+
 ## Primer despliegue controlado del backend
 
 El workflow [de backend](../.github/workflows/backend-controlado.yml) exige un push nuevo en `sprint3/despliegue`, intento 1 y `RAIZ_BACKEND_CD_TARGET` igual al SHA exacto. El controlador espera `CI required checks` antes de operar en AWS. La ejecución reutiliza el digest aprobado y las definiciones ECS existentes. El change set solo puede modificar `TaskDefinition` de web, worker y scheduler, sin reemplazos.

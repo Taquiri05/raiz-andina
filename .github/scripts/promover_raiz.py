@@ -115,21 +115,26 @@ class Pages:
                 and result.get("source") is None, "Pages no coincide con el Direct Upload previsto.")
         return result
 
-    def publish(self, branch, sha):
+    def publish(self, branch, sha, *, commit_message=None):
         require(bool(branch) and not branch.startswith("-"), "Rama de producción Pages inválida.")
         env = {k: v for k, v in os.environ.items()
                if not k.startswith(("AWS_", "ACTIONS_ID_TOKEN_")) and k != "GH_TOKEN"}
         env["WRANGLER_SEND_METRICS"] = "false"
+        metadata = [f"--commit-message={commit_message}"] if commit_message else []
         command("npm", "exec", "--offline", "--yes", "--package=wrangler@4.169.1", "--",
                 "wrangler", "pages", "deploy", "frontend/dist", "--project-name", self.name,
                 f"--branch={branch}", f"--commit-hash={sha}", "--commit-dirty=false",
+                *metadata,
                 stdout=subprocess.DEVNULL, timeout=300, env=env)
 
-    def restore(self, previous, sha):
+    def restore(self, previous, sha, *, commit_message=None):
         current = self.project()["canonical_deployment"]
         if current["id"] == previous:
             return
         require(pages_sha(current) == sha, "Pages cambió fuera de esta corrida.")
+        if commit_message:
+            require(current.get("deployment_trigger", {}).get("metadata", {}).get("commit_message") == commit_message,
+                    "La revisión activa pertenece a otra corrida de Pages.")
         self.query(f"/deployments/{previous}/rollback", "POST")
         wait(lambda: self.project()["canonical_deployment"]["id"] == previous, 3,
              "Pages no confirmó la reversión.")

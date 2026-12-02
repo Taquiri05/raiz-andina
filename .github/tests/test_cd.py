@@ -9,6 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 import diagnosticar_rq_ecs as rq
 import oidc_probe as oidc
+import promover_frontend as frontend
 import promover_raiz as deploy
 import verificar_ci_cd as ci
 
@@ -102,6 +103,31 @@ class PromotionTests(unittest.TestCase):
         ]), patch.object(pages, "query") as query:
             pages.restore("previous", "our-sha")
             query.assert_called_once_with("/deployments/previous/rollback", "POST")
+
+
+    def test_pages_rollback_rejects_other_run_with_same_sha(self):
+        pages = deploy.Pages.__new__(deploy.Pages)
+        with patch.object(pages, "project", return_value={"canonical_deployment": {
+            "id": "another", "deployment_trigger": {"metadata": {
+                "commit_hash": "same-sha", "commit_message": "GitHub Actions 300",
+            }},
+        }}), patch.object(pages, "query") as query:
+            with self.assertRaises(deploy.DeploymentError):
+                pages.restore("previous", "same-sha", commit_message="GitHub Actions 299")
+            query.assert_not_called()
+
+    def test_frontend_smoke_failure_requests_rollback(self):
+        pages = deploy.Pages.__new__(deploy.Pages)
+        with patch.object(pages, "project", return_value={"canonical_deployment": {"id": "previous"}}), \
+                patch.object(pages, "publish") as upload, patch.object(pages, "restore") as restore, \
+                patch.object(frontend, "wait", side_effect=[
+                    {"id": "new"}, deploy.DeploymentError("Falló la comprobación HTTPS"),
+                ]):
+            with self.assertRaises(deploy.DeploymentError):
+                frontend.publish(pages, {"production_branch": "sprint3/despliegue"}, "previous",
+                                 "sha", "GitHub Actions 299", lambda: False)
+            upload.assert_called_once_with("sprint3/despliegue", "sha", commit_message="GitHub Actions 299")
+            restore.assert_called_once_with("previous", "sha", commit_message="GitHub Actions 299")
 
 
 class RqProbeTests(unittest.TestCase):

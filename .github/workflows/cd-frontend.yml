@@ -1,0 +1,110 @@
+name: Despliegue controlado del frontend
+
+on:
+  workflow_call:
+    secrets:
+      CLOUDFLARE_API_TOKEN:
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: raiz-andina-produccion
+  cancel-in-progress: false
+
+jobs:
+  verificar:
+    if: >-
+      github.repository == 'Taquiri05/raiz-andina' &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/sprint3/despliegue' &&
+      github.run_attempt == 1 && vars.RAIZ_FRONTEND_CD_TARGET == github.sha &&
+      vars.RAIZ_CD_ENABLED != 'true' && vars.RAIZ_CD_AUTO != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Verificar la corrida de CI y la punta de la rama
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_RUN_ID: ${{ github.run_id }}
+        run: python .github/scripts/verificar_ci_cd.py
+
+  construir-frontend:
+    needs: verificar
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: frontend/.node-version
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Compilar y empaquetar el frontend aprobado
+        working-directory: frontend
+        env:
+          VITE_API_URL: https://api.raiz-andina.com/api
+          VITE_MP_MODO_PRUEBA: 'true'
+          VITE_MP_PUBLIC_KEY: ${{ vars.RAIZ_MP_PUBLIC_KEY_TEST }}
+        run: |
+          set -euo pipefail
+          [[ "$VITE_MP_PUBLIC_KEY" == TEST-* ]] || { echo "Falta la clave pública Sandbox."; exit 1; }
+          npm ci
+          npm run build:public
+          test -s dist/index.html
+          test -s dist/_headers
+          grep -rFq --include='*.js' -- "$VITE_MP_PUBLIC_KEY" dist/assets
+          printf '{"sha":"%s","run_id":"%s"}\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > dist/raiz-release.json
+          mkdir -p ../release
+          tar -czf ../release/frontend.tar.gz -C dist .
+          (cd ../release && sha256sum frontend.tar.gz > SHA256SUMS)
+      - uses: actions/upload-artifact@v7
+        with:
+          name: raiz-frontend-${{ github.sha }}-${{ github.run_attempt }}
+          path: release/
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  publicar-frontend:
+    needs: construir-frontend
+    if: >-
+      github.run_attempt == 1 && vars.RAIZ_FRONTEND_CD_TARGET == github.sha &&
+      vars.RAIZ_CD_ENABLED != 'true' && vars.RAIZ_CD_AUTO != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: frontend/.node-version
+      - uses: actions/download-artifact@v7
+        with:
+          name: raiz-frontend-${{ github.sha }}-${{ github.run_attempt }}
+          path: release
+      - name: Verificar el artefacto y preparar Wrangler
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -euo pipefail
+          (cd release && sha256sum --check SHA256SUMS)
+          mkdir -p frontend/dist
+          tar -xzf release/frontend.tar.gz -C frontend/dist
+          npm exec --yes --package=wrangler@4.169.1 -- wrangler --version
+      - name: Publicar, verificar y revertir Pages si falla
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_RUN_ID: ${{ github.run_id }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: python .github/scripts/promover_frontend.py
