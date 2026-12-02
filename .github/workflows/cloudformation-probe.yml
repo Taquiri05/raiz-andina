@@ -54,7 +54,15 @@ jobs:
                 },
                 {
                   "Effect": "Allow",
-                  "Action": ["cloudformation:CreateChangeSet", "cloudformation:DescribeChangeSet", "cloudformation:DeleteChangeSet"],
+                  "Action": "cloudformation:DescribeChangeSet",
+                  "Resource": [
+                    "arn:aws:cloudformation:us-east-2:150226692307:stack/raiz-andina-pc4-services/*",
+                    "arn:aws:cloudformation:us-east-2:150226692307:changeSet/${{ env.CHANGE_SET_NAME }}/*"
+                  ]
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": ["cloudformation:CreateChangeSet", "cloudformation:DeleteChangeSet"],
                   "Resource": "arn:aws:cloudformation:us-east-2:150226692307:stack/raiz-andina-pc4-services/*",
                   "Condition": {"StringEquals": {"cloudformation:ChangeSetName": "${{ env.CHANGE_SET_NAME }}"}}
                 }

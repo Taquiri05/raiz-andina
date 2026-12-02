@@ -30,6 +30,17 @@ def aws(operation, *args):
     )
     if result.returncode:
         code = re.search(r"An error occurred \(([A-Za-z0-9]+)\)", result.stderr)
+        if code and code[1] in {"AccessDenied", "AccessDeniedException"}:
+            cause = re.search(
+                r"(?:no (?:identity-based|session|resource-based) policy allows"
+                r"|explicit deny in (?:an? )?(?:identity-based|session|service control) policy)",
+                result.stderr,
+            )
+            resource = re.search(r" on resource: arn:aws:cloudformation:[a-z0-9-]+:\d{12}:(stack|changeSet)\b", result.stderr)
+            if cause or resource:
+                print(f"Diagnóstico IAM de {operation}: "
+                      f"{cause[0] if cause else 'causa no indicada'}; "
+                      f"{resource[1] if resource else 'tipo de recurso no indicado'}.", flush=True)
         raise AwsError(operation, code[1] if code else f"código de salida {result.returncode}")
     return json.loads(result.stdout) if result.stdout.strip() else {}
 
@@ -56,11 +67,11 @@ def validate(name, target):
         args += ["--parameters", json.dumps(parameters)]
     if stack.get("Capabilities"):
         args += ["--capabilities", *stack["Capabilities"]]
-    aws("create-change-set", *target, *args)
+    created = aws("create-change-set", *target, *args)
     print(f"CloudFormation aceptó la creación de {name} con la plantilla vigente.", flush=True)
 
     for _ in range(20):
-        result = aws("describe-change-set", *target, "--no-paginate")
+        result = aws("describe-change-set", "--change-set-name", created["Id"], "--no-paginate")
         status = result["Status"]
         if status in {"CREATE_PENDING", "CREATE_IN_PROGRESS"}:
             time.sleep(5)
