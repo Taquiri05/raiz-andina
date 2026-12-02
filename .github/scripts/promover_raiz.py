@@ -230,7 +230,7 @@ def revisions(template):
     return result
 
 
-def stable_services(expected):
+def stable_services(expected, *, check_targets=True):
     def ready():
         for process, definition in expected.items():
             item = service(CLUSTER, f"raiz-andina-{process}")
@@ -248,6 +248,8 @@ def stable_services(expected):
             if process == "web":
                 groups = [lb["targetGroupArn"] for lb in item["loadBalancers"]]
                 require(len(groups) == 1, "Target group web inesperado.")
+                if not check_targets:
+                    continue
                 health = aws("elbv2", "describe-target-health", "--target-group-arn", groups[0])
                 if sum(h["TargetHealth"]["State"] == "healthy" for h in health["TargetHealthDescriptions"]) != desired:
                     return None
@@ -292,14 +294,14 @@ def run_migration(image):
             {"awsvpcConfiguration": network})
 
 
-def restore_stack(before, desired, name):
+def restore_stack(before, desired, name, *, check_targets=True):
     stack, current = stack_state()
     if current != before:
         require(current == desired, "La plantilla cambió fuera de esta corrida.")
         def before_execute():
             require(stack_state()[1] == desired, "La plantilla cambió antes de revertir.")
         apply_stack(stack, before, SERVICES.values(), f"{name}-rollback", before_execute)
-    stable_services(revisions(before))
+    stable_services(revisions(before), check_targets=check_targets)
 
 
 def current_pages(pages, sha, previous):

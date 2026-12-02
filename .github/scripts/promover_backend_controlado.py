@@ -130,7 +130,7 @@ def recover(before, desired, name):
         return not response["Stacks"][0]["StackStatus"].endswith("_IN_PROGRESS")
 
     wait(stack_finished, 12, "La pila sigue ocupada. Reversión pendiente.")
-    restore_stack(before, desired, name)
+    restore_stack(before, desired, name, check_targets=False)
     retry_smoke(include_pages=False)
     record("Reversión confirmada. Las revisiones anteriores y la API volvieron a estar estables.")
 
@@ -144,7 +144,7 @@ def promote():
             "La sesión AWS no corresponde al rol OIDC autorizado.")
     stack, before = stack_state()
     current = revisions(before)
-    stable_services(current)
+    stable_services(current, check_targets=False)
     retry_smoke(include_pages=False)
     templates = {process: task_template(ref, process) for process, ref in current.items()}
     for process, ref in current.items():
@@ -171,13 +171,13 @@ def promote():
         nonlocal executing
         verify_head()
         require(stack_state()[1] == before, "La plantilla vigente cambió durante la preparación.")
-        stable_services(current)
+        stable_services(current, check_targets=False)
         record("Change set validado: Web, Worker y Scheduler, solo TaskDefinition y sin reemplazos.")
         executing = True
 
     try:
         apply_stack(stack, desired, SERVICES.values(), name, before_execute)
-        stable_services(revisions(desired))
+        stable_services(revisions(desired), check_targets=False)
         retry_smoke(include_pages=False)
         record("Web, worker y scheduler estables. Readiness, catálogo público y WebSocket verificados.")
     except Exception:

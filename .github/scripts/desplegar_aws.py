@@ -25,7 +25,9 @@ def aws(*args, allow_missing_scan=False):
     except subprocess.CalledProcessError as error:
         if allow_missing_scan and re.search(r'\(ScanNotFoundException\)', error.stderr or ''):
             return None
-        raise DeploymentError(f"Falló AWS CLI: {args[0]} {args[1]}.") from None
+        code = re.search(r"An error occurred \(([A-Za-z0-9]+)\)", error.stderr or "")
+        detail = f" ({code[1]})" if code else ""
+        raise DeploymentError(f"Falló AWS CLI: {args[0]} {args[1]}{detail}.") from None
     except (subprocess.SubprocessError, ValueError):
         raise DeploymentError(f"Falló AWS CLI: {args[0]} {args[1]}.") from None
 
