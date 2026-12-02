@@ -1,6 +1,6 @@
 # CI/CD controlado · Raíz Andina
 
-Preparación local para `sprint3/despliegue`. El flujo reutiliza GitHub Actions, ECR, la pila de servicios de ECS Fargate y Cloudflare Pages Direct Upload. `buildspec.yml` conserva el procedimiento histórico de CodeBuild.
+Procedimiento para `sprint3/despliegue`. El flujo reutiliza GitHub Actions, ECR, la pila de servicios de ECS Fargate y Cloudflare Pages Direct Upload. `buildspec.yml` conserva el procedimiento histórico de CodeBuild.
 
 ## Sonda OIDC para Claude CHAT 02
 
@@ -33,26 +33,17 @@ Los roles de ejecución ECS conservan el acceso a sus referencias SSM. GitHub Ac
 
 | Configuración | Uso |
 | --- | --- |
-| `RAIZ_CD_VERIFY=true` | En un push en la rama autorizada, con `RAIZ_CD_ENABLED` vacío o `false`, ejecuta un ensayo independiente del resultado del CI. Este modo solo construye en el runner y bloquea autenticación y publicación. |
-| `RAIZ_CD_ENABLED=true` | Permite la promoción si una ejecución manual marca `publicar`, o si una corrida por push también tiene `RAIZ_CD_AUTO=true`. Los dos interruptores están deshabilitados cuando no se configuran. |
-| `AWS_ACCOUNT_ID`, `AWS_DEPLOY_ROLE_ARN`, `AWS_RDS_CA_SHA256` | Cuenta, rol federado y SHA-256 aprobado de la CA regional. La CA también se requiere para la construcción sin publicación. |
-| `RAIZ_CD_LEGACY_IMAGE_DIGEST`, `RAIZ_CD_LEGACY_IMAGE_SHA` | Par digest/SHA verificado de la imagen instalada si no tiene etiqueta del nuevo pipeline. Determinarlo a partir de la revisión ECS y la evidencia ECR vigentes. |
-| `AWS_ECS_MIGRATION_TASK_DEFINITION`, `AWS_ECS_MIGRATION_SUBNETS`, `AWS_ECS_MIGRATION_SECURITY_GROUPS` | Referencia exacta y red privada de la tarea de migración existente. Solo se requieren cuando cambia `backend/migrations`. |
-| `RAIZ_CD_MIGRATION_SHA` | Autoriza exactamente el SHA que cambia las migraciones después de verificar compatibilidad hacia atrás y respaldo recuperable. |
+| `RAIZ_CD_VERIFY=<SHA>` | Ensayo puntual de lectura tras el CI del SHA exacto, con ambos interruptores de promoción desactivados. Retirar o restaurar el valor al terminar. |
+| `RAIZ_CD_ENABLED=true` y `RAIZ_CD_AUTO=true` | Habilitan la promoción automática tras un push aprobado, en el primer intento y con protección activa de la rama. Ausentes o en `false`, la promoción queda desactivada. |
+| `AWS_DEPLOY_ROLE_ARN`, `AWS_RDS_CA_SHA256` | Rol federado y checksum aprobado de la CA regional. El workflow fija la cuenta de AWS verificada en las corridas controladas. |
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_PAGES_PROJECT`, `RAIZ_MP_PUBLIC_KEY_TEST` | Identidad del proyecto Direct Upload y clave **pública** Sandbox. La prueba de construcción usa un marcador. |
 | Secreto `CLOUDFLARE_API_TOKEN` | Token dedicado con permiso de edición de Pages en la cuenta indicada. Disponible solo para la promoción. |
 
-La sonda se puede disparar por un push autorizado que incluya su definición en `sprint3/despliegue`. Así puede verificarse sin modificar `main`. La disponibilidad de `workflow_dispatch` depende de la definición registrada en la rama predeterminada. Si GitHub no ofrece el CD manual de esta rama, el primer ensayo de construcción usa `RAIZ_CD_VERIFY` por push. Mantener la promoción desactivada en ese ensayo. [Eventos GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)
+El ensayo de solo lectura se dispara mediante un push autorizado cuyo SHA coincida con `RAIZ_CD_VERIFY`. Ambos interruptores de promoción deben estar desactivados. [Eventos GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)
 
-## Aprobación, comprobaciones y reversión
+## Controles compartidos
 
-1. `CI required checks` debe aprobar para el SHA y la rama exactos de una corrida por push. El flujo verifica la punta de la rama de nuevo antes de escribir en cada plataforma. Los artefactos de una corrida habilitada se conservan un día. Los pushes en la rama de despliegue no cancelan la corrida activa. La promoción también se serializa en su propio grupo.
-2. La compilación ARM64 verifica la CA, la arquitectura y las dependencias. El Dockerfile ejecuta `pip check` antes de retirar `pip`. La imagen final se verifica sin red. La promoción coteja la etiqueta OCI del SHA y resuelve el digest publicado en ECR. Bloquea severidades altas o críticas. Si hay cambios de migración, exige autorización del SHA, una sola tarea privada y código de salida cero.
-3. La promoción actualiza únicamente `TaskDefinition` en los tres servicios por un conjunto de cambios de CloudFormation. Conserva el resto de propiedades y referencias de secretos. Comprueba estabilidad de ECS, destinos saludables, readiness, lectura de sedes, CORS y el handshake de Engine.IO por sondeo y WebSocket.
-4. Wrangler publica el `dist` del mismo SHA después de estabilizar el backend. El dominio debe servir `raiz-release.json` con el SHA. Se conserva el ID anterior de Pages y la plantilla ECS previa para revertir. Si el estado remoto cambió por otra corrida, la reversión se detiene. Si un runner se interrumpe o la plataforma queda en transición, el operador verifica los estados antes de reintentar con el [procedimiento existente](despliegue.md#6-integración-y-despliegue-manual).
-5. La reversión restaura versiones compatibles de Pages y ECS. La base de datos conserva las migraciones aplicadas. Las comprobaciones públicas no crean pedidos, no cobran y no verifican la entrega de eventos entre réplicas. [CloudFormation change sets](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-updating-stacks-changesets.html) · [Reversión Pages](https://developers.cloudflare.com/pages/configuration/rollbacks/)
-
-Primero ejecutar la sonda OIDC, luego el ensayo de construcción y finalmente una promoción autorizada. Antes de activar el disparador automático, confirmar minutos y almacenamiento incluidos en GitHub, controles de la rama y permisos AWS/Cloudflare. Se reutilizan los recursos existentes y el escaneo de ECR. Las pruebas de carga y escalamiento quedan para el cierre.
+El workflow preserva la comprobación del SHA exacto de CI y de la punta de la rama. La promoción se serializa. El backend verifica la CA regional, arquitectura ARM64, usuario sin privilegios y ausencia de hallazgos altos o críticos en ECR. El frontend conserva el destino Direct Upload, la API HTTPS y el modo Sandbox. Los dos componentes conservan un punto de reversión. Las comprobaciones HTTP y WebSocket no crean pedidos ni verifican carga o escalamiento. [Validación de change sets](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-updating-stacks-changesets.html) · [Reversión de Pages](https://developers.cloudflare.com/pages/configuration/rollbacks/)
 
 ## Despliegue controlado del frontend
 
@@ -67,3 +58,11 @@ Antes de publicar se registra el ID del despliegue anterior y se comprueba que s
 El workflow [de backend](../.github/workflows/backend-controlado.yml) exige un push nuevo en `sprint3/despliegue`, intento 1 y `RAIZ_BACKEND_CD_TARGET` igual al SHA exacto. El controlador espera `CI required checks` antes de operar en AWS. La ejecución reutiliza el digest aprobado y las definiciones ECS existentes. El change set solo puede modificar `TaskDefinition` de web, worker y scheduler, sin reemplazos.
 
 La primera tarea Fargate consulta Valkey en lectura y ECS debe confirmar su detención antes de ejecutar el change set. La segunda inicia después de estabilizar las revisiones nuevas. Cada tarea tiene su propio límite inferior a cinco minutos y conserva la red del scheduler. En la fase posterior se cruzan el arranque de las tareas ECS, sus streams de CloudWatch y los registros de Valkey. La verificación exige renovación del heartbeat del scheduler y aumento del contador de trabajos completados del worker identificado. Una falla de esta fase o de las comprobaciones públicas activa la reversión a las revisiones anteriores.
+
+## Operación de la promoción automática
+
+1. Verificar que `sprint3/despliegue` tiene protección efectiva y exige `CI required checks` al integrar cambios. Restringir la escritura de workflows y el bypass a las cuentas autorizadas. Confirmar que no hay una corrida controlada activa. La configuración de GitHub del repositorio privado observada durante la implementación no ofrece reglas de rama con el plan actual.
+2. En **Settings → Secrets and variables → Actions**, confirmar `AWS_DEPLOY_ROLE_ARN`, `AWS_RDS_CA_SHA256`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_PAGES_PROJECT`, `RAIZ_MP_PUBLIC_KEY_TEST` y el secreto `CLOUDFLARE_API_TOKEN`. El plan usa OIDC con una sesión restringida a lectura y verifica el proyecto Direct Upload y ambos orígenes antes de construir.
+3. Para activar el flujo, poner `RAIZ_CD_ENABLED` y `RAIZ_CD_AUTO` en `true` después de verificar la protección y el ensayo. Un push ordinario inicia CI. El CD exige el SHA exacto, la punta vigente y el primer intento. Compara el backend y el frontend con sus respectivos SHA publicados. Si no hay cambios, conserva ambas publicaciones. Si detecta cambios de esquema, detiene la promoción y requiere una operación de migración y publicación autorizada por separado.
+4. Confirmar el resumen de GitHub Actions. Cuando corresponde, el backend ARM64 pasa el escaneo ECR y se promueve por digest con dos sondas RQ independientes. El frontend conserva la API pública y la configuración Sandbox y usa Wrangler Direct Upload. Si fallan las comprobaciones de frontend después de promover ambos componentes, Pages intenta restaurar su despliegue anterior y el workflow restaura las revisiones previas de ECS.
+5. Para suspender futuras promociones, poner ambos interruptores en `false` o retirarlos. Si hay una ejecución promoviendo, dejar que termine sus comprobaciones y su reversión automática. Si la reversión queda pendiente, cotejar el ID activo de Pages y las revisiones y la plantilla vigentes de CloudFormation con el resumen de la corrida antes de restaurar el despliegue anterior o aplicar un change set de reversión limitado a `TaskDefinition`. Verificar los dos orígenes web y readiness, catálogo, WebSocket y los servicios ECS tras restaurar. [Procedimiento de despliegue y reversión](despliegue.md#6-integración-y-despliegue-manual)

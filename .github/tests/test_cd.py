@@ -1,5 +1,6 @@
 import base64
 import json
+import os
 from pathlib import Path
 import sys
 import unittest
@@ -11,6 +12,7 @@ import diagnosticar_rq_ecs as rq
 import oidc_probe as oidc
 import promover_frontend as frontend
 import promover_raiz as deploy
+import publicar_automatico as auto
 import verificar_ci_cd as ci
 
 
@@ -234,6 +236,63 @@ class RqProbeTests(unittest.TestCase):
             }},
             **container_properties,
         }]})
+
+
+class AutomaticReleaseTests(unittest.TestCase):
+    def test_changes_use_each_deployed_sha_and_block_schema_changes(self):
+        backend, frontend, candidate = ("a" * 40, "b" * 40, "c" * 40)
+        with patch.object(auto, "changed", side_effect=[False, True, False]) as changed:
+            self.assertEqual(auto.changes(backend, frontend, candidate), (True, False))
+        self.assertEqual([c.args for c in changed.call_args_list], [
+            (backend, candidate, ("backend/migrations",)),
+            (backend, candidate, auto.BACKEND_PATHS),
+            (frontend, candidate, auto.FRONTEND_PATHS),
+        ])
+        with patch.object(auto, "changed", return_value=True) as changed:
+            with self.assertRaisesRegex(deploy.DeploymentError, "esquema"):
+                auto.changes(backend, frontend, candidate)
+            changed.assert_called_once()
+
+    def test_source_history_must_be_ancestral(self):
+        with patch.object(auto, "git_check", return_value=False) as check:
+            with self.assertRaisesRegex(deploy.DeploymentError, "antecesor"):
+                auto.changed("a" * 40, "b" * 40, auto.BACKEND_PATHS)
+            check.assert_called_once_with("merge-base", "--is-ancestor", "a" * 40, "b" * 40)
+
+    def test_production_and_candidate_block_unprotected_branch(self):
+        with patch.dict(os.environ, {"GITHUB_REF_PROTECTED": "false"}), patch.object(
+            auto, "verify_ci"
+        ), patch.object(auto, "verify_head", return_value="a" * 40), patch.object(
+            auto, "rollout_id", return_value="123-1"
+        ), patch.object(auto, "verify_session"), patch.object(auto, "frontend_state") as pages, patch.object(
+            auto, "repository_uri"
+        ) as ecr:
+            for run in (auto.publish, auto.publish_candidate):
+                with self.assertRaisesRegex(deploy.DeploymentError, "protección"):
+                    run()
+            pages.assert_not_called()
+            ecr.assert_not_called()
+
+    def test_frontend_failure_after_backend_switch_triggers_backend_recovery(self):
+        old = {"Resources": {p: {"Properties": {"TaskDefinition": "old"}} for p in auto.SERVICES.values()}}
+        template = {"taskDefinitionArn": "arn/raiz-andina-web:5"}
+        env = {"PROMOTE_BACKEND": "true", "PROMOTE_FRONTEND": "true", "GITHUB_REF_PROTECTED": "true",
+               "BASELINE_DIGEST": "sha256:old", "PAGES_ID": "pages-old"}
+        with patch.dict(os.environ, env), patch.multiple(
+            auto, verify_ci=lambda: None, verify_head=lambda: "a" * 40, rollout_id=lambda: "123-1",
+            verify_session=lambda *_: None, frontend_state=lambda: ("pages-old", "b" * 40),
+            changed=lambda _, __, paths: paths != ("backend/migrations",),
+            repository_uri=lambda: "ecr", backend_state=lambda _: ({}, old, {"web": template}, "ecr@sha256:old", "c" * 40),
+            revisions=lambda _: {}, stable_services=lambda *args, **kwargs: None,
+            checked_image=lambda *_: "ecr@sha256:new", register=lambda *_: "arn/raiz-andina-web:6",
+            task_template=lambda *_: template, same_task_with_image=lambda *_: True, record=lambda _: None,
+        ), patch.object(auto, "switch_backend") as switch, patch.object(auto, "publish_frontend",
+            side_effect=deploy.DeploymentError("Pages")
+        ), patch.object(auto, "recover") as recover:
+            with self.assertRaisesRegex(deploy.DeploymentError, "Pages"):
+                auto.publish()
+            switch.assert_called_once()
+            recover.assert_called_once_with(old, switch.call_args.args[3], "raiz-backend-123-1")
 
 
 if __name__ == "__main__":

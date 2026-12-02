@@ -3,23 +3,13 @@ name: CD Raíz Andina
 on:
   workflow_call:
     inputs:
-      solo_construccion:
-        description: Ensayar sin credenciales, publicación ni promoción
+      solo_verificacion:
+        description: Verificar CI, configuración y planes sin publicar
         type: boolean
         default: false
     secrets:
       CLOUDFLARE_API_TOKEN:
-        required: false
-  workflow_dispatch:
-    inputs:
-      ci_run_id:
-        description: ID de la ejecución CI exitosa del mismo SHA
         required: true
-        type: string
-      publicar:
-        description: Autorizar la promoción de este SHA
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -30,55 +20,83 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  verificar:
-    if: github.repository == 'Taquiri05/raiz-andina' && github.ref == 'refs/heads/sprint3/despliegue'
+  plan:
+    if: >-
+      github.repository == 'Taquiri05/raiz-andina' &&
+      github.event_name == 'push' && github.run_attempt == 1 &&
+      github.ref == 'refs/heads/sprint3/despliegue' &&
+      (inputs.solo_verificacion || (vars.RAIZ_CD_ENABLED == 'true' && vars.RAIZ_CD_AUTO == 'true'))
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
     outputs:
-      publicar: ${{ steps.control.outputs.publicar }}
+      backend: ${{ steps.plan.outputs.backend }}
+      frontend: ${{ steps.plan.outputs.frontend }}
+      baseline_digest: ${{ steps.plan.outputs.baseline_digest }}
+      pages_id: ${{ steps.plan.outputs.pages_id }}
     steps:
       - uses: actions/checkout@v7
         with:
+          fetch-depth: 0
           persist-credentials: false
-      - name: Verificar la corrida de CI y la punta de la rama
+      - name: Confirmar CI y protección de la rama
         env:
           GH_TOKEN: ${{ github.token }}
-          CI_RUN_ID: ${{ inputs.ci_run_id || github.run_id }}
-          SOLO_CONSTRUCCION: ${{ inputs.solo_construccion }}
+          CI_RUN_ID: ${{ github.run_id }}
+          READ_ONLY: ${{ inputs.solo_verificacion }}
         run: |
           set -euo pipefail
-          if [[ "$SOLO_CONSTRUCCION" == true ]]; then
-            python .github/scripts/verificar_ci_cd.py --head-only
-          else
-            python .github/scripts/verificar_ci_cd.py
+          python .github/scripts/verificar_ci_cd.py
+          if [[ "$READ_ONLY" != true && "$GITHUB_REF_PROTECTED" != true ]]; then
+            echo "La promoción requiere protección de la rama."
+            exit 1
           fi
-      - name: Determinar si la promoción está autorizada
-        id: control
+      - name: Obtener sesión de lectura para el plan
+        uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
+        with:
+          aws-region: us-east-2
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          allowed-account-ids: '150226692307'
+          role-session-name: raiz-plan-${{ github.run_id }}-${{ github.run_attempt }}
+          role-duration-seconds: 900
+          mask-aws-account-id: true
+          unset-current-credentials: true
+          inline-session-policy: >-
+            {
+              "Version":"2012-10-17",
+              "Statement":[
+                {"Effect":"Allow","Action":["ecs:DescribeServices","ecs:DescribeTaskDefinition","ecs:ListTasks","ecs:DescribeTasks"],
+                 "Resource":"*"},
+                {"Effect":"Allow","Action":["ecr:DescribeRepositories","ecr:DescribeImages"],
+                 "Resource":"arn:aws:ecr:us-east-2:150226692307:repository/raiz-andina/backend"},
+                {"Effect":"Allow","Action":["cloudformation:DescribeStacks","cloudformation:GetTemplate"],
+                 "Resource":"arn:aws:cloudformation:us-east-2:150226692307:stack/raiz-andina-pc4-services/*"}
+              ]
+            }
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: frontend/.node-version
+      - name: Cotejar producción con el SHA aprobado
+        id: plan
         env:
-          CD_ENABLED: ${{ vars.RAIZ_CD_ENABLED }}
-          CD_AUTO: ${{ vars.RAIZ_CD_AUTO }}
-          MANUAL: ${{ inputs.publicar }}
-          SOLO_CONSTRUCCION: ${{ inputs.solo_construccion }}
-        run: |
-          set -euo pipefail
-          publicar=false
-          if [[ "$SOLO_CONSTRUCCION" != true && "$CD_ENABLED" == true ]] && {
-            [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$MANUAL" == true ]] ||
-            [[ "$GITHUB_EVENT_NAME" == push && "$CD_AUTO" == true ]];
-          }; then
-            publicar=true
-          fi
-          echo "publicar=$publicar" >> "$GITHUB_OUTPUT"
+          GH_TOKEN: ${{ github.token }}
+          CI_RUN_ID: ${{ github.run_id }}
+          AWS_RDS_CA_SHA256: ${{ vars.AWS_RDS_CA_SHA256 }}
+          MP_PUBLIC_KEY: ${{ vars.RAIZ_MP_PUBLIC_KEY_TEST }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          READ_ONLY: ${{ inputs.solo_verificacion }}
+        run: python .github/scripts/publicar_automatico.py planificar
 
-  construir:
-    needs: verificar
-    runs-on: ubuntu-24.04-arm
-    timeout-minutes: 30
-    env:
-      AWS_RDS_CA_SHA256: ${{ vars.AWS_RDS_CA_SHA256 }}
-      VITE_API_URL: https://api.raiz-andina.com/api
-      VITE_MP_MODO_PRUEBA: 'true'
-      VITE_MP_PUBLIC_KEY: ${{ vars.RAIZ_MP_PUBLIC_KEY_TEST }}
+  construir-frontend:
+    needs: plan
+    if: needs.plan.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
@@ -88,116 +106,155 @@ jobs:
           node-version-file: frontend/.node-version
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - name: Construir Pages
+      - name: Construir y empaquetar Pages
         working-directory: frontend
         env:
-          PUBLICAR: ${{ needs.verificar.outputs.publicar }}
+          VITE_API_URL: https://api.raiz-andina.com/api
+          VITE_MP_MODO_PRUEBA: 'true'
+          VITE_MP_PUBLIC_KEY: ${{ vars.RAIZ_MP_PUBLIC_KEY_TEST }}
         run: |
           set -euo pipefail
-          if [[ "$PUBLICAR" == true ]]; then
-            [[ "$VITE_MP_PUBLIC_KEY" == TEST-* ]]
-          else
-            export VITE_MP_PUBLIC_KEY=test-public-key-not-used
-          fi
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          [[ "$VITE_MP_PUBLIC_KEY" == TEST-* ]] || { echo "Falta la clave pública Sandbox."; exit 1; }
           npm ci
           npm run build:public
           test -s dist/index.html
           test -s dist/_headers
-          printf '{"sha":"%s"}\n' "$GITHUB_SHA" > dist/raiz-release.json
-      - name: Construir y verificar imagen ARM64
-        run: |
-          set -euo pipefail
-          [[ "$AWS_RDS_CA_SHA256" =~ ^[a-f0-9]{64}$ ]]
-          curl -fsS --retry 3 --max-time 30 https://truststore.pki.rds.amazonaws.com/us-east-2/us-east-2-bundle.pem -o backend/rds-us-east-2.crt
-          printf '%s  %s\n' "$AWS_RDS_CA_SHA256" backend/rds-us-east-2.crt | sha256sum --check
-          docker buildx build --platform linux/arm64 --target aws --no-cache-filter runtime --provenance=false --load \
-            --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "raiz-andina:$GITHUB_SHA" backend
-          test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "raiz-andina:$GITHUB_SHA")" = linux/arm64
-          docker run --rm --network none --entrypoint python "raiz-andina:$GITHUB_SHA" -c '
-          import os
-          import ssl
-          from pathlib import Path
-          import app, gunicorn, worker, scheduler, scripts.migrar_aws
-          assert os.getuid() != 0
-          assert not list(Path("/app").rglob(".env*"))
-          assert ssl.create_default_context(cafile="/etc/ssl/rds-us-east-2.pem").cert_store_stats()["x509_ca"]
-          print("Backend linux/arm64 validado sin red.")'
-      - name: Empaquetar artefactos del SHA
-        if: needs.verificar.outputs.publicar == 'true'
-        run: |
-          set -euo pipefail
-          mkdir -p release
-          docker save "raiz-andina:$GITHUB_SHA" | gzip > release/backend.tar.gz
-          tar -czf release/frontend.tar.gz -C frontend/dist .
-          (cd release && sha256sum backend.tar.gz frontend.tar.gz > SHA256SUMS)
+          grep -rFq --include='*.js' -- "$VITE_MP_PUBLIC_KEY" dist/assets
+          printf '{"sha":"%s","run_id":"%s"}\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > dist/raiz-release.json
+          mkdir -p ../release
+          tar -czf ../release/frontend.tar.gz -C dist .
+          (cd ../release && sha256sum frontend.tar.gz > SHA256SUMS)
       - uses: actions/upload-artifact@v7
-        if: needs.verificar.outputs.publicar == 'true'
         with:
-          name: raiz-release-${{ github.sha }}-${{ github.run_attempt }}
+          name: raiz-frontend-${{ github.sha }}-${{ github.run_attempt }}
           path: release/
           if-no-files-found: error
           retention-days: 1
           compression-level: 0
 
-  promover:
-    needs: [verificar, construir]
-    if: needs.verificar.outputs.publicar == 'true'
+  construir-backend:
+    needs: [plan, construir-frontend]
+    if: >-
+      !cancelled() && needs.plan.result == 'success' &&
+      needs.plan.outputs.backend == 'true' &&
+      (needs.construir-frontend.result == 'success' || needs.construir-frontend.result == 'skipped')
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 55
+    timeout-minutes: 35
     permissions:
       contents: read
+      actions: read
       id-token: write
-    env:
-      AWS_REGION: us-east-2
-      AWS_PAGER: ''
-      GH_TOKEN: ${{ github.token }}
-      AWS_ECS_MIGRATION_TASK_DEFINITION: ${{ vars.AWS_ECS_MIGRATION_TASK_DEFINITION }}
-      AWS_ECS_MIGRATION_SUBNETS: ${{ vars.AWS_ECS_MIGRATION_SUBNETS }}
-      AWS_ECS_MIGRATION_SECURITY_GROUPS: ${{ vars.AWS_ECS_MIGRATION_SECURITY_GROUPS }}
-      RAIZ_CD_MIGRATION_SHA: ${{ vars.RAIZ_CD_MIGRATION_SHA }}
-      RAIZ_CD_LEGACY_IMAGE_DIGEST: ${{ vars.RAIZ_CD_LEGACY_IMAGE_DIGEST }}
-      RAIZ_CD_LEGACY_IMAGE_SHA: ${{ vars.RAIZ_CD_LEGACY_IMAGE_SHA }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-      CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: Construir y verificar ARM64
+        env:
+          AWS_RDS_CA_SHA256: ${{ vars.AWS_RDS_CA_SHA256 }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          [[ "$AWS_RDS_CA_SHA256" =~ ^[a-f0-9]{64}$ ]]
+          curl -fsS --retry 3 --max-time 30 https://truststore.pki.rds.amazonaws.com/us-east-2/us-east-2-bundle.pem -o backend/rds-us-east-2.crt
+          printf '%s  %s\n' "$AWS_RDS_CA_SHA256" backend/rds-us-east-2.crt | sha256sum --check
+          docker buildx build --platform linux/arm64 --target aws --no-cache-filter runtime \
+            --provenance=false --load --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --tag "raiz-andina:$GITHUB_SHA" backend
+          test "$(docker image inspect --format '{{.Os}}/{{.Architecture}} {{index .Config.Labels "org.opencontainers.image.revision"}}' "raiz-andina:$GITHUB_SHA")" = "linux/arm64 $GITHUB_SHA"
+          docker run --rm --network none --entrypoint python "raiz-andina:$GITHUB_SHA" -c '
+          import importlib.util, os, ssl, sys
+          from pathlib import Path
+          import app, bcrypt, cryptography, gunicorn, pymysql, redis, rq, scheduler, socketio, worker
+          assert os.getuid() != 0 and sys.version_info[:2] == (3, 13)
+          assert os.access("/app/var/correos", os.W_OK)
+          assert importlib.util.find_spec("pip") is None and not list(Path("/app").rglob(".env*"))
+          assert not list(Path("/usr/local/lib/python3.13/site-packages").glob("pillow.libs/*zstd*"))
+          assert ssl.create_default_context(cafile="/etc/ssl/rds-us-east-2.pem").cert_store_stats()["x509_ca"]
+          print("Backend linux/arm64 validado sin red.")'
+      - name: Obtener sesión restringida a ECR
+        uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
+        with:
+          aws-region: us-east-2
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          allowed-account-ids: '150226692307'
+          role-session-name: raiz-candidate-${{ github.run_id }}-${{ github.run_attempt }}
+          role-duration-seconds: 900
+          mask-aws-account-id: true
+          unset-current-credentials: true
+          inline-session-policy: >-
+            {
+              "Version":"2012-10-17",
+              "Statement":[
+                {"Effect":"Allow","Action":"ecr:GetAuthorizationToken","Resource":"*"},
+                {"Effect":"Allow","Action":["ecr:DescribeRepositories","ecr:DescribeImages","ecr:DescribeImageScanFindings",
+                  "ecr:BatchCheckLayerAvailability","ecr:BatchGetImage","ecr:InitiateLayerUpload","ecr:UploadLayerPart",
+                  "ecr:CompleteLayerUpload","ecr:PutImage"],
+                 "Resource":"arn:aws:ecr:us-east-2:150226692307:repository/raiz-andina/backend"}
+              ]
+            }
+      - name: Publicar candidata y comprobar escaneo
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_RUN_ID: ${{ github.run_id }}
+        run: python .github/scripts/publicar_automatico.py candidata
+
+  promover:
+    needs: [plan, construir-frontend, construir-backend]
+    if: >-
+      !cancelled() && needs.plan.result == 'success' &&
+      (needs.plan.outputs.backend == 'true' || needs.plan.outputs.frontend == 'true') &&
+      (needs.plan.outputs.backend != 'true' || needs.construir-backend.result == 'success') &&
+      (needs.plan.outputs.frontend != 'true' || needs.construir-frontend.result == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 85
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version-file: frontend/.node-version
       - uses: actions/download-artifact@v7
+        if: needs.plan.outputs.frontend == 'true'
         with:
-          name: raiz-release-${{ github.sha }}-${{ github.run_attempt }}
+          name: raiz-frontend-${{ github.sha }}-${{ github.run_attempt }}
           path: release
-      - name: Verificar artefactos y preparar Wrangler
+      - name: Verificar Pages y preparar Wrangler
+        if: needs.plan.outputs.frontend == 'true'
+        env:
+          WRANGLER_SEND_METRICS: 'false'
         run: |
           set -euo pipefail
           (cd release && sha256sum --check SHA256SUMS)
-          gunzip -c release/backend.tar.gz | docker load
-          test "$(docker image inspect --format '{{.Os}}/{{.Architecture}} {{index .Config.Labels "org.opencontainers.image.revision"}}' "raiz-andina:$GITHUB_SHA")" = "linux/arm64 $GITHUB_SHA"
           mkdir -p frontend/dist
           tar -xzf release/frontend.tar.gz -C frontend/dist
           npm exec --yes --package=wrangler@4.169.1 -- wrangler --version
-          python .github/scripts/verificar_ci_cd.py --head-only
-        env:
-          WRANGLER_SEND_METRICS: 'false'
-      - name: Validar cuenta y rol de destino
-        env:
-          AWS_EXPECTED_ACCOUNT: ${{ vars.AWS_ACCOUNT_ID }}
-          AWS_EXPECTED_ROLE: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
-        run: |
-          set -euo pipefail
-          [[ "$AWS_EXPECTED_ACCOUNT" =~ ^[0-9]{12}$ ]]
-          [[ "$AWS_EXPECTED_ROLE" == "arn:aws:iam::$AWS_EXPECTED_ACCOUNT:role/"* ]]
-      - name: Obtener credenciales temporales de AWS
-        uses: aws-actions/configure-aws-credentials@v6.3.1
+      - name: Obtener sesión de promoción AWS
+        if: needs.plan.outputs.backend == 'true'
+        uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
         with:
           aws-region: us-east-2
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
-          allowed-account-ids: ${{ vars.AWS_ACCOUNT_ID }}
-      - name: Promover por digest y verificar
+          allowed-account-ids: '150226692307'
+          role-session-name: raiz-backend-${{ github.run_id }}-${{ github.run_attempt }}
+          role-duration-seconds: 3600
+          mask-aws-account-id: true
+          unset-current-credentials: true
+      - name: Promover y verificar los componentes seleccionados
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: python .github/scripts/promover_raiz.py
+          GH_TOKEN: ${{ github.token }}
+          CI_RUN_ID: ${{ github.run_id }}
+          PROMOTE_BACKEND: ${{ needs.plan.outputs.backend }}
+          PROMOTE_FRONTEND: ${{ needs.plan.outputs.frontend }}
+          BASELINE_DIGEST: ${{ needs.plan.outputs.baseline_digest }}
+          PAGES_ID: ${{ needs.plan.outputs.pages_id }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+          CLOUDFLARE_API_TOKEN: ${{ needs.plan.outputs.frontend == 'true' && secrets.CLOUDFLARE_API_TOKEN || '' }}
+        run: python .github/scripts/publicar_automatico.py publicar

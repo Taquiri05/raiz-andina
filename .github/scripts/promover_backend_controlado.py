@@ -101,7 +101,7 @@ def preflight():
     record(f"CI {CI_RUN} aprobó la revisión de la imagen {RELEASE}.")
 
 
-def running_source(uri, image):
+def running_source(uri, image, *, allow_pull=True):
     prefix, _, digest = image.partition("@")
     require(prefix == uri and DIGEST.fullmatch(digest), "La imagen vigente no está fijada por digest.")
     details = aws("ecr", "describe-images", "--repository-name", REPOSITORY,
@@ -112,7 +112,7 @@ def running_source(uri, image):
             if re.fullmatch(r"[0-9a-f]{40}-[0-9]+-[0-9]+", tag)}
     if not shas and digest in KNOWN_IMAGES:
         shas.add(KNOWN_IMAGES[digest])
-    if not shas:
+    if not shas and allow_pull:
         registry = uri.split("/")[0]
         password = command("aws", "ecr", "get-login-password", "--region", REGION,
                            stdout=subprocess.PIPE).stdout
@@ -233,6 +233,11 @@ def promote():
         desired["Resources"][SERVICES[process]]["Properties"]["TaskDefinition"] = arn
         record(f"Revisión reutilizada {process}: {arn.rsplit('/', 1)[1]}.")
 
+    switch_backend(stack, before, templates, desired, image, run)
+
+
+def switch_backend(stack, before, templates, desired, image, run):
+    current = revisions(before)
     executing = False
     started = 0
     name = f"raiz-backend-{run}"
@@ -278,7 +283,11 @@ def promote():
         if executing:
             recover(before, desired, name)
         else:
-            aws("cloudformation", "delete-change-set", "--stack-name", STACK, "--change-set-name", name)
+            try:
+                aws("cloudformation", "delete-change-set", "--stack-name", STACK, "--change-set-name", name)
+            except DeploymentError as cleanup:
+                if "ChangeSetNotFound" not in str(cleanup):
+                    raise
         raise
 
 

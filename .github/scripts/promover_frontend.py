@@ -94,7 +94,7 @@ def publish(pages, project, previous, sha, message, check_public):
     return deployment["id"]
 
 
-def main():
+def main(expected_previous=None):
     verify_ci()
     sha, run_id = os.environ["GITHUB_SHA"], os.environ["GITHUB_RUN_ID"]
     marker = {"sha": sha, "run_id": run_id}
@@ -107,6 +107,8 @@ def main():
     pages = Pages()
     project = pages.project()
     previous = project["canonical_deployment"]["id"]
+    require(expected_previous is None or previous == expected_previous,
+            "Pages cambió desde la verificación del plan.")
     require(DEPLOYMENT_ID.fullmatch(previous), "Pages no tiene un punto de reversión válido.")
     previous_deployment = pages.query(f"/deployments/{previous}")
     require(previous_deployment.get("environment") == "production"
