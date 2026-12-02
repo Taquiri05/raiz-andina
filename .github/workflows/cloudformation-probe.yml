@@ -1,0 +1,76 @@
+name: Validación OIDC de CloudFormation
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [sprint3/despliegue]
+    paths:
+      - .github/workflows/cloudformation-probe.yml
+      - .github/scripts/cloudformation_probe.py
+
+permissions: {}
+
+concurrency:
+  group: cloudformation-probe-raiz-andina-pc4-services
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validar change set sin cambios
+    if: github.repository == 'Taquiri05/raiz-andina' && github.ref == 'refs/heads/sprint3/despliegue'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: us-east-2
+      AWS_PAGER: ''
+      AWS_MAX_ATTEMPTS: '2'
+      CHANGE_SET_NAME: raiz-oidc-cfn-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Asumir rol con política de sesión limitada
+        uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
+        with:
+          aws-region: us-east-2
+          audience: sts.amazonaws.com
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          allowed-account-ids: '150226692307'
+          role-session-name: ${{ env.CHANGE_SET_NAME }}
+          role-duration-seconds: 900
+          mask-aws-account-id: true
+          unset-current-credentials: true
+          inline-session-policy: >-
+            {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": ["cloudformation:DescribeStacks", "cloudformation:GetTemplate"],
+                  "Resource": "arn:aws:cloudformation:us-east-2:150226692307:stack/raiz-andina-pc4-services/*"
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": ["cloudformation:CreateChangeSet", "cloudformation:DescribeChangeSet", "cloudformation:DeleteChangeSet"],
+                  "Resource": "arn:aws:cloudformation:us-east-2:150226692307:stack/raiz-andina-pc4-services/*",
+                  "Condition": {"StringEquals": {"cloudformation:ChangeSetName": "${{ env.CHANGE_SET_NAME }}"}}
+                }
+              ]
+            }
+      - name: Confirmar identidad STS
+        id: identity
+        run: |
+          set -euo pipefail
+          arn=$(aws sts get-caller-identity --query Arn --output text)
+          test "$arn" = "arn:aws:sts::150226692307:assumed-role/raiz-andina-github-deploy/$CHANGE_SET_NAME"
+          printf 'STS confirmó el rol raiz-andina-github-deploy. Sesión %s.\n' "$CHANGE_SET_NAME"
+      - name: Confirmar que la plantilla vigente no genera cambios
+        timeout-minutes: 4
+        run: python .github/scripts/cloudformation_probe.py
+      - name: Eliminar el change set temporal y comprobar su ausencia
+        if: ${{ always() && steps.identity.outcome == 'success' }}
+        timeout-minutes: 2
+        run: python .github/scripts/cloudformation_probe.py --cleanup
