@@ -1,0 +1,130 @@
+name: Imagen candidata ARM64 en ECR
+
+on:
+  push:
+    branches: [sprint3/despliegue]
+    paths:
+      - backend/Dockerfile
+      - .github/workflows/ecr-candidata.yml
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  ci:
+    if: >-
+      github.repository == 'Taquiri05/raiz-andina' &&
+      github.ref == 'refs/heads/sprint3/despliegue' &&
+      github.run_attempt == 1 &&
+      vars.RAIZ_ECR_CANDIDATE_SHA == github.sha &&
+      vars.RAIZ_CD_ENABLED != 'true' &&
+      vars.RAIZ_CD_AUTO != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Esperar el CI del SHA de la imagen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python .github/scripts/promover_backend_controlado.py --controller-ci
+
+  publicar:
+    needs: ci
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    env:
+      AWS_REGION: us-east-2
+      AWS_PAGER: ''
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Construir y verificar ARM64
+        env:
+          AWS_RDS_CA_SHA256: ${{ vars.AWS_RDS_CA_SHA256 }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          [[ "$AWS_RDS_CA_SHA256" =~ ^[a-f0-9]{64}$ ]]
+          curl -fsS --retry 3 --max-time 30 https://truststore.pki.rds.amazonaws.com/us-east-2/us-east-2-bundle.pem -o backend/rds-us-east-2.crt
+          printf '%s  %s\n' "$AWS_RDS_CA_SHA256" backend/rds-us-east-2.crt | sha256sum --check
+          docker buildx build --platform linux/arm64 --target aws --no-cache-filter runtime \
+            --provenance=false --load --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --tag "raiz-andina:$GITHUB_SHA" backend
+          test "$(docker image inspect --format '{{.Os}}/{{.Architecture}} {{index .Config.Labels "org.opencontainers.image.revision"}}' "raiz-andina:$GITHUB_SHA")" = "linux/arm64 $GITHUB_SHA"
+          docker run --rm --network none --entrypoint python "raiz-andina:$GITHUB_SHA" -c '
+          import importlib.util, os, ssl, sys
+          from pathlib import Path
+          import app, bcrypt, cryptography, gunicorn, pymysql, redis, rq, scheduler, socketio, worker
+          assert os.getuid() != 0 and sys.version_info[:2] == (3, 13)
+          assert os.access("/app/var/correos", os.W_OK)
+          assert importlib.util.find_spec("pip") is None and not list(Path("/app").rglob(".env*"))
+          assert not list(Path("/usr/local/lib/python3.13/site-packages").glob("pillow.libs/*zstd*"))
+          assert ssl.create_default_context(cafile="/etc/ssl/rds-us-east-2.pem").cert_store_stats()["x509_ca"]
+          print("Backend linux/arm64 validado sin red.")'
+      - name: Obtener credenciales temporales restringidas a ECR
+        uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
+        with:
+          aws-region: us-east-2
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          allowed-account-ids: '150226692307'
+          role-session-name: raiz-candidate-${{ github.run_id }}-${{ github.run_attempt }}
+          role-duration-seconds: 900
+          mask-aws-account-id: true
+          unset-current-credentials: true
+          inline-session-policy: >-
+            {
+              "Version": "2012-10-17",
+              "Statement": [
+                {"Effect": "Allow", "Action": "ecr:GetAuthorizationToken", "Resource": "*"},
+                {
+                  "Effect": "Allow",
+                  "Action": ["ecr:DescribeRepositories", "ecr:DescribeImages", "ecr:DescribeImageScanFindings",
+                    "ecr:BatchCheckLayerAvailability", "ecr:BatchGetImage", "ecr:InitiateLayerUpload",
+                    "ecr:UploadLayerPart", "ecr:CompleteLayerUpload", "ecr:PutImage"],
+                  "Resource": "arn:aws:ecr:us-east-2:150226692307:repository/raiz-andina/backend"
+                }
+              ]
+            }
+      - name: Publicar la candidata y verificar el escaneo ECR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          PYTHONPATH=.github/scripts python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          from desplegar_aws import DeploymentError, aws, require
+          from promover_raiz import REPOSITORY, push_image, repository_uri
+          from verificar_ci_cd import verify_head
+
+          sha = verify_head()
+          run = f"{os.environ['GITHUB_RUN_ID']}-{os.environ['GITHUB_RUN_ATTEMPT']}"
+          try:
+              target = push_image(repository_uri(), sha, run)
+          except DeploymentError as error:
+              print(str(error), flush=True)
+              raise SystemExit(1) from None
+          digest = target.split("@", 1)[1]
+          scan = aws("ecr", "describe-image-scan-findings", "--repository-name", REPOSITORY,
+                     "--image-id", f"imageDigest={digest}", "--no-paginate")
+          require(scan["imageId"]["imageDigest"] == digest
+                  and scan["imageScanStatus"]["status"] == "COMPLETE",
+                  "ECR no confirmó el escaneo completo del digest.")
+          counts = scan["imageScanFindings"].get("findingSeverityCounts") or {}
+          high, critical = (counts.get(severity, 0) for severity in ("HIGH", "CRITICAL"))
+          require(high == critical == 0, "ECR detectó hallazgos altos o críticos.")
+          print("CANDIDATA_ECR " + json.dumps({"sha": sha, "digest": digest, "counts": counts}))
+          with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf-8") as summary:
+              summary.write(f"- SHA: `{sha}`\n- Digest: `{digest}`\n")
+              summary.write(f"- ECR: escaneo completo, {high} altos y {critical} críticos.\n")
+          PY
