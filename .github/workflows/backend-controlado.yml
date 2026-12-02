@@ -1,0 +1,105 @@
+name: Primer despliegue controlado del backend
+
+on:
+  push:
+    branches: [sprint3/despliegue]
+    paths:
+      - .github/workflows/backend-controlado.yml
+      - .github/scripts/promover_backend_controlado.py
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: raiz-andina-produccion
+  cancel-in-progress: false
+
+jobs:
+  controller-ci:
+    if: >-
+      github.repository == 'Taquiri05/raiz-andina' &&
+      github.ref == 'refs/heads/sprint3/despliegue' &&
+      github.run_attempt == 1 &&
+      vars.RAIZ_BACKEND_CD_TARGET == github.sha &&
+      vars.RAIZ_CD_ENABLED != 'true' &&
+      vars.RAIZ_CD_AUTO != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Esperar el CI del workflow de despliegue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python .github/scripts/promover_backend_controlado.py --controller-ci
+
+  backend:
+    needs: controller-ci
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 85
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    env:
+      RELEASE_SHA: 83b8dc0209c6aac70e0b76204e70ab6b4e4dff30
+      RELEASE_CI: '46778450283'
+      AWS_REGION: us-east-2
+      AWS_PAGER: ''
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: tooling
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.RELEASE_SHA }}
+          path: source
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: source/frontend/.node-version
+      - name: Verificar el SHA y el CI requeridos
+        working-directory: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python ../tooling/.github/scripts/promover_backend_controlado.py --preflight
+      - name: Construir y verificar el backend ARM64
+        working-directory: source
+        env:
+          AWS_RDS_CA_SHA256: ${{ vars.AWS_RDS_CA_SHA256 }}
+        run: |
+          set -euo pipefail
+          [[ "$AWS_RDS_CA_SHA256" =~ ^[a-f0-9]{64}$ ]]
+          curl -fsS --retry 3 --max-time 30 https://truststore.pki.rds.amazonaws.com/us-east-2/us-east-2-bundle.pem -o backend/rds-us-east-2.crt
+          printf '%s  %s\n' "$AWS_RDS_CA_SHA256" backend/rds-us-east-2.crt | sha256sum --check
+          docker buildx build --platform linux/arm64 --target aws --no-cache-filter runtime --provenance=false --load \
+            --label "org.opencontainers.image.revision=$RELEASE_SHA" -t "raiz-andina:$RELEASE_SHA" backend
+          test "$(docker image inspect --format '{{.Os}}/{{.Architecture}} {{index .Config.Labels "org.opencontainers.image.revision"}}' "raiz-andina:$RELEASE_SHA")" = "linux/arm64 $RELEASE_SHA"
+          docker run --rm --network none --entrypoint python "raiz-andina:$RELEASE_SHA" -c '
+          import os
+          import ssl
+          from pathlib import Path
+          import app, gunicorn, worker, scheduler
+          assert os.getuid() != 0
+          assert not list(Path("/app").rglob(".env*"))
+          assert ssl.create_default_context(cafile="/etc/ssl/rds-us-east-2.pem").cert_store_stats()["x509_ca"]
+          print("Backend linux/arm64 validado sin red.")'
+      - name: Obtener credenciales temporales de AWS
+        uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
+        with:
+          aws-region: us-east-2
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          allowed-account-ids: '150226692307'
+          role-session-name: raiz-backend-${{ github.run_id }}-${{ github.run_attempt }}
+          role-duration-seconds: 3600
+          mask-aws-account-id: true
+          unset-current-credentials: true
+      - name: Promover el backend por digest y verificar
+        working-directory: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python ../tooling/.github/scripts/promover_backend_controlado.py

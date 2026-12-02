@@ -49,7 +49,7 @@ def http(url, *, token=None, method="GET", origin=None):
         return response.read(2_000_000), response.headers
 
 
-def smoke(sha=None):
+def smoke(sha=None, *, include_pages=True):
     body, _ = http(f"{API}/api/health/ready")
     require(json.loads(body).get("status") == "ok", "Readiness no confirmó el estado ok.")
     catalog, headers = http(f"{API}/api/sedes", origin=FRONT)
@@ -67,6 +67,8 @@ ws.onmessage = ({data}) => {
 };
 ws.onerror = () => process.exit(1);
 """, timeout=15)
+    if not include_pages:
+        return
     page, _ = http(FRONT)
     require(b"<html" in page.lower(), "El dominio público no sirvió la SPA.")
     if sha:
@@ -75,10 +77,10 @@ ws.onerror = () => process.exit(1);
                 "Pages no sirve el frontend del SHA publicado.")
 
 
-def retry_smoke(sha=None):
+def retry_smoke(sha=None, *, include_pages=True):
     def check():
         try:
-            smoke(sha)
+            smoke(sha, include_pages=include_pages)
             return True
         except (OSError, ValueError, DeploymentError):
             return False
