@@ -24,33 +24,26 @@ jobs:
           role-duration-seconds: 900
           mask-aws-account-id: true
           unset-current-credentials: true
-      - name: Identificar las sondas disponibles en producción
+      - name: Verificar red ECS y recursos de la corrida anterior
         env:
           AWS_PAGER: ''
         run: |
-          set -u
-          stack=$(aws cloudformation describe-stacks --stack-name raiz-andina-pc4-services --query 'Stacks[0].StackStatus' --output text) || exit 1
-          printf 'STACK %s\n' "$stack"
-          image=$(aws ecr describe-images --repository-name raiz-andina/backend \
-            --image-ids imageTag=5316b8b8985ce8695e6b3602a66ec3fabfa82b31-46807757971-1 \
-            --query 'imageDetails[0].imageDigest' --output text) || exit 1
-          printf 'IMAGE %s\n' "$image"
-          test "$image" = sha256:9513071bbadeeade89075a0b1d9e8de875530e79085ca8d8bf756ce819a52499 || exit 1
-          aws ecr describe-image-scan-findings --repository-name raiz-andina/backend --image-id "imageDigest=$image" \
-            --no-paginate --query '{status:imageScanStatus.status,counts:imageScanFindings.findingSeverityCounts}' --output json || exit 1
-          for process in web worker scheduler; do
-            name="raiz-andina-$process"
-            data=$(aws ecs describe-services --cluster raiz-andina --services "$name" --query 'services[0]' --output json) || exit 1
-            jq -c '{revision:(.taskDefinition|split("/")[-1]), exec:.enableExecuteCommand, desired:.desiredCount,running:.runningCount}' <<< "$data"
-            ref=$(jq -r .taskDefinition <<< "$data")
-            config=$(aws ecs describe-task-definition --task-definition "$ref" --output json \
-              --query 'taskDefinition.containerDefinitions[0].{name:name,log:logConfiguration.options,health:healthCheck.command}') || continue
-            jq -c '{process:.name, logGroup:.log["awslogs-group"], healthCheck:(.health != null), heartbeatCheck:((.health // [])|join(" ")|test("heartbeat|monitorear_rq"))}' <<< "$config"
-            task=$(aws ecs list-tasks --cluster raiz-andina --service-name "$name" --desired-status RUNNING --query 'taskArns[0]' --output text) || continue
-            aws ecs describe-tasks --cluster raiz-andina --tasks "$task" --query 'tasks[0].{health:healthStatus,exec:enableExecuteCommand}' --output json
-            group=$(jq -r '.log["awslogs-group"]' <<< "$config")
-            prefix=$(jq -r '.log["awslogs-stream-prefix"]' <<< "$config")
-            cname=$(jq -r .name <<< "$config")
-            aws logs get-log-events --log-group-name "$group" --log-stream-name "$prefix/$cname/${task##*/}" \
-              --limit 1 --no-paginate --query 'length(events)' --output text
+          set -euo pipefail
+          stack=raiz-andina-pc4-services
+          previous=raiz-backend-46933098822-1
+          aws ecs describe-services --cluster raiz-andina --services raiz-andina-scheduler \
+            --query 'services[0].{network:networkConfiguration.awsvpcConfiguration,loadBalancers:length(loadBalancers),registries:length(serviceRegistries),serviceConnect:deployments[0].serviceConnectConfiguration.enabled}' --output json
+          for ref in web:5 worker:5 scheduler:4; do
+            aws ecs describe-task-definition --task-definition "raiz-andina-$ref" \
+              --query 'taskDefinition.{family:family,revision:revision,status:status,arch:runtimePlatform.cpuArchitecture,image:containerDefinitions[0].image,ports:length(containerDefinitions[0].portMappings)}' --output json
           done
+          aws cloudformation describe-stacks --stack-name "$stack" --query 'Stacks[0].StackStatus' --output text
+          if result=$(aws cloudformation describe-change-set --stack-name "$stack" --change-set-name "$previous" \
+            --query '{name:ChangeSetName,status:Status,execution:ExecutionStatus}' --output json 2>&1); then
+            printf '%s\n' "$result"
+          elif [[ "$result" == *'(ChangeSetNotFound)'* ]]; then
+            printf 'Change set anterior ausente: %s\n' "$previous"
+          else
+            printf '%s\n' "$result" >&2
+            exit 1
+          fi
