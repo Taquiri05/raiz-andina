@@ -1,22 +1,28 @@
 """Promueve exclusivamente el backend del SHA aprobado para el primer despliegue."""
 from copy import deepcopy
+import json
 import os
 from pathlib import Path
 import re
 import subprocess
 import sys
+import time
 
-from desplegar_aws import DeploymentError, aws, require, task_template, wait
+from diagnosticar_rq_ecs import RqProbe
+
+from desplegar_aws import DeploymentError, aws, check_scan, require, service, task_template, wait
 from promover_raiz import (
-    DIGEST, REGION, REPOSITORY, SERVICES, SHA, STACK, apply_stack, command,
-    push_image, repository_uri, restore_stack, retry_smoke, revisions,
+    API, CLUSTER, DIGEST, REGION, REPOSITORY, SERVICES, SHA, STACK, apply_stack, command, http,
+    repository_uri, restore_stack, retry_smoke, revisions,
     stable_services, stack_state, register,
 )
 from verificar_ci_cd import REPO, gh, validate_run, verify_head
 
 
-RELEASE = "83b8dc0209c6aac70e0b76204e70ab6b4e4dff30"
-CI_RUN = "46778450283"
+RELEASE = "5316b8b8985ce8695e6b3602a66ec3fabfa82b31"
+CI_RUN = "46807757811"
+RELEASE_DIGEST = "sha256:9513071bbadeeade89075a0b1d9e8de875530e79085ca8d8bf756ce819a52499"
+RELEASE_TAG = f"{RELEASE}-46807757971-1"
 KNOWN_IMAGES = {  # docs/evidencias/sprint3/actividad-3/despliegue-aws-20261129.md
     "sha256:9853a95e3e51f7d3c69fb57a711faabd306623a56727a1db314dc63f28768c7e":
         "0c6467a9e6b1381fb7e539492129985b8a94a1ac",
@@ -124,6 +130,29 @@ def same_task_with_image(old, new, image):
     return versions[0] == versions[1]
 
 
+def verify_runtime(expected, image):
+    retry_smoke(include_pages=False)
+    readiness, _ = http(f"{API}/api/health/ready")
+    require(json.loads(readiness).get("dependencies") == {"mysql": "ok", "redis": "ok"},
+            "Readiness no confirmó RDS y Valkey.")
+    digest = image.partition("@")[2]
+    for process, revision in expected.items():
+        service_name = f"raiz-andina-{process}"
+        current = service(CLUSTER, service_name)
+        arns = aws("ecs", "list-tasks", "--cluster", CLUSTER, "--service-name", service_name,
+                   "--desired-status", "RUNNING")["taskArns"]
+        require(len(arns) == current["desiredCount"], f"ECS no confirmó todas las tareas de {process}.")
+        result = aws("ecs", "describe-tasks", "--cluster", CLUSTER, "--tasks", *arns)
+        require(not result["failures"] and len(result["tasks"]) == len(arns),
+                f"ECS no devolvió todas las tareas de {process}.")
+        for task in result["tasks"]:
+            require(task["taskDefinitionArn"] == revision and task["lastStatus"] == "RUNNING"
+                    and len(task["containers"]) == 1 and task["containers"][0]["imageDigest"] == digest,
+                    f"ECS no confirmó la revisión y digest efectivos de {process}.")
+        record(f"{process}: {len(arns)}/{current['desiredCount']} tareas RUNNING con el digest aprobado.")
+    record("Readiness verificó SELECT 1 en RDS y PING en Valkey. Catálogo público y WebSocket aprobados.")
+
+
 def recover(before, desired, name):
     def stack_finished():
         response = aws("cloudformation", "describe-stacks", "--stack-name", STACK)
@@ -144,6 +173,8 @@ def promote():
             "La sesión AWS no corresponde al rol OIDC autorizado.")
     stack, before = stack_state()
     current = revisions(before)
+    require({p: ref.rsplit(':', 1)[1] for p, ref in current.items()}
+            == {"web": "4", "worker": "4", "scheduler": "3"}, "Cambiaron las revisiones autorizadas para reversión.")
     stable_services(current, check_targets=False)
     retry_smoke(include_pages=False)
     templates = {process: task_template(ref, process) for process, ref in current.items()}
@@ -153,8 +184,13 @@ def promote():
     verify_schema(uri, templates)
 
     verify_head()
-    image = push_image(uri, RELEASE, run)
-    record(f"ECR confirmó {image.split('@')[1]} y completó el escaneo básico con 0 hallazgos altos o críticos.")
+    details = aws("ecr", "describe-images", "--repository-name", REPOSITORY,
+                  "--image-ids", f"imageTag={RELEASE_TAG}")["imageDetails"]
+    require(len(details) == 1 and details[0]["imageDigest"] == RELEASE_DIGEST
+            and RELEASE_TAG in details[0]["imageTags"], "El tag del SHA aprobado no coincide con el digest autorizado.")
+    check_scan(REPOSITORY, RELEASE_DIGEST)
+    image = f"{uri}@{RELEASE_DIGEST}"
+    record(f"ECR verificó {RELEASE} y {RELEASE_DIGEST}, con 0 hallazgos altos o críticos.")
 
     desired = deepcopy(before)
     for process, task in templates.items():
@@ -165,22 +201,40 @@ def promote():
         record(f"Nueva revisión {process}: {arn.rsplit('/', 1)[1]}.")
 
     executing = False
+    started = 0
     name = f"raiz-backend-{run}"
+    rq = RqProbe(run, revisions(desired)["scheduler"], templates["scheduler"])
 
     def before_execute():
-        nonlocal executing
+        nonlocal executing, started
         verify_head()
         require(stack_state()[1] == before, "La plantilla vigente cambió durante la preparación.")
         stable_services(current, check_targets=False)
         record("Change set validado: Web, Worker y Scheduler, solo TaskDefinition y sin reemplazos.")
+        rq.start()
+        completed, seconds = rq.evidence()
+        record(f"RQ previo: heartbeat renovado durante {seconds} s y {completed} trabajos completados.")
+        require(rq.deadline - time.time() >= 100, "Ventana insuficiente para verificar el nuevo RQ. Promoción detenida.")
+        started = time.time()
         executing = True
 
     try:
-        apply_stack(stack, desired, SERVICES.values(), name, before_execute)
-        stable_services(revisions(desired), check_targets=False)
-        retry_smoke(include_pages=False)
-        record("Web, worker y scheduler estables. Readiness, catálogo público y WebSocket verificados.")
-    except Exception:
+        try:
+            apply_stack(stack, desired, SERVICES.values(), name, before_execute)
+            completed, seconds = rq.evidence(since=started)
+            record(f"RQ nuevo: heartbeat renovado durante {seconds} s y {completed} trabajos completados.")
+        finally:
+            rq.stop()
+        final = revisions(desired)
+        stable_services(final, check_targets=False)
+        verify_runtime(final, image)
+        final_stack, final_template = stack_state()
+        require(final_template == desired and final_stack["StackStatus"] == "UPDATE_COMPLETE",
+                "CloudFormation no confirmó la plantilla y estado finales.")
+        record("CloudFormation UPDATE_COMPLETE con la plantilla validada.")
+    except Exception as error:
+        if isinstance(error, DeploymentError):
+            print(str(error), flush=True)
         if executing:
             recover(before, desired, name)
         else:

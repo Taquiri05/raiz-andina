@@ -44,8 +44,8 @@ jobs:
       actions: read
       id-token: write
     env:
-      RELEASE_SHA: 83b8dc0209c6aac70e0b76204e70ab6b4e4dff30
-      RELEASE_CI: '46778450283'
+      RELEASE_SHA: 5316b8b8985ce8695e6b3602a66ec3fabfa82b31
+      RELEASE_CI: '46807757811'
       AWS_REGION: us-east-2
       AWS_PAGER: ''
     steps:
@@ -67,27 +67,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python ../tooling/.github/scripts/promover_backend_controlado.py --preflight
-      - name: Construir y verificar el backend ARM64
-        working-directory: source
-        env:
-          AWS_RDS_CA_SHA256: ${{ vars.AWS_RDS_CA_SHA256 }}
-        run: |
-          set -euo pipefail
-          [[ "$AWS_RDS_CA_SHA256" =~ ^[a-f0-9]{64}$ ]]
-          curl -fsS --retry 3 --max-time 30 https://truststore.pki.rds.amazonaws.com/us-east-2/us-east-2-bundle.pem -o backend/rds-us-east-2.crt
-          printf '%s  %s\n' "$AWS_RDS_CA_SHA256" backend/rds-us-east-2.crt | sha256sum --check
-          docker buildx build --platform linux/arm64 --target aws --no-cache-filter runtime --provenance=false --load \
-            --label "org.opencontainers.image.revision=$RELEASE_SHA" -t "raiz-andina:$RELEASE_SHA" backend
-          test "$(docker image inspect --format '{{.Os}}/{{.Architecture}} {{index .Config.Labels "org.opencontainers.image.revision"}}' "raiz-andina:$RELEASE_SHA")" = "linux/arm64 $RELEASE_SHA"
-          docker run --rm --network none --entrypoint python "raiz-andina:$RELEASE_SHA" -c '
-          import os
-          import ssl
-          from pathlib import Path
-          import app, gunicorn, worker, scheduler
-          assert os.getuid() != 0
-          assert not list(Path("/app").rglob(".env*"))
-          assert ssl.create_default_context(cafile="/etc/ssl/rds-us-east-2.pem").cert_store_stats()["x509_ca"]
-          print("Backend linux/arm64 validado sin red.")'
       - name: Obtener credenciales temporales de AWS
         uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
         with:
