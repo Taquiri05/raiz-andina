@@ -8,7 +8,7 @@ import subprocess
 import sys
 import time
 
-from diagnosticar_rq_ecs import RqProbe
+from diagnosticar_rq_ecs import RqProbe, expected_identities
 
 from desplegar_aws import DeploymentError, aws, check_scan, require, service, task_template, wait
 from promover_raiz import (
@@ -156,12 +156,9 @@ def same_task_with_image(old, new, image):
     return versions[0] == versions[1]
 
 
-def verify_runtime(expected, image):
-    retry_smoke(include_pages=False)
-    readiness, _ = http(f"{API}/api/health/ready")
-    require(json.loads(readiness).get("dependencies") == {"mysql": "ok", "redis": "ok"},
-            "Readiness no confirmó RDS y Valkey.")
+def running_tasks(expected, image):
     digest = image.partition("@")[2]
+    tasks = {}
     for process, revision in expected.items():
         service_name = f"raiz-andina-{process}"
         current = service(CLUSTER, service_name)
@@ -175,7 +172,16 @@ def verify_runtime(expected, image):
             require(task["taskDefinitionArn"] == revision and task["lastStatus"] == "RUNNING"
                     and len(task["containers"]) == 1 and task["containers"][0]["imageDigest"] == digest,
                     f"ECS no confirmó la revisión y digest efectivos de {process}.")
+        tasks[process] = result["tasks"]
         record(f"{process}: {len(arns)}/{current['desiredCount']} tareas RUNNING con el digest aprobado.")
+    return tasks
+
+
+def verify_runtime():
+    retry_smoke(include_pages=False)
+    readiness, _ = http(f"{API}/api/health/ready")
+    require(json.loads(readiness).get("dependencies") == {"mysql": "ok", "redis": "ok"},
+            "Readiness no confirmó RDS y Valkey.")
     record("Readiness verificó SELECT 1 en RDS y PING en Valkey. Catálogo público y WebSocket aprobados.")
 
 
@@ -230,7 +236,9 @@ def promote():
     executing = False
     started = 0
     name = f"raiz-backend-{run}"
-    rq = RqProbe(run, revisions(desired)["scheduler"], templates["scheduler"])
+    final = revisions(desired)
+    pre_probe = RqProbe(run, "previa", final["scheduler"], templates["scheduler"])
+    post_probe = RqProbe(run, "posterior", final["scheduler"], templates["scheduler"])
 
     def before_execute():
         nonlocal executing, started
@@ -238,23 +246,28 @@ def promote():
         require(stack_state()[1] == before, "La plantilla vigente cambió durante la preparación.")
         stable_services(current, check_targets=False)
         record("Change set validado: Web, Worker y Scheduler, solo TaskDefinition y sin reemplazos.")
-        rq.start()
-        completed, seconds = rq.evidence()
-        record(f"RQ previo: heartbeat renovado durante {seconds} s y {completed} trabajos completados.")
-        require(rq.deadline - time.time() >= 100, "Ventana insuficiente para verificar el nuevo RQ. Promoción detenida.")
+        completed, seconds = pre_probe.measure()
+        record(f"RQ previo: heartbeat durante {seconds} s y {completed} nuevos trabajos completados. Sonda detenida.")
+        verify_head()
+        require(stack_state()[1] == before, "La plantilla cambió mientras se ejecutaba la sonda previa.")
         started = time.time()
         executing = True
 
     try:
-        try:
-            apply_stack(stack, desired, SERVICES.values(), name, before_execute)
-            completed, seconds = rq.evidence(since=started)
-            record(f"RQ nuevo: heartbeat renovado durante {seconds} s y {completed} trabajos completados.")
-        finally:
-            rq.stop()
-        final = revisions(desired)
+        apply_stack(stack, desired, SERVICES.values(), name, before_execute)
         stable_services(final, check_targets=False)
-        verify_runtime(final, image)
+        tasks = running_tasks(final, image)
+        rq_services = {p: final[p] for p in ("worker", "scheduler")}
+        require(all(len(tasks[p]) == 1 for p in rq_services), "Se requiere una tarea por servicio RQ.")
+        identities = expected_identities(tasks, templates, started)
+        completed, seconds = post_probe.measure(**identities)
+        current_tasks = running_tasks(rq_services, image)
+        for process in rq_services:
+            require([task["taskArn"] for task in current_tasks[process]] == [tasks[process][0]["taskArn"]],
+                    f"ECS reemplazó la tarea de {process} durante el diagnóstico posterior.")
+        record(f"RQ posterior: heartbeat durante {seconds} s y {completed} nuevos trabajos completados "
+               "por las tareas ECS verificadas. Sonda detenida.")
+        verify_runtime()
         final_stack, final_template = stack_state()
         require(final_template == desired and final_stack["StackStatus"] == "UPDATE_COMPLETE",
                 "CloudFormation no confirmó la plantilla y estado finales.")

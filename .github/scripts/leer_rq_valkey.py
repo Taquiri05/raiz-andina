@@ -26,7 +26,7 @@ def sample(redis):
             timestamp = utcparse(heartbeat.decode()).replace(tzinfo=timezone.utc).timestamp()
             if 0 <= time.time() - timestamp < 420 and redis.ttl(key) > 0:
                 started = utcparse(birth.decode()).replace(tzinfo=timezone.utc).timestamp()
-                workers.append([started, int(completed or 0)])
+                workers.append([key.rsplit(b":", 1)[1].decode(), started, timestamp, int(completed or 0)])
     return {"at": time.time(), "schedulers": sorted(schedulers), "workers": sorted(workers)}
 
 

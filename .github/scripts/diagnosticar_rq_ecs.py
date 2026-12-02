@@ -1,15 +1,18 @@
-"""Control de la única tarea de lectura de RQ y de su evidencia en CloudWatch."""
+"""Ejecuta cada sonda de lectura RQ y vincula sus muestras con ECS."""
+from datetime import datetime
+import re
 import json
 from pathlib import Path
 import time
 
-from desplegar_aws import DeploymentError, aws, require, service
+from desplegar_aws import DeploymentError, aws, require, service, wait
 from promover_raiz import CLUSTER
 
 
 class RqProbe:
-    def __init__(self, run, revision, template):
-        self.run = f"raiz-rq-{run}"
+    def __init__(self, run, phase, revision, template):
+        self.phase = phase
+        self.run = f"raiz-rq-{run}-{phase}"
         self.revision = revision
         container = template["containerDefinitions"][0]
         require(not container.get("portMappings"), "El contenedor de diagnóstico no debe publicar puertos.")
@@ -62,7 +65,7 @@ class RqProbe:
         if len(tasks) == 1:
             self.arn = tasks[0]["taskArn"]
         require(self.arn is not None and not result["failures"], "ECS no inició el diagnóstico autorizado.")
-        print(f"Tarea RQ efímera {self.arn.rsplit('/', 1)[-1]}.", flush=True)
+        print(f"Tarea RQ {self.phase} {self.arn.rsplit('/', 1)[-1]}.", flush=True)
 
     def samples(self):
         task = aws("ecs", "describe-tasks", "--cluster", CLUSTER, "--tasks", self.arn)["tasks"]
@@ -83,13 +86,17 @@ class RqProbe:
                 result.append(json.loads(message.removeprefix("RUNTIME_RQ ")))
         return result
 
-    def evidence(self, since=0):
-        while time.time() < self.deadline:
-            result = successful_pair(self.samples(), since)
-            if result:
-                return result
-            time.sleep(5)
-        raise DeploymentError("No se confirmó el heartbeat y la actividad del worker antes del límite.")
+    def measure(self, **expected):
+        try:
+            self.start()
+            while time.time() < self.deadline:
+                result = successful_pair(self.samples(), **expected)
+                if result:
+                    return result
+                time.sleep(5)
+            raise DeploymentError(f"RQ {self.phase}: expiró la ventana para confirmar heartbeat y actividad.")
+        finally:
+            self.stop()
 
     def stop(self):
         if not self.attempted:
@@ -103,23 +110,54 @@ class RqProbe:
         if not task or task[0]["lastStatus"] != "STOPPED":
             aws("ecs", "stop-task", "--cluster", CLUSTER, "--task", tasks[0],
                 "--reason", "Fin del diagnóstico autorizado de RQ")
-        for _ in range(6):
-            task = aws("ecs", "describe-tasks", "--cluster", CLUSTER, "--tasks", *tasks)["tasks"]
-            if task and task[0]["lastStatus"] == "STOPPED":
-                print(f"Tarea RQ {tasks[0].rsplit('/', 1)[-1]} confirmada STOPPED.", flush=True)
-                return
-            time.sleep(3)
-        raise DeploymentError("No se confirmó la detención de la tarea RQ.")
+        def stopped():
+            tasks_now = aws("ecs", "describe-tasks", "--cluster", CLUSTER, "--tasks", *tasks)["tasks"]
+            return len(tasks_now) == 1 and tasks_now[0]["lastStatus"] == "STOPPED"
+
+        wait(stopped, 2, f"No se confirmó la detención de la tarea RQ {self.phase}.")
+        print(f"Tarea RQ {self.phase} {tasks[0].rsplit('/', 1)[-1]} confirmada STOPPED.", flush=True)
 
 
-def successful_pair(samples, since):
-    for index, sample in enumerate(samples):
-        schedulers, workers = sample["schedulers"], sample["workers"]
-        if len(schedulers) != 1 or len(workers) != 1 or min(schedulers[0], workers[0][0]) < since:
+def startup_events(task, template):
+    container = template["containerDefinitions"][0]
+    log = container["logConfiguration"]
+    require(log["logDriver"] == "awslogs", "Falta el stream CloudWatch del servicio RQ.")
+    options = log["options"]
+    task_id = task["taskArn"].rsplit("/", 1)[-1]
+    stream = f"{options['awslogs-stream-prefix']}/{container['name']}/{task_id}"
+    return aws("logs", "get-log-events", "--log-group-name", options["awslogs-group"],
+               "--log-stream-name", stream, "--start-from-head", "--limit", "100", "--no-paginate")["events"]
+
+
+def expected_identities(tasks, templates, rollout_started):
+    scheduler, worker = (tasks[process][0] for process in ("scheduler", "worker"))
+    created = [datetime.fromisoformat(task["createdAt"]).timestamp() for task in (scheduler, worker)]
+    require(min(created) >= rollout_started, "ECS devolvió una tarea RQ anterior a esta promoción.")
+    births = [e["timestamp"] / 1000 for e in startup_events(scheduler, templates["scheduler"])
+              if e["message"].rstrip().endswith("rq_scheduler.scheduler Registering birth")]
+    workers = [match[1] for e in startup_events(worker, templates["worker"])
+               if (match := re.search(r"Worker rq:worker:([0-9a-f]{32}) started with PID ", e["message"]))]
+    require(len(births) == len(workers) == 1, "Los streams ECS no identificaron un arranque único de scheduler y worker.")
+    return {"scheduler_since": created[0], "scheduler_birth_log": births[0],
+            "worker_since": created[1], "worker_id": workers[0]}
+
+
+def successful_pair(samples, *, scheduler_since=0, scheduler_birth_log=None, worker_since=0, worker_id=None):
+    first = None
+    for sample in samples:
+        schedulers = [birth for birth in sample["schedulers"] if birth >= scheduler_since
+                      and (scheduler_birth_log is None or abs(birth - scheduler_birth_log) <= 10)]
+        workers = [worker for worker in sample["workers"] if worker[1] >= worker_since
+                   and (worker_id is None or worker[0] == worker_id)]
+        if len(schedulers) != 1 or len(workers) != 1:
+            first = None
             continue
-        for later in samples[index + 1:]:
-            if (later["schedulers"] == schedulers and len(later["workers"]) == 1
-                    and later["workers"][0][0] == workers[0][0] and later["workers"][0][1] > 0
-                    and later["at"] - sample["at"] > 20):
-                return later["workers"][0][1], round(later["at"] - sample["at"])
+        birth, (name, worker_birth, heartbeat, completed) = schedulers[0], workers[0]
+        identity = (birth, name, worker_birth)
+        if first is None or first[0] != identity:
+            first = (identity, sample["at"], heartbeat, completed)
+            continue
+        interval = sample["at"] - first[1]
+        if interval > 20 and heartbeat > first[2] and completed > first[3]:
+            return completed - first[3], round(interval)
     return None

@@ -122,6 +122,8 @@ class RqProbeTests(unittest.TestCase):
             self.assertEqual(args[args.index("--count") + 1], "1")
             self.assertEqual(args[args.index("--tags") + 1], "key=RaizDiagnostico,value=rq")
             self.assertIn("--disable-execute-command", args)
+            self.assertEqual(args[args.index("--started-by") + 1], "raiz-rq-1-1-previa")
+            self.assertEqual(args[args.index("--client-token") + 1], "raiz-rq-1-1-previa")
 
     def test_rejects_incomplete_or_published_network_and_mapped_ports(self):
         vpc = {"subnets": ["subnet-a"], "securityGroups": ["sg-scheduler"], "assignPublicIp": "ENABLED"}
@@ -139,9 +141,67 @@ class RqProbeTests(unittest.TestCase):
         with self.assertRaises(deploy.DeploymentError):
             self.probe(portMappings=[{"containerPort": 80}])
 
+    def test_each_probe_stops_after_a_measurement_failure(self):
+        pre = self.probe()
+        post = self.probe("posterior")
+        self.assertNotEqual(pre.run, post.run)
+        for probe in (pre, post):
+            with patch.object(probe, "start"), patch.object(probe, "stop") as stop, patch.object(
+                probe, "samples", side_effect=deploy.DeploymentError("CloudWatch")
+            ), patch.object(rq.time, "time", return_value=100):
+                probe.deadline = 370
+                with self.assertRaisesRegex(deploy.DeploymentError, "CloudWatch"):
+                    probe.measure()
+                stop.assert_called_once()
+
+    def test_post_deployment_rejects_stale_or_inactive_rq_records(self):
+        expected = {
+            "scheduler_since": 100, "scheduler_birth_log": 105, "worker_since": 120, "worker_id": "new",
+        }
+        def sample(at, heartbeat, completed, worker_id="new", scheduler=105):
+            return {"at": at, "schedulers": [scheduler], "workers": [
+                [worker_id, 130, heartbeat, completed], ["old", 70, heartbeat, 100],
+            ]}
+
+        first = sample(150, 149, 5)
+        current = sample(175, 174, 8)
+        self.assertEqual(rq.successful_pair([first, current], **expected), (3, 25))
+        for invalid in (
+            sample(175, 174, 5),
+            sample(175, 149, 8),
+            sample(175, 174, 8, worker_id="another"),
+            sample(175, 174, 8, scheduler=90),
+            sample(175, 174, 8, scheduler=118),
+            sample(175, 174, 8, scheduler=106),
+        ):
+            self.assertIsNone(rq.successful_pair([first, invalid], **expected))
+
+    def test_expected_identities_come_from_the_exact_ecs_streams(self):
+        tasks = {p: [{"taskArn": f"arn/{p}-task", "createdAt": f"1970-01-01T00:01:{s}+00:00"}]
+                 for p, s in (("scheduler", 40), ("worker", 45))}
+        templates = {p: {"containerDefinitions": [{
+            "name": p,
+            "logConfiguration": {"logDriver": "awslogs", "options": {
+                "awslogs-group": f"/ecs/{p}", "awslogs-stream-prefix": "ecs",
+            }},
+        }]} for p in tasks}
+        worker_id = "a" * 32
+        with patch.object(rq, "aws", side_effect=[
+            {"events": [{"timestamp": 110000, "message": "INFO rq_scheduler.scheduler Registering birth"}]},
+            {"events": [{"message": f"Worker rq:worker:{worker_id} started with PID 1, version 2.1.0"}]},
+        ]) as aws:
+            self.assertEqual(rq.expected_identities(tasks, templates, 90), {
+                "scheduler_since": 100, "scheduler_birth_log": 110, "worker_since": 105, "worker_id": worker_id,
+            })
+            self.assertIn("ecs/scheduler/scheduler-task", aws.call_args_list[0].args)
+            self.assertIn("ecs/worker/worker-task", aws.call_args_list[1].args)
+            with self.assertRaisesRegex(deploy.DeploymentError, "anterior"):
+                rq.expected_identities(tasks, templates, 101)
+            self.assertEqual(aws.call_count, 2)
+
     @staticmethod
-    def probe(**container_properties):
-        return rq.RqProbe("1-1", "scheduler:4", {"containerDefinitions": [{
+    def probe(phase="previa", **container_properties):
+        return rq.RqProbe("1-1", phase, "scheduler:4", {"containerDefinitions": [{
             "name": "scheduler",
             "logConfiguration": {"logDriver": "awslogs", "options": {
                 "awslogs-group": "ecs-logs", "awslogs-stream-prefix": "ecs",
