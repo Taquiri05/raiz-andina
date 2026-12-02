@@ -39,17 +39,38 @@ def record(message):
         summary.write(f"- {message}\n")
 
 
-def verify_controller_ci():
+def run_from_required_check(sha):
+    response = gh(f"repos/{REPO}/commits/{sha}/check-runs?per_page=100")
+    checks = response["check_runs"]
+    require(response["total_count"] == len(checks), "La lista de comprobaciones del SHA no está completa.")
+    run_ids = set()
+    for check in checks:
+        if (check["name"] != "CI required checks" or check["head_sha"] != sha
+                or (check.get("app") or {}).get("slug") != "github-actions"
+                or check["status"] != "completed"):
+            continue
+        url = re.fullmatch(rf"https://github\.com/{re.escape(REPO)}/actions/runs/(\d+)/job/\d+",
+                           check["details_url"])
+        require(url is not None, "La comprobación CI no apunta a una corrida de este repositorio.")
+        run_ids.add(url[1])
+    require(len(run_ids) <= 1, "Hay varias corridas de CI para el workflow de despliegue.")
+    return gh(f"repos/{REPO}/actions/runs/{run_ids.pop()}") if run_ids else None
+
+
+def verify_controller_ci(*, from_checks=False):
     sha = verify_head()
 
     def approved():
-        result = gh(f"repos/{REPO}/actions/workflows/ci.yml/runs?head_sha={sha}&event=push&per_page=20")
-        runs = result["workflow_runs"]
-        require(len(runs) <= 1 and result["total_count"] == len(runs),
-                "Hay varias corridas de CI para el workflow de despliegue.")
-        if not runs or runs[0]["status"] != "completed":
+        if from_checks:
+            run = run_from_required_check(sha)
+        else:
+            result = gh(f"repos/{REPO}/actions/workflows/ci.yml/runs?head_sha={sha}&event=push&per_page=20")
+            runs = result["workflow_runs"]
+            require(len(runs) <= 1 and result["total_count"] == len(runs),
+                    "Hay varias corridas de CI para el workflow de despliegue.")
+            run = runs[0] if runs else None
+        if not run or run["status"] != "completed":
             return None
-        run = runs[0]
         path = f"repos/{REPO}/actions/runs/{run['id']}"
         jobs = gh(f"{path}/attempts/{run['run_attempt']}/jobs?per_page=100")
         require(jobs["total_count"] == len(jobs["jobs"]), "La lista de controles CI no está completa.")
@@ -246,6 +267,8 @@ if __name__ == "__main__":
     try:
         if sys.argv[1:] == ["--controller-ci"]:
             verify_controller_ci()
+        elif sys.argv[1:] == ["--controller-ci-from-checks"]:
+            verify_controller_ci(from_checks=True)
         elif sys.argv[1:] == ["--preflight"]:
             preflight()
         elif not sys.argv[1:]:

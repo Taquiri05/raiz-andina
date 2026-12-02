@@ -26,6 +26,10 @@ jobs:
       vars.RAIZ_CD_AUTO != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 28
+    permissions:
+      contents: read
+      actions: read
+      checks: read
     steps:
       - uses: actions/checkout@v7
         with:
@@ -33,7 +37,7 @@ jobs:
       - name: Esperar el CI del workflow de despliegue
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python .github/scripts/promover_backend_controlado.py --controller-ci
+        run: python .github/scripts/promover_backend_controlado.py --controller-ci-from-checks
 
   backend:
     needs: controller-ci
