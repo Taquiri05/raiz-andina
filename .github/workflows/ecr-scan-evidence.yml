@@ -1,0 +1,49 @@
+name: Evidencia del escaneo ECR
+
+on:
+  push:
+    branches: [sprint3/despliegue]
+    paths:
+      - .github/workflows/ecr-scan-evidence.yml
+
+permissions:
+  id-token: write
+
+jobs:
+  findings:
+    if: github.repository == 'Taquiri05/raiz-andina' && github.ref == 'refs/heads/sprint3/despliegue'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      AWS_PAGER: ''
+      IMAGE_DIGEST: sha256:9d4842e4009ba41ea4e33287db7c98d63ca9cc6251df30968569bb4188f3b747
+    steps:
+      - name: Asumir el rol OIDC con permiso de lectura del escaneo
+        uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
+        with:
+          aws-region: us-east-2
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          allowed-account-ids: '150226692307'
+          role-session-name: raiz-ecr-scan-${{ github.run_id }}-${{ github.run_attempt }}
+          role-duration-seconds: 900
+          mask-aws-account-id: true
+          unset-current-credentials: true
+          inline-session-policy: >-
+            {"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":"ecr:DescribeImageScanFindings","Resource":"arn:aws:ecr:us-east-2:150226692307:repository/raiz-andina/backend"}]}
+      - name: Obtener hallazgos altos y críticos del digest
+        run: |
+          set -euo pipefail
+          scan=$(aws ecr describe-image-scan-findings --repository-name raiz-andina/backend \
+            --image-id "imageDigest=$IMAGE_DIGEST" --output json)
+          jq -e --arg digest "$IMAGE_DIGEST" '
+            .imageId.imageDigest == $digest and .imageScanStatus.status == "COMPLETE"
+            and (.imageScanFindings | type == "object")
+          ' <<< "$scan"
+          jq -c '
+            .imageScanFindings | {
+              completed: .imageScanCompletedAt,
+              counts: .findingSeverityCounts,
+              findings: [.findings[]? | select(.severity == "HIGH" or .severity == "CRITICAL") |
+                {name, severity, uri, attributes: [.attributes[]? | select(.key | test("package|version|fix|ecosystem";"i"))]}]
+            }
+          ' <<< "$scan" | sed 's/^/ECR_FINDINGS /'
