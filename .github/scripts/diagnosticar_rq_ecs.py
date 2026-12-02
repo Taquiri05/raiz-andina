@@ -12,6 +12,7 @@ class RqProbe:
         self.run = f"raiz-rq-{run}"
         self.revision = revision
         container = template["containerDefinitions"][0]
+        require(not container.get("portMappings"), "El contenedor de diagnóstico no debe publicar puertos.")
         self.container = container["name"]
         entry = container.get("entryPoint")
         require(not entry or entry == ["python"], "Punto de entrada del diagnóstico no previsto.")
@@ -26,9 +27,18 @@ class RqProbe:
 
     def start(self):
         scheduler = service(CLUSTER, "raiz-andina-scheduler")
-        net = scheduler["networkConfiguration"]
-        require(net["awsvpcConfiguration"]["assignPublicIp"] == "DISABLED",
-                "El diagnóstico requiere la red privada vigente.")
+        net = scheduler.get("networkConfiguration") or {}
+        vpc = net.get("awsvpcConfiguration") or {}
+        require(vpc.get("subnets") and vpc.get("securityGroups")
+                and vpc.get("assignPublicIp") in {"DISABLED", "ENABLED"},
+                "La red awsvpc vigente del scheduler está incompleta.")
+        require(not scheduler.get("loadBalancers") and not scheduler.get("serviceRegistries")
+                and not any((deployment.get("serviceConnectConfiguration") or {}).get("enabled")
+                            for deployment in scheduler.get("deployments", [])),
+                "El scheduler tiene publicación de red y no puede prestar su configuración al diagnóstico.")
+        # Usa la red existente, incluida la asignación de IP necesaria para el arranque de Fargate.
+        print(f"Red RQ heredada del scheduler: {len(vpc['subnets'])} subredes, "
+              f"{len(vpc['securityGroups'])} grupos, assignPublicIp={vpc['assignPublicIp']}.", flush=True)
         script = Path(__file__).with_name("leer_rq_valkey.py").read_text(encoding="utf-8")
         self.started = int(time.time())
         self.deadline = self.started + 270
@@ -47,7 +57,7 @@ class RqProbe:
                      "--task-definition", self.revision, "--started-by", self.run,
                      "--client-token", self.run, "--network-configuration", json.dumps(net),
                      "--overrides", json.dumps(overrides),
-                     "--tags", "key=RaizDiagnostico,value=rq")
+                     "--disable-execute-command", "--tags", "key=RaizDiagnostico,value=rq")
         tasks = result["tasks"]
         if len(tasks) == 1:
             self.arn = tasks[0]["taskArn"]

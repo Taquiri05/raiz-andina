@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
+import diagnosticar_rq_ecs as rq
 import oidc_probe as oidc
 import promover_raiz as deploy
 import verificar_ci_cd as ci
@@ -101,6 +102,52 @@ class PromotionTests(unittest.TestCase):
         ]), patch.object(pages, "query") as query:
             pages.restore("previous", "our-sha")
             query.assert_called_once_with("/deployments/previous/rollback", "POST")
+
+
+class RqProbeTests(unittest.TestCase):
+    def test_reuses_scheduler_network_without_enabling_exec(self):
+        for allocation in ("ENABLED", "DISABLED"):
+            network = {"awsvpcConfiguration": {
+                "subnets": ["subnet-a", "subnet-b"], "securityGroups": ["sg-scheduler"],
+                "assignPublicIp": allocation,
+            }}
+            scheduler = {"networkConfiguration": network, "platformVersion": "1.4.0"}
+            probe = self.probe()
+            with patch.object(rq, "service", return_value=scheduler), patch.object(
+                rq, "aws", return_value={"tasks": [{"taskArn": "arn/task-id"}], "failures": []}
+            ) as aws:
+                probe.start()
+            args = aws.call_args.args
+            self.assertEqual(json.loads(args[args.index("--network-configuration") + 1]), network)
+            self.assertEqual(args[args.index("--count") + 1], "1")
+            self.assertEqual(args[args.index("--tags") + 1], "key=RaizDiagnostico,value=rq")
+            self.assertIn("--disable-execute-command", args)
+
+    def test_rejects_incomplete_or_published_network_and_mapped_ports(self):
+        vpc = {"subnets": ["subnet-a"], "securityGroups": ["sg-scheduler"], "assignPublicIp": "ENABLED"}
+        for network, service_properties in (
+            ({}, {}),
+            ({"awsvpcConfiguration": {**vpc, "securityGroups": []}}, {}),
+            ({"awsvpcConfiguration": vpc}, {"loadBalancers": [{"targetGroupArn": "arn"}]}),
+            ({"awsvpcConfiguration": vpc}, {"deployments": [{"serviceConnectConfiguration": {"enabled": True}}]}),
+        ):
+            scheduler = {"networkConfiguration": network, **service_properties}
+            with patch.object(rq, "service", return_value=scheduler), patch.object(rq, "aws") as aws:
+                with self.assertRaises(deploy.DeploymentError):
+                    self.probe().start()
+                aws.assert_not_called()
+        with self.assertRaises(deploy.DeploymentError):
+            self.probe(portMappings=[{"containerPort": 80}])
+
+    @staticmethod
+    def probe(**container_properties):
+        return rq.RqProbe("1-1", "scheduler:4", {"containerDefinitions": [{
+            "name": "scheduler",
+            "logConfiguration": {"logDriver": "awslogs", "options": {
+                "awslogs-group": "ecs-logs", "awslogs-stream-prefix": "ecs",
+            }},
+            **container_properties,
+        }]})
 
 
 if __name__ == "__main__":

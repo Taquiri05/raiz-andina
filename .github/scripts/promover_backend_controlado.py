@@ -14,7 +14,7 @@ from desplegar_aws import DeploymentError, aws, check_scan, require, service, ta
 from promover_raiz import (
     API, CLUSTER, DIGEST, REGION, REPOSITORY, SERVICES, SHA, STACK, apply_stack, command, http,
     repository_uri, restore_stack, retry_smoke, revisions,
-    stable_services, stack_state, register,
+    stable_services, stack_state,
 )
 from verificar_ci_cd import REPO, gh, validate_run, verify_head
 
@@ -26,6 +26,11 @@ RELEASE_TAG = f"{RELEASE}-46807757971-1"
 KNOWN_IMAGES = {  # docs/evidencias/sprint3/actividad-3/despliegue-aws-20261129.md
     "sha256:9853a95e3e51f7d3c69fb57a711faabd306623a56727a1db314dc63f28768c7e":
         "0c6467a9e6b1381fb7e539492129985b8a94a1ac",
+}
+CANDIDATE_TASKS = {
+    "web": "raiz-andina-web:5",
+    "worker": "raiz-andina-worker:5",
+    "scheduler": "raiz-andina-scheduler:4",
 }
 ECS_METADATA = {
     "taskDefinitionArn", "revision", "status", "requiresAttributes", "compatibilities",
@@ -215,11 +220,12 @@ def promote():
 
     desired = deepcopy(before)
     for process, task in templates.items():
-        arn = register(deepcopy(task), process, image)
-        require(same_task_with_image(task, task_template(arn, process), image),
-                f"La revisión nueva de {process} difiere en la configuración.")
+        candidate = task_template(CANDIDATE_TASKS[process], process)
+        require(same_task_with_image(task, candidate, image),
+                f"La revisión registrada de {process} difiere en la configuración o el digest.")
+        arn = candidate["taskDefinitionArn"]
         desired["Resources"][SERVICES[process]]["Properties"]["TaskDefinition"] = arn
-        record(f"Nueva revisión {process}: {arn.rsplit('/', 1)[1]}.")
+        record(f"Revisión reutilizada {process}: {arn.rsplit('/', 1)[1]}.")
 
     executing = False
     started = 0
