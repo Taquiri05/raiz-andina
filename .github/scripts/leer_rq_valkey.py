@@ -30,10 +30,16 @@ def sample(redis):
     return {"at": time.time(), "schedulers": sorted(schedulers), "workers": sorted(workers)}
 
 
+def stop(_signal, _frame):
+    raise SystemExit(0)
+
+
 if __name__ == "__main__":
     remaining = int(sys.argv[1]) - int(time.time())
     if not 0 < remaining <= 285:
         sys.exit(2)
+    signal.signal(signal.SIGALRM, stop)
+    signal.signal(signal.SIGTERM, stop)
     signal.alarm(remaining)
     try:
         with conexion_redis_rq(socket_connect_timeout=2, socket_timeout=2,

@@ -7,6 +7,7 @@ on:
       - .github/workflows/backend-controlado.yml
       - .github/scripts/promover_backend_controlado.py
       - .github/scripts/diagnosticar_rq_ecs.py
+      - .github/scripts/leer_rq_valkey.py
 
 permissions:
   contents: read
