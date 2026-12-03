@@ -1,4 +1,5 @@
 """La aplicación de Pagos consume solo el puerto de Inventario."""
+from datetime import datetime
 from decimal import Decimal
 from types import SimpleNamespace
 
@@ -9,8 +10,10 @@ from app.modules.pagos.application.service import ErrorCasoUsoPago, PagosApplica
 
 
 class Reloj:
+    instante = datetime(2026, 12, 2, 12)
+
     def now(self):
-        return None
+        return self.instante
 
 
 class Pasarela:
@@ -24,10 +27,12 @@ class Pasarela:
 
 class UowConInventario:
     def __init__(self):
-        self.pedido = SimpleNamespace(id=1, codigo="RA-0001", total=Decimal("12.00"), usuario_id=None, invitado_email="x@raiz.pe")
-        self.pedidos = SimpleNamespace(obtener=lambda _id: self.pedido)
-        self.usuarios = SimpleNamespace(obtener=lambda _id: None)
-        self.pagos = SimpleNamespace(crear_intento=lambda **datos: SimpleNamespace(id=1, estado="PENDIENTE", **datos), serializar=lambda pago: {"id": pago.id})
+        self.pedido = SimpleNamespace(
+            id=1, codigo="RA-0001", total=Decimal("12.00"), usuario_id=1,
+            modalidad="RECOJO", estado="RECIBIDO", estado_pago="PENDIENTE", created_at=Reloj.instante,
+        )
+        self.pedidos = SimpleNamespace(obtener_para_cobro=lambda _id: self.pedido, plazo_pago_minutos=lambda: 15)
+        self.pagos = SimpleNamespace(pendiente_del_pedido=lambda _id: None)
         self.inventario = SimpleNamespace(verificar_disponibilidad_pedido=lambda _pedido: {"disponible": False})
         self.events = AfterCommitEvents()
         self.rollback_llamado = False
@@ -44,8 +49,9 @@ def test_pago_no_llama_a_pasarela_si_el_puerto_informa_sin_stock():
     servicio = PagosApplicationService(lambda: uow, lambda: pasarela, Reloj(), 5)
 
     with pytest.raises(ErrorCasoUsoPago) as error:
-        servicio.crear_intento_pago(1, {"metodo": "TARJETA"})
+        servicio.crear_intento_pago(1, {"metodo": "TARJETA"}, usuario_id=1)
 
     assert error.value.status_code == 409
+    assert error.value.codigo == "STOCK_INSUFICIENTE"
     assert uow.rollback_llamado is True
     assert pasarela.llamadas == 0

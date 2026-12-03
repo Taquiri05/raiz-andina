@@ -71,6 +71,7 @@ def test_crear_pedido_y_pago_persisten_con_redis_caido(
     )
     respuesta_pago = client.post(
         f"/api/pedidos/{respuesta_pedido.get_json()['id']}/pagos",
+        headers={"X-Seguimiento-Token": respuesta_pedido.get_json()["token_seguimiento"]},
         json={
             "metodo": "TARJETA",
             "monto": respuesta_pedido.get_json()["total"],

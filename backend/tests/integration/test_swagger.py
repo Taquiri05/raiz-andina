@@ -25,6 +25,7 @@ ENDPOINTS_DOCUMENTADOS = [
     ("/api/pedidos/{pedido_id}/estado", "patch"),
     ("/api/pedidos/mis-pedidos", "get"),
     ("/api/pedidos/{pedido_id}/pagos", "post"),
+    ("/api/pedidos/{pedido_id}/pagos/instrucciones", "get"),
     ("/api/webhooks/mercadopago", "post"),
 ]
 

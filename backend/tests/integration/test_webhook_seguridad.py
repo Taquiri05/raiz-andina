@@ -30,7 +30,7 @@ class _Respuesta:
 
 
 @pytest.fixture
-def proveedor(app, monkeypatch):
+def proveedor(app, monkeypatch, pedido_pedidos):
     """GET /v1/payments simulado: devuelve en orden las respuestas encoladas y repite la última."""
     app.config.update(MP_WEBHOOK_SECRET=SECRETO, MP_ACCESS_TOKEN="TEST-token-ficticio")
     estado = {"respuestas": [_aprobado()], "consultas": 0}
@@ -41,6 +41,13 @@ def proveedor(app, monkeypatch):
         respuesta = colas.pop(0) if len(colas) > 1 else colas[0]
         if isinstance(respuesta, Exception):
             raise respuesta
+        if respuesta.status_code == 200:
+            return _Respuesta(200, {
+                "external_reference": pedido_pedidos.codigo,
+                "transaction_amount": 38.50,
+                "currency_id": "PEN",
+                **respuesta.json(),
+            })
         return respuesta
 
     monkeypatch.setattr(mercadopago.requests, "get", _get)
@@ -120,6 +127,16 @@ class TestAutenticidad:
         respuesta = _avisar(client)
         assert respuesta.status_code == 200 and respuesta.get_json()["estado"] == "CONFIRMADO"
         assert len(confirmaciones) == 1 and _evento(session).procesado is True
+
+    def test_aviso_valido_con_monto_distinto_no_confirma(self, client, session, pago, proveedor):
+        proveedor["respuestas"] = [
+            _Respuesta(200, {"id": int(ID_PAGO), "status": "approved", "transaction_amount": 1}),
+        ]
+        respuesta = _avisar(client)
+        assert respuesta.status_code == 200
+        assert "pago_id" not in respuesta.get_json()
+        assert _estado_pago(session, pago) == "PENDIENTE"
+        assert _evento(session).procesado is False
 
     def test_data_id_de_la_url_y_del_cuerpo_distintos_se_rechaza(self, client, session, pago, proveedor):
         assert _avisar(client, data_id="999").status_code == 401
