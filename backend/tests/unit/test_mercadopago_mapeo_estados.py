@@ -56,10 +56,18 @@ def mp_http(app, monkeypatch):
     estado = {"respuesta": None}
 
     def _post(url, **kwargs):
+        estado["solicitud"] = kwargs
         return estado["respuesta"]
 
     def _get(url, **kwargs):
-        return estado["respuesta"]
+        pago = estado["respuesta"]
+        datos = estado["solicitud"]["json"]
+        return _RespuestaFalsa({
+            "external_reference": datos["external_reference"],
+            "transaction_amount": datos["transaction_amount"],
+            "currency_id": "PEN", "metadata": datos.get("metadata"),
+            **pago.json(),
+        }, pago.status_code)
 
     monkeypatch.setattr(mercadopago.requests, "post", _post)
     monkeypatch.setattr(mercadopago.requests, "get", _get)
@@ -68,7 +76,8 @@ def mp_http(app, monkeypatch):
 
 def _crear_intento(pedido):
     return pago_service.crear_intento_pago(
-        pedido.id, {"metodo": "TARJETA", "monto": 38.50, "token_pago": {"token": "tkn"}}
+        pedido.id, {"metodo": "TARJETA", "monto": 38.50, "token_pago": {"token": "tkn"}},
+        token_seguimiento=pedido.token_seguimiento,
     )
 
 

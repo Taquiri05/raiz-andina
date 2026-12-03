@@ -10,8 +10,12 @@ estados, Socket.IO) se agrega como funciones nuevas en este mismo archivo,
 sobre los mismos modelos `Pedido`/`DetallePedido`/`PedidoHistorialEstado`.
 """
 from datetime import date, datetime
+import hashlib
+import hmac
+import json
 
 from sqlalchemy import and_, func, or_
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import lazyload
 from decimal import Decimal
 from typing import Optional
@@ -118,7 +122,15 @@ def crear_pedido_takeaway(datos: dict) -> dict:
         estado_cambiado_at=ahora,
     )
     db.session.add(pedido)
-    db.session.flush()
+    try:
+        db.session.flush()
+    except IntegrityError:
+        db.session.rollback()
+        if intento:
+            existente = recuperar_checkout(datos, usuario_id, intento)
+            if existente:
+                return existente
+        raise
 
     for item in items_validados:
         detalle = DetallePedido(
@@ -455,7 +467,28 @@ def listar_pedidos_cocina(sede_id: Optional[int] = None) -> list[dict]:
     return [_pedido_a_dict_kds(p, nombres) for p in pedidos]
 
 
-def crear_pedido(datos: dict, usuario_id: Optional[int] = None) -> dict:
+def _identidad_checkout(datos, usuario_id, intento):
+    actor = str(usuario_id) if usuario_id is not None else "invitado"
+    clave = hashlib.sha256(f"raiz:checkout:{actor}:{intento}".encode()).hexdigest()
+    huella = hashlib.sha256(json.dumps(datos, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    token = hashlib.sha256(f"raiz:seguimiento:{intento}".encode()).hexdigest() if usuario_id is None else None
+    return clave, huella, token
+
+
+def recuperar_checkout(datos: dict, usuario_id: int | None, intento: str) -> dict | None:
+    clave, huella, token = _identidad_checkout(datos, usuario_id, intento)
+    pedido = Pedido.query.filter_by(checkout_clave=clave).first()
+    if pedido is None:
+        return None
+    if not hmac.compare_digest(pedido.checkout_huella, huella):
+        raise ServiceError("La clave ya pertenece a otro checkout.", 409, codigo="CHECKOUT_CLAVE_REUTILIZADA")
+    resultado = pedido.to_dict(include_detalles=True)
+    if token:
+        resultado["token_seguimiento"] = token
+    return resultado
+
+
+def crear_pedido(datos: dict, usuario_id: Optional[int] = None, intento: str | None = None) -> dict:
     """
     Crea un pedido de delivery/recojo (RF-PED-01 a 03, 06).
 
@@ -479,7 +512,15 @@ def crear_pedido(datos: dict, usuario_id: Optional[int] = None) -> dict:
         if usuario_id is None:
             raise ServiceError("Inicia sesión para usar un cupón.", 403, campo="cupon_codigo")
         # Marca el cupón USADO en esta misma transacción (se confirma o se deshace con el pedido).
-        reserva = crear_puerto_cupones().reservar(usuario_id, cupon_codigo, subtotal)
+        try:
+            reserva = crear_puerto_cupones().reservar(usuario_id, cupon_codigo, subtotal)
+        except ServiceError:
+            if intento:
+                db.session.rollback()
+                existente = recuperar_checkout(datos, usuario_id, intento)
+                if existente:
+                    return existente
+            raise
         descuento, cupon_id = reserva["descuento"], reserva["cupon_id"]
     costo_delivery = (
         Decimal(str(Parametro.get_valor("costo_delivery_fijo", "5.00")))
@@ -489,9 +530,13 @@ def crear_pedido(datos: dict, usuario_id: Optional[int] = None) -> dict:
     total = (subtotal - descuento + costo_delivery).quantize(Decimal("0.01"))
 
     ahora = ahora_columna()
-    token_seguimiento = Pedido.generar_token_seguimiento() if usuario_id is None else None
+    clave, huella, token_seguimiento = _identidad_checkout(datos, usuario_id, intento) if intento else (
+        None, None, Pedido.generar_token_seguimiento() if usuario_id is None else None
+    )
     pedido = Pedido(
         codigo=_generar_codigo_unico(),
+        checkout_clave=clave,
+        checkout_huella=huella,
         sede_id=sede_id,
         usuario_id=usuario_id,
         seguimiento_token_hash=(
@@ -515,7 +560,15 @@ def crear_pedido(datos: dict, usuario_id: Optional[int] = None) -> dict:
         estado_cambiado_at=ahora,
     )
     db.session.add(pedido)
-    db.session.flush()
+    try:
+        db.session.flush()
+    except IntegrityError:
+        db.session.rollback()
+        if intento:
+            existente = recuperar_checkout(datos, usuario_id, intento)
+            if existente:
+                return existente
+        raise
 
     for item in items_validados:
         db.session.add(
@@ -578,7 +631,7 @@ def consultar_pedido_por_codigo(
 
     datos = pedido.to_dict(include_detalles=True)
     ultimo_pago = (
-        Pago.query.filter_by(pedido_id=pedido.id).order_by(Pago.created_at.desc()).first()
+        Pago.query.filter_by(pedido_id=pedido.id).order_by(Pago.created_at.desc(), Pago.id.desc()).first()
     )
     datos["ultimo_pago"] = ultimo_pago.to_dict() if ultimo_pago else None
     datos["devolucion"] = _estado_devolucion(pedido, ultimo_pago)

@@ -56,6 +56,7 @@ def test_pago_service_crea_intento_con_pasarela_falsa(app, pedido_pedidos):
         resultado = pago_service.crear_intento_pago(
             pedido_pedidos.id,
             {"metodo": "TARJETA", "monto": 38.50, "token_pago": {"token": "falso"}},
+            token_seguimiento=pedido_pedidos.token_seguimiento,
         )
 
     assert resultado["estado"] == "PENDIENTE"

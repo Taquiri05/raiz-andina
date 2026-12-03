@@ -19,7 +19,7 @@ def _delegar(operacion: Callable[..., dict], *args: Any, **kwargs: Any) -> dict:
     try:
         return operacion(*args, **kwargs)
     except ErrorCasoUsoPago as error:
-        raise ServiceError(error.mensaje, error.status_code, campo=error.campo) from error
+        raise ServiceError(error.mensaje, error.status_code, campo=error.campo, codigo=error.codigo) from error
 
 
 def obtener_pasarela_pago():
@@ -28,11 +28,11 @@ def obtener_pasarela_pago():
 
 
 def crear_intento_pago(
-    pedido_id: int, datos: dict, usuario_id: int | None = None
+    pedido_id: int, datos: dict, usuario_id: int | None = None, token_seguimiento: str | None = None
 ) -> dict:
     """Delega la creación al caso de uso modular."""
     servicio = crear_servicio_pagos()
-    return _delegar(servicio.crear_intento_pago, pedido_id, datos, usuario_id)
+    return _delegar(servicio.crear_intento_pago, pedido_id, datos, usuario_id, token_seguimiento)
 
 
 def procesar_webhook_mercadopago(payload: dict, headers=None, data_id_consulta: str | None = None) -> dict:
@@ -55,7 +55,7 @@ def _aplicar_estado_pago_verificado(mp_payment_id: str, verificacion: dict) -> d
     )
 
 
-def _reclamar_pago_para_conciliacion(pago_id: int, limite) -> str | None:
+def _reclamar_pago_para_conciliacion(pago_id: int, limite) -> str | tuple[str, int] | None:
     """Compatibilidad para la prueba de carrera webhook + conciliador."""
     return crear_servicio_pagos().reclamar_pago_para_conciliacion(pago_id, limite)
 

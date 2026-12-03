@@ -4,11 +4,18 @@ summary: Crear un intento de pago para un pedido
 description: 'Registra un intento de pago en Mercado Pago. El monto cobrado siempre es el total del pedido calculado
   por el servidor (el campo monto del cuerpo se exige por compatibilidad pero se ignora). TARJETA y YAPE requieren
   token_pago (lo genera el Payment Brick de Mercado Pago); PAGOEFECTIVO no. JWT opcional: un pedido de cliente solo
-  puede pagarlo su dueño; un pedido de invitado no tiene dueño. El estado final del pago llega después por el webhook.'
+  puede pagarlo su dueño; un invitado necesita X-Seguimiento-Token. Se conserva un intento activo por pedido.
+  El estado final proviene del webhook o de la conciliación verificada.'
 security:
 - {}
 - BearerAuth: []
 parameters:
+- name: X-Seguimiento-Token
+  in: header
+  required: false
+  description: Obligatorio para un pedido de invitado.
+  schema:
+    type: string
 - name: pedido_id
   in: path
   required: true
@@ -38,7 +45,7 @@ requestBody:
             description: Se ignora; se cobra pedidos.total.
           token_pago:
             nullable: true
-            description: Dato del Payment Brick de Mercado Pago (token de tarjeta/Yape o payment_method_id). Obligatorio
+            description: Dato del Payment Brick de Mercado Pago (token de tarjeta o Yape). Obligatorio
               para TARJETA y YAPE.
       examples:
         tarjeta:
@@ -64,7 +71,7 @@ responses:
             properties:
               instrucciones_pago:
                 type: object
-                description: Solo PagoEfectivo pendiente; se muestra una sola vez.
+                description: Solo PagoEfectivo pendiente. Puede recuperarse por GET /api/pedidos/{id}/pagos/instrucciones.
                 properties:
                   url:
                     type: string

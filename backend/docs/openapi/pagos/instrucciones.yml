@@ -1,0 +1,40 @@
+tags: [Pagos]
+summary: Recuperar las instrucciones del PagoEfectivo activo
+description: Consulta el ticket del intento existente. Requiere el JWT del propietario o el token del invitado y no crea otro intento.
+security:
+- {}
+- BearerAuth: []
+parameters:
+- name: pedido_id
+  in: path
+  required: true
+  schema:
+    type: integer
+- name: X-Seguimiento-Token
+  in: header
+  description: Obligatorio para pedidos de invitado.
+  schema:
+    type: string
+responses:
+  '200':
+    description: Instrucciones del ticket vigente o null si el proveedor aún no las entrega.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            instrucciones_pago:
+              type: object
+              nullable: true
+              properties:
+                url: {type: string, format: uri}
+                referencia: {type: string, nullable: true}
+                vencimiento: {type: string, format: date-time, nullable: true}
+  '403':
+    description: Cliente sin permiso para el pedido.
+  '404':
+    description: Pedido o ticket vigente no disponible.
+  '429':
+    description: Consulta reciente del mismo ticket.
+  '502':
+    description: No se pudo verificar el ticket con la pasarela.

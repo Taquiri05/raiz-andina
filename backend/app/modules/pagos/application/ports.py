@@ -27,6 +27,7 @@ class PagoGateway(Protocol):
         descripcion: str,
         referencia_externa: str,
         email: str,
+        intento_id: int | None = None,
     ) -> dict[str, Any]: ...
 
     def consultar_pago(self, payment_id: str) -> dict[str, Any]: ...
@@ -63,6 +64,9 @@ class PagoPendiente(Protocol):
 
 class RepositorioPagos(Protocol):
     """Operaciones persistentes requeridas al confirmar un pago."""
+
+    def obtener_por_id_para_actualizar(self, pago_id: int) -> PagoPendiente | None:
+        """Bloquea el intento reservado antes de vincular el ID de la pasarela."""
 
     def obtener_por_externo_para_actualizar(self, payment_id: str) -> PagoPendiente | None:
         """Obtiene y bloquea el intento identificado por el proveedor."""

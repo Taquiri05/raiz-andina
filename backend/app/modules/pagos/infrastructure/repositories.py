@@ -25,6 +25,9 @@ class SqlAlchemyRepositorioPagos:
             .first()
         )
 
+    def obtener_por_id_para_actualizar(self, pago_id: int) -> Pago | None:
+        return self._session.query(Pago).filter_by(id=pago_id).with_for_update().first()
+
     def bloquear_estado_pedido(self, pedido_id: int) -> str | None:
         """`SELECT ... FOR UPDATE` del pedido (orden pago -> pedido); devuelve su estado actual."""
         return self._session.execute(

@@ -22,12 +22,18 @@ class PedidosApplicationService:
     def crear_pedido_takeaway(self, datos: dict) -> dict:
         return self.operaciones.crear_pedido_takeaway(datos)
 
-    def crear_pedido(self, datos: dict, usuario_id: int | None = None) -> dict:
+    def crear_pedido(self, datos: dict, usuario_id: int | None = None, intento: str | None = None) -> dict:
+        if intento:
+            recuperado = self.operaciones.recuperar_checkout(datos, usuario_id, intento)
+            if recuperado:
+                return recuperado
         # HU-48 CA2: una sede desactivada no recibe pedidos nuevos. Va antes que los productos (409 y no 422).
         # Una sede inexistente no se decide aquí: conserva su comportamiento (422 por productos).
         # Se acepta la carrera de una sede desactivada entre esta lectura y el insert (sin bloqueos).
         if self.sedes is not None:
             exigir_sede_activa(self.sedes.sede_activa(datos["sede_id"]))
+        if intento:
+            return self.operaciones.crear_pedido(datos, usuario_id, intento)
         return self.operaciones.crear_pedido(datos, usuario_id)
 
     def actualizar_estado_pedido(self, pedido_id: int, nuevo_estado: str, sede_id: int | None = None, actor_id: int | None = None) -> dict:

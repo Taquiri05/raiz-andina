@@ -362,3 +362,11 @@ Todo lo demás es incremento. El módulo de **Atención en Mesa (MES)** es ínte
 
 - **Plantilla del informe del docente**: se adaptará este contenido cuando la entregue.
 - **Cobro presencial con tarjeta (RF-PAG-07):** definir si el pago con tarjeta en mesa se registra solo como dato (manual) o se integra con un POS/Point de Mercado Pago. Por ahora se especifica como registro manual, sin webhook.
+
+
+### Continuación segura de checkout y pago
+
+- El cliente conserva el pedido existente al reintentar el checkout con la misma clave y los mismos datos.
+- La pasarela recibe una clave estable por intento. El cobro requiere JWT del propietario o el token del invitado, un pedido vigente a distancia y ningún otro intento activo.
+- Seguimiento permite iniciar, recuperar instrucciones de PagoEfectivo, consultar o reintentar según el estado. Los pagos presenciales conservan el cierre de cuenta del mozo.
+- La constancia PDF mantiene su autorización original. El navegador del invitado conserva la credencial para descargarla después de la entrega.

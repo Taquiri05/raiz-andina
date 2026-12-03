@@ -1,5 +1,6 @@
 """Caso de uso común para confirmaciones verificadas de pagos."""
 from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from app.core.application import Clock
@@ -10,6 +11,19 @@ from app.modules.pagos.domain.comprobante import numero_comprobante
 from app.modules.pagos.domain.reembolso import evento_pago_tardio_detectado
 
 from .ports import PagosUnitOfWorkFactory
+
+
+def coincide_identidad(pago, verificacion):
+    identidad = verificacion.get("identidad")
+    if identidad is None:
+        return True  # Adaptadores de prueba ya entregan una verificación interna.
+    try:
+        monto = Decimal(str(identidad.get("monto")))
+        return (identidad.get("pedido") == pago.pedido.codigo and identidad.get("moneda") == "PEN"
+                and monto.is_finite() and monto == Decimal(str(pago.monto))
+                and identidad.get("intento") in (None, str(pago.id), pago.id))
+    except (TypeError, InvalidOperation):
+        return False
 
 
 @dataclass(slots=True)
@@ -26,11 +40,30 @@ class ConfirmarPagoVerificado:
     clock: Clock
 
     def ejecutar(self, mp_payment_id: str, verificacion: dict[str, Any]) -> dict[str, Any]:
+        externo = str(mp_payment_id)
+        if verificacion.get("id") is not None and str(verificacion["id"]) != externo:
+            return {"encontrado": False}
+
         with self.uow_factory() as uow:
-            pago = uow.pagos.obtener_por_externo_para_actualizar(str(mp_payment_id))
-            if pago is None:
+            identidad = verificacion.get("identidad") or {}
+            intento = str(identidad.get("intento") or "")
+            vincular_por_pk = intento.isascii() and intento.isdecimal() and len(intento) <= 10
+            if vincular_por_pk:
+                # La fila ya existe. Bloquearla por PK evita bloquear un hueco
+                # del índice externo mientras el POST todavía vincula su respuesta.
+                pago = uow.pagos.obtener_por_id_para_actualizar(int(intento))
+            else:
+                pago = uow.pagos.obtener_por_externo_para_actualizar(externo)
+            if pago is None or not coincide_identidad(pago, verificacion):
                 uow.rollback()
                 return {"encontrado": False}
+            if vincular_por_pk and pago.mp_payment_id != externo:
+                if (pago.mp_payment_id is not None or pago.estado != EstadoPago.PENDIENTE
+                        or pago.canal != "ONLINE"):
+                    uow.rollback()
+                    return {"encontrado": False}
+                pago.mp_payment_id = externo
+                pago.codigo_error = None
 
             if pago.estado in (EstadoPago.CONFIRMADO, EstadoPago.REEMBOLSADO):
                 # Guarda HU-30: un aviso tardío de Mercado Pago no devuelve a CONFIRMADO un pago REEMBOLSADO.

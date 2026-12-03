@@ -1,5 +1,6 @@
 """Rutas de pedidos — /api/takeaway (flujo heredado) y /api/pedidos (RF-PED-01 a 07)."""
 from datetime import date
+from uuid import UUID
 
 from flask import Blueprint, current_app, jsonify, request
 from flasgger import swag_from
@@ -170,9 +171,17 @@ def crear_pedido():
         except ValidationError as err:
             return jsonify({"error": "Datos de invitado inválidos", "detalles": err.messages}), 400
 
+    intento = request.headers.get("Idempotency-Key")
+    if intento is not None:
+        try:
+            clave = UUID(intento)
+            if clave.version != 4 or str(clave) != intento:
+                raise ValueError()
+        except ValueError:
+            return jsonify({"error": "Clave de checkout inválida.", "codigo": "CHECKOUT_CLAVE_INVALIDA"}), 400
     try:
-        pedido = takeaway_service.crear_pedido(datos, usuario_id=usuario_id)
-        return jsonify(pedido), 201
+        pedido = takeaway_service.crear_pedido(datos, usuario_id=usuario_id, intento=intento)
+        return jsonify(pedido), 201, {"Cache-Control": "no-store"}
     except ErrorPedidos as e:
         return _responder_error_pedidos(e)
     except ServiceError as e:

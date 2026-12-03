@@ -33,7 +33,7 @@ class TestCrearIntentoPago:
             lambda **kw: {"id": "mp_test_1", "exitoso": True, "codigo_error": None},
         )
         with app.app_context():
-            resultado = pago_service.crear_intento_pago(pedido_pedidos.id, _datos_pago())
+            resultado = pago_service.crear_intento_pago(pedido_pedidos.id, _datos_pago(), token_seguimiento=pedido_pedidos.token_seguimiento)
             assert resultado["estado"] == "PENDIENTE"
             assert resultado["metodo"] == "TARJETA"
 
@@ -51,7 +51,7 @@ class TestCrearIntentoPago:
             lambda **kw: {"id": "mp_test_2", "exitoso": False, "codigo_error": "cc_rejected_insufficient_amount"},
         )
         with app.app_context():
-            resultado = pago_service.crear_intento_pago(pedido_pedidos.id, _datos_pago())
+            resultado = pago_service.crear_intento_pago(pedido_pedidos.id, _datos_pago(), token_seguimiento=pedido_pedidos.token_seguimiento)
             assert resultado["estado"] == "FALLIDO"
             assert resultado["codigo_error"] == "cc_rejected_insufficient_amount"
 
@@ -66,8 +66,8 @@ class TestCrearIntentoPago:
         monkeypatch.setattr(app.extensions["pasarela_pago"], "crear_pago", lambda **kw: next(respuestas))
 
         with app.app_context():
-            primero = pago_service.crear_intento_pago(pedido_pedidos.id, _datos_pago())
-            segundo = pago_service.crear_intento_pago(pedido_pedidos.id, _datos_pago())
+            primero = pago_service.crear_intento_pago(pedido_pedidos.id, _datos_pago(), token_seguimiento=pedido_pedidos.token_seguimiento)
+            segundo = pago_service.crear_intento_pago(pedido_pedidos.id, _datos_pago(), token_seguimiento=pedido_pedidos.token_seguimiento)
 
             assert primero["estado"] == "FALLIDO"
             assert segundo["estado"] == "PENDIENTE"
@@ -92,7 +92,8 @@ class TestCrearIntentoPago:
 
         with app.app_context():
             resultado = pago_service.crear_intento_pago(
-                pedido_pedidos.id, _datos_pago(monto=99.99)
+                pedido_pedidos.id, _datos_pago(monto=99.99),
+                token_seguimiento=pedido_pedidos.token_seguimiento,
             )
             assert recibido["monto"] == pytest.approx(38.50)
 
@@ -110,7 +111,8 @@ class TestCrearIntentoPago:
         )
         with app.app_context():
             resultado = pago_service.crear_intento_pago(
-                pedido_pedidos.id, _datos_pago(metodo="PAGOEFECTIVO", token_pago=None)
+                pedido_pedidos.id, _datos_pago(metodo="PAGOEFECTIVO", token_pago=None),
+                token_seguimiento=pedido_pedidos.token_seguimiento,
             )
             assert resultado["estado"] == "PENDIENTE"
 
@@ -119,7 +121,7 @@ class TestCrearIntentoPago:
             pago = Pago.query.filter_by(pedido_id=pedido_pedidos.id).first()
             assert pago.mp_payment_id == "mp_pe_1"
 
-    def test_invitado_puede_pagar_pedido_de_invitado_sin_usuario_id(
+    def test_invitado_puede_pagar_su_pedido_con_token(
         self, app, pedido_pedidos, monkeypatch
     ):
         monkeypatch.setattr(
@@ -129,7 +131,7 @@ class TestCrearIntentoPago:
         )
         with app.app_context():
             resultado = pago_service.crear_intento_pago(
-                pedido_pedidos.id, _datos_pago(), usuario_id=None
+                pedido_pedidos.id, _datos_pago(), token_seguimiento=pedido_pedidos.token_seguimiento
             )
             assert resultado["estado"] == "PENDIENTE"
 
@@ -170,19 +172,24 @@ class TestCrearIntentoPago:
 
         with app.app_context():
             with pytest.raises(ServiceError) as exc:
-                pago_service.crear_intento_pago(pedido_pedidos.id, _datos_pago())
+                pago_service.crear_intento_pago(pedido_pedidos.id, _datos_pago(), token_seguimiento=pedido_pedidos.token_seguimiento)
             assert exc.value.status_code == 503
 
-    def test_error_de_red_con_mercadopago_da_502(self, app, pedido_pedidos, monkeypatch):
+    def test_error_de_red_con_mercadopago_conserva_un_solo_intento(self, app, pedido_pedidos, monkeypatch):
         def _sin_red(**kw):
             raise MercadoPagoError("timeout")
 
         monkeypatch.setattr(app.extensions["pasarela_pago"], "crear_pago", _sin_red)
 
         with app.app_context():
-            with pytest.raises(ServiceError) as exc:
-                pago_service.crear_intento_pago(pedido_pedidos.id, _datos_pago())
-            assert exc.value.status_code == 502
+            primero = pago_service.crear_intento_pago(
+                pedido_pedidos.id, _datos_pago(), token_seguimiento=pedido_pedidos.token_seguimiento
+            )
+            segundo = pago_service.crear_intento_pago(
+                pedido_pedidos.id, _datos_pago(), token_seguimiento=pedido_pedidos.token_seguimiento
+            )
+            assert primero["estado"] == "PENDIENTE"
+            assert segundo["id"] == primero["id"]
 
     def test_respuesta_nunca_incluye_datos_de_tarjeta(self, app, pedido_pedidos, monkeypatch):
         """RNF-09: solo se guarda el id de Mercado Pago, nunca número/CVV/expiración."""
@@ -192,7 +199,7 @@ class TestCrearIntentoPago:
             lambda **kw: {"id": "mp_z", "exitoso": True, "codigo_error": None},
         )
         with app.app_context():
-            resultado = pago_service.crear_intento_pago(pedido_pedidos.id, _datos_pago())
+            resultado = pago_service.crear_intento_pago(pedido_pedidos.id, _datos_pago(), token_seguimiento=pedido_pedidos.token_seguimiento)
             claves_prohibidas = {"numero_tarjeta", "card_number", "cvv", "cvc", "expiracion", "fecha_expiracion"}
             assert claves_prohibidas.isdisjoint(resultado.keys())
 

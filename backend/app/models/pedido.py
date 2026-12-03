@@ -32,6 +32,8 @@ class Pedido(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     codigo = db.Column(db.String(12), nullable=False, unique=True)
+    checkout_clave = db.Column(db.String(64), unique=True, nullable=True)
+    checkout_huella = db.Column(db.String(64), nullable=True)
     sede_id = db.Column(
         db.Integer,
         db.ForeignKey("sedes.id", ondelete="RESTRICT"),

@@ -122,6 +122,7 @@ def test_no_se_crea_intento_si_el_stock_ya_no_alcanza(
     monkeypatch.setattr(client.application.extensions["pasarela_pago"], "crear_pago", no_debe_cobrar)
     respuesta = client.post(
         f"/api/pedidos/{pedido_pedidos.id}/pagos",
+        headers={"X-Seguimiento-Token": pedido_pedidos.token_seguimiento},
         json={"metodo": "TARJETA", "monto": "38.50", "token_pago": "tok"},
     )
 

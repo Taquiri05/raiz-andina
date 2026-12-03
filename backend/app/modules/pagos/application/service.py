@@ -9,7 +9,7 @@ from app.core.domain.tiempo import a_columna
 from app.core.application import Clock
 from app.modules.pagos.domain import EstadoPago
 
-from .confirmation import ConfirmarPagoVerificado
+from .confirmation import ConfirmarPagoVerificado, coincide_identidad
 from .ports import (
     PagoGatewayError,
     PagoGatewayNoConfigurada,
@@ -29,11 +29,12 @@ logger = logging.getLogger(__name__)
 class ErrorCasoUsoPago(Exception):
     """Error de aplicación traducible por la capa de presentación."""
 
-    def __init__(self, mensaje: str, status_code: int, campo: str | None = None) -> None:
+    def __init__(self, mensaje: str, status_code: int, campo: str | None = None, codigo: str | None = None) -> None:
         super().__init__(mensaje)
         self.mensaje = mensaje
         self.status_code = status_code
         self.campo = campo
+        self.codigo = codigo
 
 
 @dataclass(slots=True)
@@ -51,62 +52,121 @@ class PagosApplicationService:
     max_intentos_conciliacion: int
     limitador: LimitadorFrecuencia | None = None
 
+    def _autorizar_pago(self, pedido, usuario_id, token_seguimiento):
+        if pedido is None:
+            raise ErrorCasoUsoPago("Pedido no encontrado.", 404, codigo="PEDIDO_NO_ENCONTRADO")
+        if pedido.usuario_id is None:
+            if usuario_id is not None or not pedido.validar_token_seguimiento(token_seguimiento):
+                raise ErrorCasoUsoPago("Pedido no encontrado.", 404, codigo="PEDIDO_NO_ENCONTRADO")
+        elif pedido.usuario_id != usuario_id:
+            raise ErrorCasoUsoPago("No tiene permiso para pagar este pedido.", 403, codigo="PAGO_NO_AUTORIZADO")
+
+    def _es_pagable(self, uow, pedido):
+        limite = pedido.created_at + timedelta(minutes=uow.pedidos.plazo_pago_minutos())
+        return (pedido.modalidad in ("RECOJO", "DELIVERY") and pedido.estado == "RECIBIDO"
+                and pedido.estado_pago == "PENDIENTE" and a_columna(self.clock.now()) < limite)
+
     def crear_intento_pago(
-        self, pedido_id: int, datos: dict[str, Any], usuario_id: int | None = None
+        self, pedido_id: int, datos: dict[str, Any], usuario_id: int | None = None,
+        token_seguimiento: str | None = None,
     ) -> dict[str, Any]:
-        """Crea un intento usando siempre el total calculado por el servidor."""
+        """Reserva un intento durable antes de llamar a la pasarela, sin guardar tokens de pago."""
+        with self.uow_factory() as uow:
+            uow.rollback()
+            pedido = uow.pedidos.obtener_para_cobro(pedido_id)
+            self._autorizar_pago(pedido, usuario_id, token_seguimiento)
+            if not self._es_pagable(uow, pedido):
+                raise ErrorCasoUsoPago("Este pedido no admite nuevos pagos en línea.", 409, codigo="PEDIDO_NO_PAGABLE")
+            activo = uow.pagos.pendiente_del_pedido(pedido_id)
+            if activo:
+                resultado = uow.pagos.serializar(activo)
+                uow.rollback()
+                return resultado
+            inventario = getattr(uow, "inventario", None)
+            if inventario is not None and not inventario.verificar_disponibilidad_pedido(pedido).get("disponible", True):
+                raise ErrorCasoUsoPago("No hay stock disponible para completar este pedido.", 409, codigo="STOCK_INSUFICIENTE")
+
+            monto = Decimal(str(pedido.total)).quantize(Decimal("0.01"))
+            email, codigo, metodo = self._email_cliente(uow, pedido), pedido.codigo, datos["metodo"]
+            pago = uow.pagos.crear_intento(
+                pedido_id=pedido.id, metodo=metodo, monto=monto, mp_payment_id=None,
+                exitoso=None, codigo_error="verificando_pasarela",
+            )
+            intento_id = pago.id
+            uow.commit()
+
+        try:
+            resultado = self.gateway_provider().crear_pago(
+                monto=monto, metodo=metodo, token_o_dato=datos.get("token_pago"),
+                descripcion=f"Pedido {codigo}", referencia_externa=codigo, email=email, intento_id=intento_id,
+            )
+        except PagoGatewayNoConfigurada as error:
+            self._registrar_respuesta(intento_id, {"exitoso": False, "codigo_error": "pasarela_no_configurada"})
+            raise ErrorCasoUsoPago(str(error), 503, codigo="PASARELA_NO_CONFIGURADA") from error
+        except PagoGatewayError:
+            return self._registrar_respuesta(intento_id, {})
+        return self._registrar_respuesta(intento_id, resultado)
+
+    def _registrar_respuesta(self, intento_id, resultado):
+        with self.uow_factory() as uow:
+            pago = uow.pagos.obtener_por_id_para_actualizar(intento_id)
+            if pago.estado == "PENDIENTE":
+                if resultado.get("id") and pago.mp_payment_id is None:
+                    pago.mp_payment_id = str(resultado["id"])
+                    pago.codigo_error = None
+                if resultado.get("exitoso") is False and pago.mp_payment_id in (None, str(resultado.get("id"))):
+                    pago.estado = "FALLIDO"
+                    pago.codigo_error = (resultado.get("codigo_error") or "error_pasarela_pago")[:60]
+            respuesta = uow.pagos.serializar(pago)
+            vigente = pago.estado == "PENDIENTE" and self._es_pagable(uow, pago.pedido)
+            if vigente and pago.metodo == "PAGOEFECTIVO" and resultado.get("instrucciones"):
+                respuesta["instrucciones_pago"] = resultado["instrucciones"]
+            uow.commit()
+            return respuesta
+
+    def instrucciones_pendientes(self, pedido_id, usuario_id=None, token_seguimiento=None):
         with self.uow_factory() as uow:
             pedido = uow.pedidos.obtener(pedido_id)
-            if pedido is None:
-                uow.rollback()
-                raise ErrorCasoUsoPago("Pedido no encontrado.", 404)
-            if pedido.usuario_id is not None and pedido.usuario_id != usuario_id:
-                uow.rollback()
-                raise ErrorCasoUsoPago("No tiene permiso para pagar este pedido.", 403)
-            inventario = getattr(uow, "inventario", None)
-            if inventario is not None:
-                disponibilidad = inventario.verificar_disponibilidad_pedido(pedido)
-                if not disponibilidad.get("disponible", True):
-                    uow.rollback()
-                    raise ErrorCasoUsoPago("No hay stock disponible para completar este pedido.", 409)
+            self._autorizar_pago(pedido, usuario_id, token_seguimiento)
+            pago = uow.pagos.pendiente_del_pedido(pedido_id)
+            if not self._es_pagable(uow, pedido) or not pago or pago.metodo != "PAGOEFECTIVO":
+                raise ErrorCasoUsoPago("El pedido no tiene un ticket pendiente vigente.", 404, codigo="TICKET_NO_DISPONIBLE")
+            externo, intento, codigo = pago.mp_payment_id, pago.id, pedido.codigo
+            uow.rollback()
 
-            # El cliente puede incluir un monto por compatibilidad de payload,
-            # pero nunca interviene en el cargo ni en lo persistido.
-            monto = Decimal(str(pedido.total)).quantize(Decimal("0.01"))
-            email = self._email_cliente(uow, pedido)
-            metodo = datos["metodo"]
-
-            try:
-                resultado_pasarela = self.gateway_provider().crear_pago(
-                    monto=monto,
-                    metodo=metodo,
-                    token_o_dato=datos.get("token_pago"),
-                    descripcion=f"Pedido {pedido.codigo}",
-                    referencia_externa=pedido.codigo,
-                    email=email,
-                )
-            except PagoGatewayNoConfigurada as error:
-                uow.rollback()
-                raise ErrorCasoUsoPago(str(error), 503) from error
-            except PagoGatewayError as error:
-                uow.rollback()
-                raise ErrorCasoUsoPago(
-                    f"No se pudo contactar a la pasarela de pago: {error}", 502
-                ) from error
-
-            pago = uow.pagos.crear_intento(
-                pedido_id=pedido.id,
-                metodo=metodo,
-                monto=monto,
-                mp_payment_id=resultado_pasarela.get("id"),
-                exitoso=resultado_pasarela.get("exitoso"),
-                codigo_error=resultado_pasarela.get("codigo_error"),
+        if self.limitador and not self.limitador.permitir(f"pagos:ticket:{pedido_id}", SEGUNDOS_ENTRE_CONSULTAS_PEDIDO):
+            raise ErrorCasoUsoPago("Espera unos segundos antes de consultar el ticket.", 429, codigo="CONSULTA_FRECUENTE")
+        try:
+            resultado = self._consultar_intento(externo or (codigo, intento))
+        except PagoGatewayError as error:
+            raise ErrorCasoUsoPago("No se pudo consultar el ticket. Inténtalo de nuevo.", 502, codigo="TICKET_NO_VERIFICABLE") from error
+        if resultado and resultado.get("encontrado"):
+            externo = resultado.get("id") or externo
+            if externo:
+                ConfirmarPagoVerificado(self.uow_factory, self.clock).ejecutar(externo, resultado)
+        with self.uow_factory() as uow:
+            pedido = uow.pedidos.obtener(pedido_id)
+            pago = uow.pagos.pendiente_del_pedido(pedido_id)
+            instrucciones = (
+                resultado.get("instrucciones") if resultado and resultado.get("encontrado")
+                and pago and externo and pago.mp_payment_id == externo
+                and coincide_identidad(pago, resultado) and self._es_pagable(uow, pedido) else None
             )
-            uow.commit()
-            respuesta = uow.pagos.serializar(pago)
-            if resultado_pasarela.get("instrucciones"):
-                respuesta["instrucciones_pago"] = resultado_pasarela["instrucciones"]
-            return respuesta
+            uow.rollback()
+        return {"instrucciones_pago": instrucciones}
+
+    def _consultar_intento(self, referencia):
+        pasarela = self.gateway_provider()
+        if isinstance(referencia, str):
+            resultado = pasarela.consultar_pago(referencia)
+            if resultado and resultado.get("id") is not None and str(resultado["id"]) != referencia:
+                return None
+            return resultado
+        buscar = getattr(pasarela, "buscar_intento", None)
+        resultado = buscar(*referencia) if buscar else None
+        if resultado and str((resultado.get("identidad") or {}).get("intento")) == str(referencia[1]):
+            return resultado
+        return None
 
     def procesar_webhook_mercadopago(
         self,
@@ -218,7 +278,7 @@ class PagosApplicationService:
                 continue
             resultado["evaluados"] += 1
             try:
-                verificacion = self.gateway_provider().consultar_pago(mp_payment_id)
+                verificacion = self._consultar_intento(mp_payment_id)
             except (PagoGatewayNoConfigurada, PagoGatewayError):
                 self.registrar_resultado_no_verificable(
                     pago_id, "error_conciliacion_pasarela"
@@ -233,9 +293,11 @@ class PagosApplicationService:
                 resultado["errores"] += 1
                 continue
 
-            aplicado = ConfirmarPagoVerificado(self.uow_factory, self.clock).ejecutar(
-                mp_payment_id, verificacion
-            )
+            externo = verificacion.get("id") or (mp_payment_id if isinstance(mp_payment_id, str) else None)
+            if not externo:
+                resultado["errores"] += 1
+                continue
+            aplicado = ConfirmarPagoVerificado(self.uow_factory, self.clock).ejecutar(externo, verificacion)
             if aplicado.get("estado") == "CONFIRMADO" and not aplicado.get("idempotente"):
                 resultado["confirmados"] += 1
             elif aplicado.get("estado") == "FALLIDO":
@@ -251,7 +313,8 @@ class PagosApplicationService:
         `ConfirmarPagoVerificado` (bloqueo + estado persistido), así que un webhook simultáneo no duplica nada.
         """
         with self.uow_factory() as uow:
-            mp_payment_id = uow.pagos.mp_payment_id_pendiente_de_pedido(codigo_pedido)
+            intento = uow.pagos.intento_pendiente_por_codigo(codigo_pedido)
+            mp_payment_id = (intento.mp_payment_id or (codigo_pedido, intento.id)) if intento else None
             uow.rollback()
         if not mp_payment_id:
             return {"consultado": False, "motivo": "sin_pago_pendiente", "cambio": False}
@@ -262,15 +325,16 @@ class PagosApplicationService:
             return {"consultado": False, "motivo": "limite_frecuencia", "cambio": False}
 
         try:
-            verificacion = self.gateway_provider().consultar_pago(mp_payment_id)
+            verificacion = self._consultar_intento(mp_payment_id)
         except (PagoGatewayNoConfigurada, PagoGatewayError):
             return {"consultado": False, "motivo": "pasarela_no_disponible", "cambio": False}
         if not verificacion or not verificacion.get("encontrado"):
             return {"consultado": True, "estado": "PENDIENTE", "cambio": False}
 
-        aplicado = ConfirmarPagoVerificado(self.uow_factory, self.clock).ejecutar(
-            mp_payment_id, verificacion
-        )
+        externo = verificacion.get("id") or (mp_payment_id if isinstance(mp_payment_id, str) else None)
+        if not externo:
+            return {"consultado": True, "estado": "PENDIENTE", "cambio": False}
+        aplicado = ConfirmarPagoVerificado(self.uow_factory, self.clock).ejecutar(externo, verificacion)
         estado = aplicado.get("estado")
         return {
             "consultado": True,
@@ -282,21 +346,20 @@ class PagosApplicationService:
             ),
         }
 
-    def reclamar_pago_para_conciliacion(self, pago_id: int, limite) -> str | None:
+    def reclamar_pago_para_conciliacion(self, pago_id: int, limite) -> str | tuple[str, int] | None:
         """Reserva un intento bajo bloqueo antes de consultar al proveedor."""
         with self.uow_factory() as uow:
             pago = uow.pagos.obtener_por_id_para_actualizar(pago_id)
             if (
                 pago is None
                 or pago.estado != "PENDIENTE"
-                or not pago.mp_payment_id
                 or pago.created_at > limite
                 or pago.intentos_conciliacion >= self.max_intentos_conciliacion
             ):
                 uow.rollback()
                 return None
             pago.intentos_conciliacion += 1
-            mp_payment_id = pago.mp_payment_id
+            mp_payment_id = pago.mp_payment_id or (pago.pedido.codigo, pago.id)
             uow.commit()
             return mp_payment_id
 
@@ -304,7 +367,7 @@ class PagosApplicationService:
         """Guarda el error sin sacar un pago pendiente del ciclo de reintentos."""
         with self.uow_factory() as uow:
             pago = uow.pagos.obtener_por_id_para_actualizar(pago_id)
-            if pago and pago.estado == "PENDIENTE":
+            if pago and pago.estado == "PENDIENTE" and pago.mp_payment_id:
                 pago.codigo_error = codigo_error[:60]
             uow.commit()
 

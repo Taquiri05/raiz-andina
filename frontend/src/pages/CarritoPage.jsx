@@ -17,6 +17,7 @@ import {
   Trash2,
   UtensilsCrossed,
 } from "lucide-react";
+import { claveCheckout } from "@/utils/checkoutIdempotente";
 import { construirCheckoutSchema } from "@/schemas/checkoutSchema";
 import { pedidoService } from "@/services/pedidoService";
 import { guardarTokenSeguimiento } from "@/services/seguimientoTokenStorage";
@@ -292,7 +293,8 @@ export default function CarritoPage() {
               invitado_email: datos.invitado_email,
             }),
       };
-      const pedido = await pedidoService.crear(payload);
+      const intento = await claveCheckout(payload, useAuthStore.getState().usuario?.id ?? null);
+      const pedido = await pedidoService.crear(payload, intento.clave);
 
       if (pedido.token_seguimiento) {
         guardarTokenSeguimiento(pedido.codigo, pedido.token_seguimiento);
@@ -300,6 +302,7 @@ export default function CarritoPage() {
 
       pedidoConfirmadoRef.current = true;
       vaciarCarrito();
+      intento.limpiar();
       navigate("/pedido/confirmacion?codigo=" + encodeURIComponent(pedido.codigo), {
         replace: true,
         state: { id: pedido.id, codigo: pedido.codigo, total: pedido.total, modalidad: pedido.modalidad },

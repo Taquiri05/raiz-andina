@@ -3,10 +3,13 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
+from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import lazyload
 
 from app.models.pago import Pago
 from app.models.pedido import Pedido
+from app.models.parametro import Parametro
 from app.models.usuario import Usuario
 from app.models.webhook_evento import WebhookEvento
 
@@ -21,6 +24,16 @@ class SqlAlchemyRepositorioPedidos:
 
     def obtener(self, pedido_id: int) -> Pedido | None:
         return self._session.get(Pedido, pedido_id)
+
+
+    def obtener_para_cobro(self, pedido_id: int) -> Pedido | None:
+        return self._session.execute(
+            select(Pedido).options(lazyload("*")).where(Pedido.id == pedido_id)
+            .with_for_update().execution_options(populate_existing=True)
+        ).scalar_one_or_none()
+
+    def plazo_pago_minutos(self) -> int:
+        return int(Parametro.get_valor("pedido_pago_expira_min", "30"))
 
 
 class SqlAlchemyRepositorioUsuarios:
@@ -51,20 +64,21 @@ class SqlAlchemyRepositorioPagosOperativo(SqlAlchemyRepositorioPagos):
             metodo=metodo,
             monto=monto,
             estado="FALLIDO" if exitoso is False else "PENDIENTE",
-            codigo_error=(codigo_error or "error_pasarela_pago")
-            if exitoso is False
-            else None,
+            codigo_error=(codigo_error or "error_pasarela_pago") if exitoso is False else codigo_error,
         )
         if mp_payment_id is not None:
             pago.mp_payment_id = str(mp_payment_id)
         self._session.add(pago)
+        self._session.flush()
         return pago
+
+    def pendiente_del_pedido(self, pedido_id: int) -> Pago | None:
+        return (self._session.query(Pago)
+                .filter_by(pedido_id=pedido_id, canal="ONLINE", estado="PENDIENTE")
+                .order_by(Pago.id.desc()).first())
 
     def serializar(self, pago: Pago) -> dict:
         return pago.to_dict()
-
-    def obtener_por_id_para_actualizar(self, pago_id: int) -> Pago | None:
-        return Pago.query.filter_by(id=pago_id).with_for_update().first()
 
     def listar_pendientes_para_conciliar(
         self, limite: datetime, max_intentos: int
@@ -75,7 +89,7 @@ class SqlAlchemyRepositorioPagosOperativo(SqlAlchemyRepositorioPagos):
             .filter(
                 Pago.estado == "PENDIENTE",
                 Pago.created_at <= limite,
-                Pago.mp_payment_id.isnot(None),
+                or_(Pago.mp_payment_id.isnot(None), Pago.codigo_error == "verificando_pasarela"),
                 # Los cobros presenciales no tienen nada que consultar en Mercado Pago.
                 Pago.canal == "ONLINE",
                 Pago.intentos_conciliacion < max_intentos,
@@ -85,19 +99,17 @@ class SqlAlchemyRepositorioPagosOperativo(SqlAlchemyRepositorioPagos):
         ]
 
 
-    def mp_payment_id_pendiente_de_pedido(self, codigo_pedido: str) -> str | None:
+    def intento_pendiente_por_codigo(self, codigo_pedido: str) -> Pago | None:
         return (
-            self._session.query(Pago.mp_payment_id)
+            self._session.query(Pago)
             .join(Pedido, Pedido.id == Pago.pedido_id)
             .filter(
                 Pedido.codigo == codigo_pedido,
                 Pago.estado == "PENDIENTE",
                 Pago.canal == "ONLINE",
-                Pago.mp_payment_id.isnot(None),
             )
             .order_by(Pago.created_at.desc(), Pago.id.desc())
-            .limit(1)
-            .scalar()
+            .first()
         )
 
 

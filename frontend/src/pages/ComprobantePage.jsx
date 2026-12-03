@@ -13,8 +13,7 @@ import { Alert, LoadingPage } from "@/components/ui/Spinner";
 import "./comprobante-pedido.css";
 
 const NO_DISPONIBLE =
-  "No hay comprobante disponible para este pedido. Solo los pedidos con pago en línea confirmado " +
-  "tienen comprobante. Si pagaste como invitado, ábrelo en el mismo navegador donde hiciste el pedido.";
+  "No hay comprobante disponible para este pedido. Si pagaste como invitado, ábrelo en el mismo navegador donde hiciste el pedido.";
 
 
 function EncabezadoComprobante({ reembolsado }) {

@@ -25,8 +25,11 @@ class RepositorioPedidosFalso:
     def __init__(self, pedido):
         self.pedido = pedido
 
-    def obtener(self, _pedido_id):
+    def obtener_para_cobro(self, _pedido_id):
         return self.pedido
+
+    def plazo_pago_minutos(self):
+        return 30
 
 
 class RepositorioUsuariosFalso:
@@ -39,9 +42,15 @@ class RepositorioPagosFalso:
         self.creados = []
 
     def crear_intento(self, **datos):
-        pago = SimpleNamespace(id=4, estado="PENDIENTE", **datos)
+        pago = SimpleNamespace(id=4, estado="PENDIENTE", pedido=self.pedido, **datos)
         self.creados.append(pago)
         return pago
+
+    def pendiente_del_pedido(self, _pedido_id):
+        return None
+
+    def obtener_por_id_para_actualizar(self, _pago_id):
+        return self.creados[0]
 
     def serializar(self, pago):
         return {
@@ -83,9 +92,13 @@ def test_crear_intento_ignora_monto_y_correo_enviados_por_el_cliente():
         sede_id=1,
         total=Decimal("38.50"),
         usuario_id=None,
+        validar_token_seguimiento=lambda token: token == "autorizado",
+        modalidad="RECOJO", estado="RECIBIDO", estado_pago="PENDIENTE",
+        created_at=datetime(2026, 11, 4, 15, 0, 0),
         invitado_email="dueña@raizandina.pe",
     )
     uow = UowFalsa(pedido)
+    uow.pagos.pedido = pedido
     pasarela = PasarelaEspia()
     servicio = PagosApplicationService(
         uow_factory=lambda: uow,
@@ -102,6 +115,7 @@ def test_crear_intento_ignora_monto_y_correo_enviados_por_el_cliente():
             "email": "atacante@ejemplo.com",
             "token_pago": {"transaction_amount": "0.01"},
         },
+        token_seguimiento="autorizado",
     )
 
     assert pasarela.datos_creacion[0]["monto"] == Decimal("38.50")

@@ -86,6 +86,7 @@ def test_un_pedido_pendiente_ya_creado_todavia_puede_iniciar_su_pago(client, app
     )
     r = client.post(
         f"/api/pedidos/{pedido_pedidos.id}/pagos",
+        headers={"X-Seguimiento-Token": pedido_pedidos.token_seguimiento},
         json={"metodo": "TARJETA", "monto": 38.50, "token_pago": "tkn_abc"},
     )
     assert r.status_code == 201

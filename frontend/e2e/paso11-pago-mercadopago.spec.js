@@ -78,38 +78,19 @@ function montoVisible(total) {
   return new RegExp(`S\\/\\s*${total.toFixed(2).replace(".", "\\.")}`);
 }
 
-const MAX_INTENTOS_RECHAZO = 3;
-
-/**
- * Paga con la tarjeta de prueba FUND (rechazo esperado:
- * `cc_rejected_insufficient_amount`) hasta obtener un pago FALLIDO.
- *
- * Por qué hay reintento: el sandbox de Mercado Pago es INTERMITENTE con esta
- * tarjeta. Hallazgo del 30/09/2026: en varias corridas seguidas respondió
- * `status: in_process / status_detail: pending_contingency` (verificado con
- * GET /v1/payments/{id}) en vez de `rejected`, y luego volvió a rechazar con
- * normalidad. No es un bug del backend: un pago `in_process` queda PENDIENTE
- * a propósito, porque podría resolverse después por webhook (RF-PAG-01). El
- * mapeo rejected -> FALLIDO / in_process -> PENDIENTE / approved -> PENDIENTE
- * hasta el webhook está garantizado sin red por
- * backend/tests/unit/test_mercadopago_mapeo_estados.py; este E2E solo
- * necesita llegar a un FALLIDO real para probar la pantalla de "Pago fallido"
- * y el reintento, así que, si el sandbox responde PENDIENTE, crea otro
- * intento sobre el MISMO pedido (HU-26 CA3), hasta MAX_INTENTOS_RECHAZO veces.
- * Cada intento necesita un token de tarjeta nuevo (son de un solo uso).
- */
-async function pagarConTarjetaRechazada(request, pedido) {
-  const estados = [];
-  for (let intento = 1; intento <= MAX_INTENTOS_RECHAZO; intento++) {
-    const token = await tokenizarTarjetaMercadoPago(request, "FUND");
-    const pago = await pagarConTarjeta(request, pedido.id, { token, monto: pedido.total });
-    estados.push(pago.estado);
-    if (pago.estado === "FALLIDO") return pago;
-  }
-  throw new Error(
-    `Mercado Pago no rechazó la tarjeta FUND en ${MAX_INTENTOS_RECHAZO} intentos ` +
-      `(estados: ${estados.join(", ")}). Sandbox caído o cambió de comportamiento.`
-  );
+/** El sandbox puede dejar FUND en proceso. Se concilia ese mismo intento antes de reintentar. */
+async function pagarConTarjetaRechazada(request, pedido, referencia) {
+  const token = await tokenizarTarjetaMercadoPago(request, "FUND");
+  const pago = await pagarConTarjeta(request, pedido.id, {
+    token, monto: pedido.total, tokenSeguimiento: referencia.tokenSeguimiento,
+  });
+  if (pago.estado === "FALLIDO") return pago;
+  let estado;
+  await expect.poll(async () => {
+    estado = (await obtenerPedidoPorCodigo(request, referencia)).ultimo_pago;
+    return estado?.estado;
+  }, { timeout: 18000 }).toBe("FALLIDO");
+  return estado;
 }
 
 test.describe("Paso 11 — Pago con Mercado Pago y seguimiento en tiempo real", () => {
@@ -134,7 +115,7 @@ test.describe("Paso 11 — Pago con Mercado Pago y seguimiento en tiempo real", 
 
     // Tokeniza y paga (ver nota del archivo: bypassea solo el iframe del Brick).
     const token = await tokenizarTarjetaMercadoPago(request, "APRO");
-    const pago = await pagarConTarjeta(request, pedido.id, { token, monto: pedido.total });
+    const pago = await pagarConTarjeta(request, pedido.id, { token, monto: pedido.total, tokenSeguimiento: referencia.tokenSeguimiento });
     expect(pago.estado).toBe("PENDIENTE"); // Mercado Pago confirma vía webhook, no en la respuesta inmediata.
 
     await page.goto(`/pedido/${referencia.codigo}/seguimiento`);
@@ -160,7 +141,7 @@ test.describe("Paso 11 — Pago con Mercado Pago y seguimiento en tiempo real", 
     await page.getByRole("button", { name: "Pagar ahora" }).click();
     await expect(page).toHaveURL(/\/checkout\/pago\?codigo=RAIZ-/);
 
-    const pago = await pagarConTarjetaRechazada(request, pedido);
+    const pago = await pagarConTarjetaRechazada(request, pedido, referencia);
     expect(pago.estado).toBe("FALLIDO");
     expect(pago.codigo_error).toBeTruthy();
 
@@ -184,7 +165,7 @@ test.describe("Paso 11 — Pago con Mercado Pago y seguimiento en tiempo real", 
     const pedido = await obtenerPedidoPorCodigo(request, referencia);
 
     const token = await tokenizarTarjetaMercadoPago(request, "APRO");
-    await pagarConTarjeta(request, pedido.id, { token, monto: pedido.total });
+    await pagarConTarjeta(request, pedido.id, { token, monto: pedido.total, tokenSeguimiento: referencia.tokenSeguimiento });
     await forzarPagoConfirmado(request, pedido.id);
 
     await page.goto(`/pedido/${referencia.codigo}/seguimiento`);

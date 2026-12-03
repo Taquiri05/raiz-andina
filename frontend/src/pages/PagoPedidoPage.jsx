@@ -16,6 +16,7 @@ import { MENSAJE_CELULAR, esCelularDePrueba, esOtpValido, normalizarCelular } fr
 import { FormField } from "@/components/ui/Label";
 import { Alert, LoadingPage, Spinner } from "@/components/ui/Spinner";
 import { Card, CardContent } from "@/components/ui/Card";
+import { accionPagoPedido } from "@/utils/seguimientoPedido";
 import "./pago-pedido.css";
 
 const CLAVE_MP = import.meta.env.VITE_MP_PUBLIC_KEY;
@@ -255,7 +256,7 @@ export default function PagoPedidoPage() {
 
   /** Envía el intento a POST /api/pedidos/:id/pagos (RF-PAG-01, HU-26 CA1). */
   async function enviarPago({ metodo: metodoPago, token_pago }) {
-    const pago = await pagoService.crear(pedidoId, { metodo: metodoPago, monto: total, token_pago });
+    const pago = await pagoService.crear(pedidoId, { metodo: metodoPago, monto: total, token_pago }, tokenSeguimiento);
 
     if (pago.estado === "FALLIDO") {
       setPagoFallido(pago);
@@ -264,7 +265,7 @@ export default function PagoPedidoPage() {
     }
 
     if (metodoPago === "PAGOEFECTIVO" && pago.instrucciones_pago) {
-      setInstruccionesEfectivo({ ...pago.instrucciones_pago, comprobante: pago.id });
+      setInstruccionesEfectivo(pago.instrucciones_pago);
       return;
     }
 
@@ -335,7 +336,7 @@ export default function PagoPedidoPage() {
     try {
       await enviarPago({
         metodo: "PAGOEFECTIVO",
-        token_pago: { payment_method_id: "pagoefectivo" },
+        token_pago: null,
       });
     } catch (err) {
       setErrorGeneral(getErrorMessage(err));
@@ -344,7 +345,26 @@ export default function PagoPedidoPage() {
     }
   }
 
-  if (instruccionesEfectivo) {
+  const accionPago = accionPagoPedido(pedido);
+  const seguimiento = "/pedido/" + encodeURIComponent(codigo) + "/seguimiento";
+
+  async function consultarInstrucciones() {
+    setProcesandoYape(true);
+    setErrorGeneral("");
+    try {
+      const datos = await pagoService.instrucciones(pedidoId, tokenSeguimiento);
+      setInstruccionesEfectivo(datos.instrucciones_pago);
+      if (!datos.instrucciones_pago) {
+        setErrorGeneral("El ticket aún no está disponible. Consulta el estado del mismo pedido.");
+      }
+    } catch (err) {
+      setErrorGeneral(getErrorMessage(err));
+    } finally {
+      setProcesandoYape(false);
+    }
+  }
+
+  if (instruccionesEfectivo || accionPago === "INSTRUCCIONES") {
     return (
       <div className="pago-pagina">
         <EncabezadoPago titulo="Paga tu pedido con PagoEfectivo" codigo={codigo} icono={Banknote} />
@@ -356,18 +376,24 @@ export default function PagoPedidoPage() {
               Muestra este código en un agente o banco, o págalo desde el enlace de abajo. Tu pedido pasa a cocina
               automáticamente en cuanto se registre el pago.
             </p>
-            {instruccionesEfectivo.referencia && (
+            {errorGeneral && <Alert variant="error">{errorGeneral}</Alert>}
+            {!instruccionesEfectivo && (
+              <Button type="button" onClick={consultarInstrucciones} disabled={procesandoYape}>
+                {procesandoYape ? "Consultando…" : "Recuperar instrucciones"}
+              </Button>
+            )}
+            {instruccionesEfectivo?.referencia && (
               <div className="pago-referencia">
                 <p>Código para pagar</p>
                 <strong>{instruccionesEfectivo.referencia}</strong>
               </div>
             )}
-            {instruccionesEfectivo.vencimiento && (
+            {instruccionesEfectivo?.vencimiento && (
               <p className="pago-vencimiento">
                 Válido hasta {formatearFechaHora12(instruccionesEfectivo.vencimiento)}
               </p>
             )}
-            {instruccionesEfectivo.url && (
+            {instruccionesEfectivo?.url && (
               <a className="pago-accion" href={instruccionesEfectivo.url} target="_blank" rel="noopener noreferrer">
                 <ExternalLink aria-hidden="true" /> Ver instrucciones de pago
               </a>
@@ -380,6 +406,20 @@ export default function PagoPedidoPage() {
               Ir a seguimiento de mi pedido
             </Button>
           </section>
+        </div>
+      </div>
+    );
+  }
+
+  if (accionPago !== "PAGAR" && accionPago !== "REINTENTAR") {
+    return (
+      <div className="pago-pagina">
+        <EncabezadoPago titulo="Estado del pago" />
+        <div className="pago-ancho pago-estado">
+          <Alert variant="info">{accionPago === "CONSULTAR"
+            ? "Tu intento está en verificación. Consulta el seguimiento del mismo pedido."
+            : "Este pedido ya no admite un nuevo pago en línea."}</Alert>
+          <Button type="button" onClick={() => navigate(seguimiento)}>Ver seguimiento</Button>
         </div>
       </div>
     );

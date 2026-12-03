@@ -59,13 +59,14 @@ export async function tokenizarTarjetaMercadoPago(request, cardholderName) {
 }
 
 /** POST /api/pedidos/:id/pagos con un token de tarjeta ya generado. */
-export async function pagarConTarjeta(request, pedidoId, { token, monto }) {
+export async function pagarConTarjeta(request, pedidoId, { token, monto, tokenSeguimiento }) {
   const respuesta = await request.post(`${BACKEND_URL}/pedidos/${pedidoId}/pagos`, {
     data: {
       metodo: "TARJETA",
       monto,
       token_pago: { token, payment_method_id: "visa", installments: 1 },
     },
+    headers: { "X-Seguimiento-Token": tokenSeguimiento },
   });
   if (!respuesta.ok()) {
     throw new Error(`No se pudo pagar el pedido ${pedidoId}: ${respuesta.status()} ${await respuesta.text()}`);

@@ -11,6 +11,7 @@ import { formatearHorario12 } from "@/utils/fechaHora";
 import { Alert, LoadingPage } from "@/components/ui/Spinner";
 import { BotonCopiarCodigo } from "@/components/pedido/BotonCopiarCodigo";
 
+import { accionPagoPedido } from "@/utils/seguimientoPedido";
 import "./confirmacion-pedido.css";
 
 const PASOS = [
@@ -77,9 +78,8 @@ export default function ConfirmacionPedidoPage() {
     ? pedidoActual.direccion_entrega
     : [sedeDelPedido?.nombre, sedeDelPedido?.direccion].filter(Boolean).join(" · ");
   const horario = esDelivery ? "" : formatearHorario12(sedeDelPedido?.hora_apertura, sedeDelPedido?.hora_cierre);
-  const pagoPendiente = pedidoActual.estado_pago === "PENDIENTE"
-    && pedidoActual.ultimo_pago?.estado !== "FALLIDO"
-    && pedidoActual.estado !== "CANCELADO";
+  const accionPago = accionPagoPedido(pedidoActual);
+  const pagoPendiente = accionPago && accionPago !== "REINTENTAR";
 
   return (
     <div className="confirmacion-pedido">
@@ -155,7 +155,7 @@ export default function ConfirmacionPedidoPage() {
           )}
 
           <div className="confirmacion-acciones">
-            <Button
+            {accionPago && <Button
               type="button"
               variant="orange"
               className="confirmacion-pagar"
@@ -165,8 +165,10 @@ export default function ConfirmacionPedidoPage() {
                 })
               }
             >
-              <CreditCard aria-hidden="true" /> Pagar ahora
-            </Button>
+              <CreditCard aria-hidden="true" />
+              {accionPago === "INSTRUCCIONES" ? "Ver instrucciones" : accionPago === "CONSULTAR"
+                ? "Consultar estado" : accionPago === "REINTENTAR" ? "Reintentar pago" : "Pagar ahora"}
+            </Button>}
             <Link
               className="confirmacion-seguir"
               to={`/pedido/${encodeURIComponent(codigo)}/seguimiento`}

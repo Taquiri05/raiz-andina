@@ -6,6 +6,9 @@
 # Raíz Andina — IS-489 UNSCH 2026
 # =============================================================================
 from app import sockets
+from app.models.pago import Pago
+from app.models.pedido import Pedido
+from app.integrations.mercadopago import MercadoPagoError
 from app.services import pago_service
 
 FIRMA_VALIDA = "ts=1704908010,v1=firma_de_prueba"
@@ -22,6 +25,7 @@ class TestCrearPagoEndpoint:
         )
         respuesta = client.post(
             f"/api/pedidos/{pedido_pedidos.id}/pagos",
+            headers={"X-Seguimiento-Token": pedido_pedidos.token_seguimiento},
             json={"metodo": "TARJETA", "monto": 38.50, "token_pago": "tkn_abc"},
         )
         assert respuesta.status_code == 201
@@ -71,6 +75,7 @@ class TestCrearPagoEndpoint:
         )
         respuesta = client.post(
             f"/api/pedidos/{pedido_pedidos.id}/pagos",
+            headers={"X-Seguimiento-Token": pedido_pedidos.token_seguimiento},
             json={"metodo": "TARJETA", "monto": 999.99, "token_pago": "tkn_x"},
         )
         assert respuesta.status_code == 201
@@ -87,6 +92,7 @@ class TestCrearPagoEndpoint:
 
         primero = client.post(
             f"/api/pedidos/{pedido_pedidos.id}/pagos",
+            headers={"X-Seguimiento-Token": pedido_pedidos.token_seguimiento},
             json={"metodo": "TARJETA", "monto": 38.50, "token_pago": "tkn_1"},
         )
         assert primero.status_code == 201
@@ -94,6 +100,7 @@ class TestCrearPagoEndpoint:
 
         segundo = client.post(
             f"/api/pedidos/{pedido_pedidos.id}/pagos",
+            headers={"X-Seguimiento-Token": pedido_pedidos.token_seguimiento},
             json={"metodo": "TARJETA", "monto": 38.50, "token_pago": "tkn_2"},
         )
         assert segundo.status_code == 201
@@ -107,6 +114,7 @@ class TestCrearPagoEndpoint:
         )
         respuesta = client.post(
             f"/api/pedidos/{pedido_pedidos.id}/pagos",
+            headers={"X-Seguimiento-Token": pedido_pedidos.token_seguimiento},
             json={"metodo": "PAGOEFECTIVO", "monto": 38.50},
         )
         assert respuesta.status_code == 201
@@ -114,6 +122,7 @@ class TestCrearPagoEndpoint:
     def test_tarjeta_sin_token_pago_da_400(self, client, pedido_pedidos):
         respuesta = client.post(
             f"/api/pedidos/{pedido_pedidos.id}/pagos",
+            headers={"X-Seguimiento-Token": pedido_pedidos.token_seguimiento},
             json={"metodo": "TARJETA", "monto": 38.50},
         )
         assert respuesta.status_code == 400
@@ -128,9 +137,81 @@ class TestCrearPagoEndpoint:
     def test_metodo_invalido_da_400(self, client, pedido_pedidos):
         respuesta = client.post(
             f"/api/pedidos/{pedido_pedidos.id}/pagos",
+            headers={"X-Seguimiento-Token": pedido_pedidos.token_seguimiento},
             json={"metodo": "PLIN", "monto": 38.50, "token_pago": "tkn_x"},
         )
         assert respuesta.status_code == 400
+
+
+def test_intento_incierto_se_recupera_sin_segundo_cobro(client, session, pedido_pedidos, monkeypatch):
+    pasarela = client.application.extensions["pasarela_pago"]
+    transferencias = []
+
+    def sin_respuesta(**datos):
+        transferencias.append(datos)
+        raise MercadoPagoError("timeout")
+
+    monkeypatch.setattr(pasarela, "crear_pago", sin_respuesta)
+    url = f"/api/pedidos/{pedido_pedidos.id}/pagos"
+    credencial = {"X-Seguimiento-Token": pedido_pedidos.token_seguimiento}
+    datos = {"metodo": "PAGOEFECTIVO", "monto": "999.00"}
+    assert client.post(url, json=datos).status_code == 404
+    assert client.post(url, json=datos, headers={"X-Seguimiento-Token": "ajeno"}).status_code == 404
+    primero = client.post(url, json=datos, headers=credencial).get_json()
+    segundo = client.post(url, json={**datos, "metodo": "YAPE", "token_pago": {"token": "otro"}},
+                          headers=credencial).get_json()
+    assert segundo["id"] == primero["id"] == transferencias[0]["intento_id"]
+    assert segundo["metodo"] == "PAGOEFECTIVO"
+    assert len(transferencias) == 1
+
+    instrucciones = {"url": "https://www.mercadopago.com.pe/payments/instrucciones", "referencia": "test"}
+    monkeypatch.setattr(pasarela, "buscar_intento", lambda codigo, intento: {
+        "encontrado": True, "id": "mp-recuperado", "exitoso": None, "instrucciones": instrucciones,
+        "identidad": {"intento": intento, "pedido": codigo, "monto": "38.50", "moneda": "PEN"},
+    })
+    assert client.get(url + "/instrucciones").status_code == 404
+    buscar_valido = pasarela.buscar_intento
+
+    def otro_monto(codigo, intento):
+        resultado = buscar_valido(codigo, intento)
+        resultado["identidad"]["monto"] = "0.01"
+        resultado["exitoso"] = True
+        return resultado
+
+    monkeypatch.setattr(pasarela, "buscar_intento", otro_monto)
+    seguimiento = client.get(f"/api/pedidos/estado/{pedido_pedidos.codigo}", headers=credencial)
+    assert seguimiento.get_json()["estado_pago"] == "PENDIENTE"
+    with client.application.app_context():
+        assert session.get(Pago, primero["id"]).mp_payment_id is None
+
+    monkeypatch.setattr(pasarela, "buscar_intento", buscar_valido)
+    ticket = client.get(url + "/instrucciones", headers=credencial)
+    assert ticket.status_code == 200
+    assert ticket.headers["Cache-Control"] == "no-store"
+    assert ticket.get_json()["instrucciones_pago"] == instrucciones
+    with client.application.app_context():
+        pago = session.get(Pago, primero["id"])
+        assert pago.mp_payment_id == "mp-recuperado"
+        assert pago.estado == "PENDIENTE"
+        assert pago.pedido.estado_pago == "PENDIENTE"
+
+
+def test_pedido_expirado_no_llama_pasarela(client, session, pedido_pedidos, monkeypatch):
+    from datetime import timedelta
+    from app.core.domain.tiempo import ahora_columna
+
+    def prohibido(**kwargs):
+        raise AssertionError("No se debe crear un pago online")
+
+    monkeypatch.setattr(client.application.extensions["pasarela_pago"], "crear_pago", prohibido)
+    url = f"/api/pedidos/{pedido_pedidos.id}/pagos"
+    headers = {"X-Seguimiento-Token": pedido_pedidos.token_seguimiento}
+    datos = {"metodo": "PAGOEFECTIVO", "monto": "38.50"}
+    with client.application.app_context():
+        pedido = session.get(Pedido, pedido_pedidos.id)
+        pedido.created_at = ahora_columna() - timedelta(hours=1)
+        session.commit()
+    assert client.post(url, json=datos, headers=headers).get_json()["codigo"] == "PEDIDO_NO_PAGABLE"
 
 
 class TestWebhookMercadoPagoEndpoint:
@@ -286,6 +367,7 @@ class TestFlujoCompletoPedidoPagoCocina:
         )
         respuesta_pago = client.post(
             f"/api/pedidos/{pedido_id}/pagos",
+            headers={"X-Seguimiento-Token": respuesta_pedido.get_json()["token_seguimiento"]},
             json={"metodo": "TARJETA", "monto": total, "token_pago": "tkn_e2e"},
         )
         assert respuesta_pago.status_code == 201

@@ -513,3 +513,27 @@ class TestAdminPedidosEndpoint:
             f"/api/admin/pedidos/{pedido_pedidos_otra_sede.id}", headers=token_recepcionista
         )
         assert respuesta.status_code == 404
+
+
+def test_checkout_repetido_devuelve_el_pedido_y_token_original(client, session, sede_demo, platillo_visible):
+    from uuid import uuid4
+    from app.models.pedido import Pedido
+
+    headers = {"Idempotency-Key": str(uuid4())}
+    datos = {
+        "sede_id": sede_demo.id, "modalidad": "RECOJO",
+        "items": [{"producto_id": platillo_visible.id, "cantidad": 1}],
+        "invitado_nombre": "Cliente de prueba", "invitado_telefono": "987654321",
+        "invitado_email": "invitado@prueba.com",
+    }
+    primero = client.post("/api/pedidos", json=datos, headers=headers)
+    repetido = client.post("/api/pedidos", json=datos, headers=headers)
+    assert primero.status_code == repetido.status_code == 201
+    assert primero.get_json()["codigo"] == repetido.get_json()["codigo"]
+    assert primero.get_json()["token_seguimiento"] == repetido.get_json()["token_seguimiento"]
+    distinto = client.post("/api/pedidos", json={**datos, "modalidad": "DELIVERY", "direccion_entrega": "Calle de prueba"},
+                            headers=headers)
+    assert distinto.status_code == 409
+    assert distinto.get_json()["codigo"] == "CHECKOUT_CLAVE_REUTILIZADA"
+    with client.application.app_context():
+        assert session.query(Pedido).count() == 1

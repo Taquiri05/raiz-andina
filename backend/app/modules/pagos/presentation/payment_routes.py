@@ -26,11 +26,29 @@ def crear_pago(pedido_id: int):
     usuario_id = int(identidad) if identidad else None
     try:
         resultado = crear_servicio_pagos().crear_intento_pago(
-            pedido_id, datos, usuario_id=usuario_id
+            pedido_id, datos, usuario_id=usuario_id,
+            token_seguimiento=request.headers.get("X-Seguimiento-Token"),
         )
-        return jsonify(resultado), 201
+        return jsonify(resultado), 201, {"Cache-Control": "no-store"}
     except ErrorCasoUsoPago as error:
         respuesta = {"error": error.mensaje}
+        if error.codigo:
+            respuesta["codigo"] = error.codigo
         if error.campo:
             respuesta["campo"] = error.campo
         return jsonify(respuesta), error.status_code
+
+
+@bp.route("/<int:pedido_id>/pagos/instrucciones", methods=["GET"])
+@jwt_required(optional=True)
+@swag_from(ruta_openapi("pagos/instrucciones.yml"))
+def instrucciones_pago(pedido_id: int):
+    identidad = get_jwt_identity()
+    try:
+        datos = crear_servicio_pagos().instrucciones_pendientes(
+            pedido_id, usuario_id=int(identidad) if identidad else None,
+            token_seguimiento=request.headers.get("X-Seguimiento-Token"),
+        )
+        return jsonify(datos), 200, {"Cache-Control": "no-store"}
+    except ErrorCasoUsoPago as error:
+        return jsonify({"error": error.mensaje, "codigo": error.codigo}), error.status_code

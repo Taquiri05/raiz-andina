@@ -31,6 +31,8 @@ primera integración de verdad antes de ir a producción.
 import hashlib
 import hmac
 import uuid
+from datetime import datetime, timezone
+from urllib.parse import urlencode, urlsplit
 from typing import Optional
 
 import requests
@@ -78,19 +80,15 @@ def _headers() -> dict:
     return {"Authorization": f"Bearer {_access_token()}", "Content-Type": "application/json"}
 
 
-def _post(path: str, body: dict) -> requests.Response:
-    """
-    POST /v1/payments exige la cabecera `X-Idempotency-Key` (confirmado en el
-    PASO 0 del Paso 11: sin ella, Mercado Pago responde 400 "Header
-    X-Idempotency-Key can't be null" antes de siquiera evaluar el pago) — un
-    valor nuevo por intento, para que un reintento de red de `requests` no
-    duplique el cobro.
-    """
-    headers = {**_headers(), "X-Idempotency-Key": str(uuid.uuid4())}
+def _post(path: str, body: dict, clave: str) -> requests.Response:
+    headers = {**_headers(), "X-Idempotency-Key": clave}
     try:
-        return requests.post(f"{BASE_URL}{path}", json=body, headers=headers, timeout=TIMEOUT_SEGUNDOS)
-    except requests.RequestException as e:
-        raise MercadoPagoError(f"No se pudo contactar a Mercado Pago: {e}") from e
+        respuesta = requests.post(f"{BASE_URL}{path}", json=body, headers=headers, timeout=TIMEOUT_SEGUNDOS)
+    except requests.RequestException as error:
+        raise MercadoPagoError("No se recibió respuesta de Mercado Pago.") from error
+    if respuesta.status_code >= 500 or respuesta.status_code in (408, 409, 425, 429):
+        raise MercadoPagoError("Mercado Pago no confirmó el resultado de la solicitud.")
+    return respuesta
 
 
 def _get(path: str) -> requests.Response:
@@ -108,6 +106,7 @@ def crear_pago(
     descripcion: str,
     referencia_externa: str,
     email: str,
+    intento_id: int | None = None,
 ) -> dict:
     """
     Crea un pago en Mercado Pago (API de Payments clásica, POST
@@ -128,21 +127,44 @@ def crear_pago(
     si el Brick la trae (mejora la tasa de aprobación en LatAm), pero nunca
     el email del cliente.
     """
-    datos_extra = dict(token_o_dato or {})
-    payer_cliente = datos_extra.pop("payer", None) or {}
-    datos_extra.pop("transaction_amount", None)
-    datos_extra.pop("description", None)
-    datos_extra.pop("external_reference", None)
-
+    datos = token_o_dato if isinstance(token_o_dato, dict) else {}
+    permitidos = {"token", "payment_method_id", "installments", "issuer_id"}
+    datos_extra = {clave: datos[clave] for clave in permitidos if clave in datos}
+    if metodo == "PAGOEFECTIVO":
+        datos_extra = {"payment_method_id": "pagoefectivo_atm"}
+    elif metodo == "YAPE":
+        datos_extra["payment_method_id"] = "yape"
+    payer_cliente = datos.get("payer")
+    identificacion = payer_cliente.get("identification") if isinstance(payer_cliente, dict) else None
     body = {
         **datos_extra,
         "transaction_amount": float(monto),
         "description": descripcion,
         "external_reference": referencia_externa,
-        "payer": {**payer_cliente, "email": email},
+        "payer": {"email": email},
     }
-    respuesta = _post("/v1/payments", body)
-    return _normalizar_pago(respuesta)
+    if isinstance(identificacion, dict):
+        body["payer"]["identification"] = identificacion
+    if intento_id is not None:
+        body["metadata"] = {"raiz_intento_id": str(intento_id)}
+    clave = (uuid.uuid5(uuid.NAMESPACE_URL, f"raiz-andina/pagos/{referencia_externa}/{intento_id}")
+             if intento_id is not None else uuid.uuid4())
+    return _normalizar_pago(_post("/v1/payments", body, str(clave)))
+
+
+def buscar_intento(codigo: str, intento_id: int) -> dict | None:
+    query = urlencode({"external_reference": codigo, "limit": 50})
+    respuesta = _get(f"/v1/payments/search?{query}")
+    if respuesta.status_code != 200:
+        raise MercadoPagoError("No se pudo recuperar el intento de pago.")
+    datos = _cuerpo_json(respuesta)
+    candidatos = [
+        pago["id"] for pago in datos.get("results", [])
+        if pago.get("id") is not None and pago.get("external_reference") == codigo
+        and str((pago.get("metadata") or {}).get("raiz_intento_id")) == str(intento_id)
+    ]
+    return consultar_pago(candidatos[0]) if len(candidatos) == 1 else None
+
 
 
 def consultar_pago(payment_id) -> dict:
@@ -169,13 +191,27 @@ def _instrucciones_pago(datos: dict) -> Optional[dict]:
     """
     detalles = datos.get("transaction_details") or {}
     url = detalles.get("external_resource_url")
-    if not url:
+    vencimiento = datos.get("date_of_expiration")
+    if vencimiento:
+        try:
+            fecha = datetime.fromisoformat(vencimiento)
+            if fecha.tzinfo is None or fecha <= datetime.now(timezone.utc):
+                return None
+        except (TypeError, ValueError):
+            return None
+    if not isinstance(url, str):
         return None
-    return {
-        "url": url,
-        "referencia": detalles.get("payment_method_reference_id"),
-        "vencimiento": datos.get("date_of_expiration"),
-    }
+    try:
+        recurso = urlsplit(url)
+        host = recurso.hostname or ""
+        permitidos = ("mercadopago.com.pe", "mercadopago.com", "pagoefectivo.pe")
+        if (recurso.scheme != "https" or recurso.username or recurso.password or recurso.port not in (None, 443)
+                or not any(host == dominio or host.endswith("." + dominio) for dominio in permitidos)):
+            return None
+    except ValueError:
+        return None
+    return {"url": url, "referencia": detalles.get("payment_method_reference_id"), "vencimiento": vencimiento}
+
 
 
 def _normalizar_pago(respuesta: requests.Response, es_consulta: bool = False) -> dict:
@@ -212,6 +248,14 @@ def _normalizar_pago(respuesta: requests.Response, es_consulta: bool = False) ->
         "exitoso": exitoso,
         "codigo_error": datos.get("status_detail") if exitoso is False else None,
         "instrucciones": _instrucciones_pago(datos) if exitoso is None else None,
+        **({
+            "identidad": {
+                "pedido": datos.get("external_reference"),
+                "monto": datos.get("transaction_amount"),
+                "moneda": datos.get("currency_id"),
+                "intento": (datos.get("metadata") or {}).get("raiz_intento_id"),
+            },
+        } if es_consulta else {}),
     }
 
 
@@ -273,6 +317,7 @@ class MercadoPagoPasarela(PasarelaPago):
         descripcion: str,
         referencia_externa: str,
         email: str,
+        intento_id: int | None = None,
     ) -> dict:
         return crear_pago(
             monto=monto,
@@ -281,7 +326,11 @@ class MercadoPagoPasarela(PasarelaPago):
             descripcion=descripcion,
             referencia_externa=referencia_externa,
             email=email,
+            intento_id=intento_id,
         )
+
+    def buscar_intento(self, codigo: str, intento_id: int) -> dict | None:
+        return buscar_intento(codigo, intento_id)
 
     def consultar_pago(self, payment_id: str) -> dict:
         return consultar_pago(payment_id)

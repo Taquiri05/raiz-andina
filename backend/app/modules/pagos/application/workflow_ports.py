@@ -23,6 +23,12 @@ class EventoWebhook(Protocol):
 class RepositorioPedidosPago(Protocol):
     """Pedidos que se pueden cobrar mediante la aplicación."""
 
+    def obtener_para_cobro(self, pedido_id: int) -> PedidoDePago | None:
+        """Serializa la reserva de nuevos intentos por pedido."""
+
+    def plazo_pago_minutos(self) -> int:
+        """Plazo de cobro a distancia configurado en Pedidos."""
+
     def obtener(self, pedido_id: int) -> PedidoDePago | None:
         """Busca el pedido cuyo total define el cobro."""
 
@@ -64,6 +70,9 @@ class RepositorioOperativoPagos(RepositorioPagos, Protocol):
     ) -> PagoPendiente:
         """Prepara un intento para el commit de la UoW."""
 
+    def pendiente_del_pedido(self, pedido_id: int) -> PagoPendiente | None:
+        """Lee el intento activo del pedido."""
+
     def serializar(self, pago: PagoPendiente) -> dict[str, Any]:
         """Convierte el intento al contrato HTTP vigente."""
 
@@ -75,8 +84,8 @@ class RepositorioOperativoPagos(RepositorioPagos, Protocol):
     ) -> list[int]:
         """Enumera intentos que aún pueden consultarse al proveedor."""
 
-    def mp_payment_id_pendiente_de_pedido(self, codigo_pedido: str) -> str | None:
-        """Id del proveedor del intento en línea pendiente más reciente del pedido, si existe."""
+    def intento_pendiente_por_codigo(self, codigo_pedido: str) -> PagoPendiente | None:
+        """Último intento en línea pendiente de un pedido, si existe."""
 
 
 class LimitadorFrecuencia(Protocol):

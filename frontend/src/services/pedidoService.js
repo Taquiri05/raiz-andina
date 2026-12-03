@@ -2,7 +2,9 @@ import api from "./api";
 
 export const pedidoService = {
   /** POST /api/pedidos — Crea un pedido delivery/recojo (RF-PED-01 a 03). */
-  crear: (datos) => api.post("/pedidos", datos).then((r) => r.data),
+  crear: (datos, clave) =>
+    (clave ? api.post("/pedidos", datos, { headers: { "Idempotency-Key": clave } }) : api.post("/pedidos", datos))
+      .then((r) => r.data),
 
   /** GET /api/pedidos/mis-pedidos - Historial privado paginado del CLIENTE. */
   listarMisPedidos: (pagina = 1, porPagina = 10) =>

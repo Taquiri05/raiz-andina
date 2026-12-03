@@ -7,9 +7,9 @@ import { Button } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Spinner";
 import { useConsultaSeguimiento } from "@/hooks/useConsultaSeguimiento";
 import { pagoService } from "@/services/pagoService";
-import { eliminarTokenSeguimiento, obtenerTokenSeguimiento } from "@/services/seguimientoTokenStorage";
+import { obtenerTokenSeguimiento } from "@/services/seguimientoTokenStorage";
 import { useAuthStore } from "@/store/authStore";
-import { estadoPedidoFinal } from "@/utils/seguimientoPedido";
+import { accionPagoPedido, estadoPedidoFinal } from "@/utils/seguimientoPedido";
 
 const AVISOS_DEVOLUCION = {
   EN_CURSO: "Tu pedido venció, pero recibimos tu pago. Ya lo estamos devolviendo.",
@@ -28,8 +28,9 @@ export default function SeguimientoPedidoPage() {
   const [conectado, setConectado] = useState(false);
   const pedidoId = pedido?.id;
   const finalizado = estadoPedidoFinal(pedido?.estado);
-  const pagoFallido = pedido?.estado_pago !== "CONFIRMADO" && pedido?.ultimo_pago?.estado === "FALLIDO";
-  const pagoPendiente = pedido?.estado_pago === "PENDIENTE" && !finalizado && !pagoFallido;
+  const accionPago = accionPagoPedido(pedido);
+  const pagoFallido = accionPago === "REINTENTAR";
+  const pagoPendiente = accionPago && !pagoFallido;
   const avisoDevolucion = pedido?.estado === "CANCELADO" && AVISOS_DEVOLUCION[pedido.devolucion];
 
   useEffect(() => {
@@ -37,10 +38,6 @@ export default function SeguimientoPedidoPage() {
     const intervalo = window.setInterval(cargar, 6000);
     return () => window.clearInterval(intervalo);
   }, [pagoPendiente, cargar]);
-
-  useEffect(() => {
-    if (finalizado) eliminarTokenSeguimiento(codigo);
-  }, [codigo, finalizado]);
 
   useEffect(() => {
     setConectado(false);
@@ -96,7 +93,16 @@ export default function SeguimientoPedidoPage() {
           )}
           {pagoPendiente && (
             <Alert variant="info">
-              {pedido.ultimo_pago?.estado === "PENDIENTE" ? "Estamos confirmando tu pago con Mercado Pago. Esta pantalla se actualiza sola." : "El pago de tu pedido está pendiente."}
+              <p className="mb-3">
+                {accionPago === "PAGAR" ? "Aún no has iniciado el pago de este pedido."
+                  : accionPago === "INSTRUCCIONES" ? "Consulta las instrucciones del ticket que ya generaste."
+                    : "Estamos verificando el pago con Mercado Pago. Esta pantalla se actualiza sola."}
+              </p>
+              <Button type="button" variant="orange" size="sm"
+                onClick={accionPago === "CONSULTAR" ? cargar : reintentarPago}>
+                {accionPago === "PAGAR" ? "Pagar ahora"
+                  : accionPago === "INSTRUCCIONES" ? "Ver instrucciones" : "Consultar estado"}
+              </Button>
             </Alert>
           )}
         </>

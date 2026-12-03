@@ -17,3 +17,14 @@ export function normalizarPedidoSeguimiento(pedido, codigoRuta) {
 }
 
 export const estadoPedidoFinal = (estado) => estado === "ENTREGADO" || estado === "CANCELADO";
+
+
+export function accionPagoPedido(pedido) {
+  if (!pedido || !["RECOJO", "DELIVERY"].includes(pedido.modalidad)
+      || pedido.estado !== "RECIBIDO" || pedido.estado_pago !== "PENDIENTE") return null;
+  const intento = pedido.ultimo_pago;
+  if (!intento) return "PAGAR";
+  if (intento.estado === "FALLIDO") return "REINTENTAR";
+  if (intento.estado !== "PENDIENTE") return null;
+  return intento.metodo === "PAGOEFECTIVO" ? "INSTRUCCIONES" : "CONSULTAR";
+}
