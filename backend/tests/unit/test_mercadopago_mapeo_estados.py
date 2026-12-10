@@ -76,9 +76,70 @@ def mp_http(app, monkeypatch):
 
 def _crear_intento(pedido):
     return pago_service.crear_intento_pago(
-        pedido.id, {"metodo": "TARJETA", "monto": 38.50, "token_pago": {"token": "tkn"}},
+        pedido.id, {"metodo": "TARJETA", "monto": 38.50,
+                    "token_pago": {"token": "tkn", "payment_method_id": "visa", "installments": 1}},
         token_seguimiento=pedido.token_seguimiento,
     )
+
+
+@pytest.mark.parametrize(("metodo", "dato"), [
+    ("PAGOEFECTIVO", None),
+    ("TARJETA", {"token": "simulado", "payment_method_id": " PAGOEFECTIVO_ATM "}),
+    ("YAPE", {"token": "simulado", "payment_method_id": " PAGOEFECTIVO_ATM "}),
+])
+def test_adaptador_no_envia_creacion_de_cip(app, mp_http, metodo, dato):
+    with app.app_context(), pytest.raises(mercadopago.MercadoPagoError):
+        mercadopago.crear_pago(
+            monto=38.50, metodo=metodo, token_o_dato=dato, descripcion="Pedido de prueba",
+            referencia_externa="RAIZ-PRUEBA", email="qa@example.test", intento_id=1,
+        )
+    assert "solicitud" not in mp_http
+
+
+@pytest.mark.parametrize(("metodo", "id_enviado", "id_esperado"), [
+    ("TARJETA", "visa", "visa"),
+    ("YAPE", "yape", "yape"),
+    ("YAPE", None, "yape"),
+    ("YAPE", "visa", "yape"),
+])
+def test_adaptador_conserva_tarjeta_y_yape(app, mp_http, metodo, id_enviado, id_esperado):
+    mp_http["respuesta"] = _RespuestaFalsa(_pago_mp("pending", "pending_contingency"))
+    with app.app_context():
+        resultado = mercadopago.crear_pago(
+            monto=38.50, metodo=metodo,
+            token_o_dato={"token": "simulado", "payment_method_id": id_enviado, "installments": 1},
+            descripcion="Pedido de prueba", referencia_externa="RAIZ-PRUEBA",
+            email="qa@example.test", intento_id=1,
+        )
+    assert resultado["id"] == 987654321
+    assert mp_http["solicitud"]["json"]["payment_method_id"] == id_esperado
+    assert mp_http["solicitud"]["json"]["token"] == "simulado"
+    assert mp_http["solicitud"]["headers"]["X-Idempotency-Key"]
+
+
+@pytest.mark.parametrize("tipo_brick", ["DNI", "CE", "C.E", "RUC", "Otro"])
+def test_tarjeta_reenvia_identificacion_sin_reescribir_el_brick(app, mp_http, tipo_brick):
+    mp_http["respuesta"] = _RespuestaFalsa(_pago_mp("pending", "pending_contingency"))
+    with app.app_context():
+        mercadopago.crear_pago(
+            monto=38.50, metodo="TARJETA",
+            token_o_dato={"token": "simulado", "payment_method_id": "visa", "installments": 1,
+                          "issuer_id": "310", "payer": {"identification": {"type": tipo_brick, "number": "12345678"}}},
+            descripcion="Pedido de prueba", referencia_externa="RAIZ-PRUEBA",
+            email="qa@example.test",
+        )
+    datos = mp_http["solicitud"]["json"]
+    assert datos["payer"]["identification"] == {"type": tipo_brick, "number": "12345678"}
+    assert datos["issuer_id"] == "310"
+
+
+def test_busqueda_retorna_none_solo_si_la_respuesta_valida_no_tiene_resultados(app, mp_http, monkeypatch):
+    with app.app_context():
+        monkeypatch.setattr(mercadopago.requests, "get", lambda *_a, **_kw: _RespuestaFalsa({"results": []}, 200))
+        assert mercadopago.buscar_intento("RAIZ-PRUEBA", 4) is None
+        monkeypatch.setattr(mercadopago.requests, "get", lambda *_a, **_kw: _RespuestaFalsa({}, 200))
+        with pytest.raises(mercadopago.MercadoPagoError):
+            mercadopago.buscar_intento("RAIZ-PRUEBA", 4)
 
 
 class TestNormalizarPago:

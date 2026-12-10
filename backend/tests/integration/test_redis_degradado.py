@@ -75,7 +75,7 @@ def test_crear_pedido_y_pago_persisten_con_redis_caido(
         json={
             "metodo": "TARJETA",
             "monto": respuesta_pedido.get_json()["total"],
-            "token_pago": "tkn_redis_caido",
+            "token_pago": {"token": "tkn_redis_caido", "payment_method_id": "visa", "installments": 1},
         },
     )
     assert respuesta_pago.status_code == 201

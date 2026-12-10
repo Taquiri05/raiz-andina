@@ -8,6 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from app.models.fidelizacion import CatalogoCupon, CuentaFidelizacion, Cupon, MovimientoPuntos
 from app.models.parametro import Parametro
 from app.models.pedido import Pedido
+from app.models.usuario import Usuario
 
 
 class CuentasFidelizacionSqlAlchemy:
@@ -250,8 +251,8 @@ class PedidosFidelizacionSqlAlchemy:
         fila = self._session.execute(
             select(
                 Pedido.id, Pedido.codigo, Pedido.usuario_id, Pedido.total, Pedido.modalidad,
-                Pedido.estado, Pedido.estado_pago, Pedido.cupon_id,
-            ).where(Pedido.id == pedido_id)
+                Pedido.estado, Pedido.estado_pago, Pedido.cupon_id, Usuario.rol.label("rol_titular"),
+            ).outerjoin(Usuario, Usuario.id == Pedido.usuario_id).where(Pedido.id == pedido_id)
         ).first()
         return None if fila is None else dict(fila._mapping)
 

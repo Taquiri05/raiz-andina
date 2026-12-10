@@ -1,8 +1,19 @@
 tags:
 - Para llevar
 summary: Crear un pedido para llevar (flujo heredado)
-description: Público. Siempre se registra en la sede 1 con modalidad RECOJO. token_seguimiento se devuelve una sola
-  vez.
+description: Registra un recojo en la sede principal. Con una clave de checkout se recupera el mismo pedido al reintentar.
+  El JWT identifica al titular del pedido. El nombre y teléfono del destinatario se guardan aparte en
+  invitado_nombre e invitado_telefono. La respuesta incluye un token de seguimiento para el invitado.
+security:
+- {}
+- BearerAuth: []
+parameters:
+- name: Idempotency-Key
+  in: header
+  description: UUID v4 del checkout. Reutilizarlo al reenviar los mismos datos.
+  schema:
+    type: string
+    format: uuid
 requestBody:
   required: true
   content:
@@ -58,20 +69,20 @@ responses:
           id: 45
           codigo: RAIZ-7K3M9Q
           sede_id: 1
-          usuario_id: 12
-          invitado_nombre: null
-          invitado_telefono: null
+          usuario_id: null
+          invitado_nombre: Ana Quispe
+          invitado_telefono: '987654321'
           invitado_email: null
-          modalidad: DELIVERY
-          direccion_entrega: Jr. Lima 450, Ayacucho
-          referencia: Frente al parque
+          modalidad: RECOJO
+          direccion_entrega: null
+          referencia: null
           notas: null
           estado: RECIBIDO
           estado_pago: PENDIENTE
           subtotal: 57.0
           descuento: 0.0
-          costo_delivery: 5.0
-          total: 62.0
+          costo_delivery: 0.0
+          total: 57.0
           tiempo_estimado_min: 35
           estado_cambiado_at: null
           entregado_at: null
@@ -108,6 +119,13 @@ responses:
           json_mal_formado:
             value:
               error: The browser (or proxy) sent a request that this server could not understand.
+  '401':
+    $ref: '#/components/responses/NoAutenticado'
+  '403':
+    description: El personal de otra sede no puede registrar un pedido en la sede principal.
+  '409':
+    description: El checkout ya pertenece a otros datos o la sede está inactiva (SEDE_INACTIVA).
+      Recuperar el mismo pedido por su clave sigue permitido.
   '415':
     $ref: '#/components/responses/CuerpoNoJson'
   '422':

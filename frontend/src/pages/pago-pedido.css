@@ -132,7 +132,7 @@
 .pago-pagina .pago-formulario-cuerpo { display: grid; gap: .85em; padding: 0; }
 .pago-brick { min-width: 0; max-width: 100%; }
 .pago-formulario details dl { overflow-wrap: anywhere; }
-.pago-yape, .pago-efectivo, .pago-instrucciones { display: grid; gap: .8em; }
+.pago-yape, .pago-instrucciones { display: grid; gap: .8em; }
 .pago-instrucciones p, .pago-vencimiento { color: var(--pago-suave); }
 .pago-referencia { padding: .8em; border-radius: .55em; background: #f7ddc1; color: var(--pago-acento); text-align: center; overflow-wrap: anywhere; }
 .pago-referencia p { font-size: .88em; font-weight: 750; }
@@ -175,4 +175,187 @@
   .pago-titulo { gap: .6em; }
   .pago-sello { width: 2.1em; height: 2.1em; }
   .pago-sello svg { width: 1.25em; height: 1.25em; }
+}
+
+/* Checkout con la portada original de la sede. */
+.pago-pagina--checkout {
+  position: relative;
+  isolation: isolate;
+  padding-block: clamp(.85rem, 2.1vw, 2.4rem);
+  background: #27170e;
+}
+
+.pago-pagina--checkout::before, .pago-portada {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.pago-portada {
+  z-index: -2;
+  object-fit: cover;
+  object-position: 58% center;
+}
+
+.pago-pagina--checkout::before {
+  z-index: -1;
+  background: linear-gradient(90deg, rgb(30 16 8 / 84%), rgb(30 16 8 / 52%) 65%, rgb(30 16 8 / 30%));
+  content: "";
+}
+
+.pago-pagina--checkout .pago-contenido {
+  width: min(calc(100% - 2 * clamp(.75rem, 4.5vw, 8rem)), 110rem);
+  padding: clamp(.9rem, 2.3vw, 3.25rem);
+  border: 1px solid #f1ddc9;
+  border-radius: clamp(.9rem, 1.45vw, 1.7rem);
+  background: #fbf1e4;
+  box-shadow: 0 20px 65px #24110655;
+}
+
+.pago-pagina--checkout .pago-cabecera { border: 0; background: transparent; }
+.pago-pagina--checkout .pago-titulo {
+  justify-content: center;
+  width: auto;
+  padding: 0;
+  text-align: center;
+}
+
+.pago-pagina--checkout .pago-titulo h1 {
+  display: flex;
+  gap: .44em;
+  justify-content: center;
+  align-items: center;
+  font-size: clamp(1.75rem, 3vw, 4rem);
+}
+
+.pago-pagina--checkout .pago-titulo h1 svg {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  color: var(--pago-acento);
+}
+.pago-pagina--checkout .pago-titulo p { margin-top: .25em; font-size: .84em; }
+.pago-pagina--checkout .pago-titulo .pago-subtitulo { font-size: 1em; text-wrap: balance; }
+
+.pago-pagina--checkout .pago-cabecera::after {
+  display: block;
+  width: min(36%, 22em);
+  height: 1px;
+  margin: .82em auto .1em;
+  background: linear-gradient(90deg, transparent, #bb7544 20% 80%, transparent);
+  content: "";
+}
+
+.pago-pagina--checkout .pago-grilla { gap: clamp(.85rem, 1.5vw, 1.55rem); }
+.pago-pagina--checkout .pago-panel {
+  padding: clamp(.8rem, 1.6vw, 1.8rem);
+  border-color: #ead7c3;
+  background: #fff7ee;
+}
+
+.pago-pagina--checkout .pago-metodos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pago-pagina--checkout .pago-metodo {
+  position: relative;
+  grid-template: "icono texto" 1fr / auto minmax(0, 1fr);
+  align-items: start;
+  gap: .65em .85em;
+  min-height: 7.3em;
+  padding: .8em;
+  border-color: #d9a987;
+}
+
+.pago-pagina--checkout .pago-metodo[aria-pressed="true"] { border-color: var(--pago-acento); }
+.pago-pagina--checkout .pago-metodo-icono { grid-area: icono; width: 2.9em; }
+.pago-pagina--checkout .pago-metodo-texto { grid-area: texto; min-width: 0; }
+.pago-pagina--checkout .pago-metodo-texto strong { padding-inline-end: 1.15em; }
+.pago-pagina--checkout .pago-metodo-texto small { margin-top: .32em; }
+.pago-pagina--checkout .pago-metodo-marca { position: absolute; top: .68em; right: .68em; }
+
+.pago-metodo-icono img { width: 85%; height: 85%; object-fit: contain; }
+.pago-pagina--checkout .pago-metodo-icono:has(img) { overflow: hidden; background: #fff; }
+
+.pago-marcas-tarjeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .3em;
+  margin-top: .3em;
+}
+
+.pago-marcas-tarjeta img {
+  width: auto;
+  height: 1.25em;
+  max-width: 2.35em;
+  padding: .06em .12em;
+  border-radius: .15em;
+  background: #fff;
+  object-fit: contain;
+}
+
+.pago-pagina--checkout .pago-plato-nombre { flex: 1; }
+.pago-pagina--checkout .pago-plato-subtotal { flex: none; font-variant-numeric: tabular-nums; }
+.pago-pagina--checkout .pago-platos li :is(.pago-plato-nombre, .pago-plato-subtotal) {
+  padding: 0;
+  background: none;
+  font-weight: 600;
+}
+
+.pago-proveedor {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: .55em;
+  margin-top: .75em;
+  padding: .7em;
+  border: 1px solid #eddfd0;
+  border-radius: .55em;
+  background: #fffaf4;
+}
+
+.pago-proveedor img { width: 3.25em; height: 3.25em; object-fit: contain; }
+
+.pago-yape-intro {
+  display: flex;
+  align-items: center;
+  gap: .7em;
+  padding: .6em .8em;
+  border: 1px solid #e5d2ec;
+  border-radius: .55em;
+  background: #f5eaf8;
+  color: #452f50;
+}
+
+.pago-yape-intro svg { flex: none; width: 1.45em; height: 1.45em; color: #765487; }
+.pago-yape-intro p { font-size: .88em; }
+.pago-yape-campos { display: grid; gap: .65em 1em; }
+
+.pago-pagina--checkout .pago-formulario input {
+  min-height: 48px;
+  border: 1px solid #d7a783;
+  border-radius: .6rem;
+  background: #fffaf3;
+  box-shadow: none;
+}
+
+.pago-pagina--checkout .pago-formulario input[aria-invalid="true"] { border-color: var(--ra-error); }
+.pago-pagina--checkout [data-tarjeta-fallo] { padding: .85em; border: 1px solid #e9d5c0; border-radius: .7em; }
+.pago-pagina--checkout .pago-seguridad-pie { margin-block: .1em; }
+
+@media (min-width: 34rem) {
+  .pago-yape-campos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 53.01rem) {
+  .pago-pagina--checkout .pago-grilla { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+}
+
+@media (max-width: 39rem) {
+  .pago-pagina--checkout .pago-metodo {
+    grid-template: "icono" auto "texto" 1fr / minmax(0, 1fr);
+    gap: .5em;
+    padding: .55em;
+  }
+  .pago-pagina--checkout .pago-metodo-texto strong { padding-inline-end: 0; }
+  .pago-marcas-tarjeta img { height: 1em; max-width: 1.85em; }
 }

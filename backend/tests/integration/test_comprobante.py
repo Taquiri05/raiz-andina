@@ -234,6 +234,24 @@ class TestCorreoMemoria:
         assert _enviar(pago_id) == "omitido: el pedido no tiene correo"
         assert enviador.enviados == []
 
+    @pytest.mark.parametrize("estado", ["CONFIRMADO", "REEMBOLSADO"])
+    def test_takeaway_del_mozo_omite_su_correo(
+        self, client, session, pedido_pedidos, enviador, token_mozo, estado
+    ):
+        from app.models.usuario import Usuario
+
+        pedido = session.get(Pedido, pedido_pedidos.id)
+        pedido.usuario_id = Usuario.query.filter_by(email="mozo1@prueba.com").one().id
+        pedido.modalidad = "RECOJO"
+        pedido.invitado_email = None
+        session.commit()
+
+        pago_id = _pago(session, pedido.id, estado=estado)
+        servicio = crear_servicio_comprobantes()
+        enviar = servicio.enviar_por_correo if estado == "CONFIRMADO" else servicio.enviar_correo_reembolso
+        assert enviar(pago_id) == "omitido: el pedido no tiene correo"
+        assert enviador.enviados == []
+
     def test_pago_presencial_no_envia(self, client, session, pedido_pedidos, enviador):
         pago_id = _pago(session, pedido_pedidos.id, canal="PRESENCIAL", metodo="EFECTIVO")
         assert _enviar(pago_id).startswith("omitido")

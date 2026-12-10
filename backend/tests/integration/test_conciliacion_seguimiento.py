@@ -13,19 +13,24 @@ class _PasarelaSimulada:
         self.respuesta = {"encontrado": True, "exitoso": None}
         self.error = None
 
+    def consultar_pago(self, payment_id):
+        self.llamadas.append(payment_id)
+        if self.error:
+            raise self.error
+        return {**self.respuesta, "id": payment_id}
+
+    def crear_pago(self, **datos):
+        pytest.fail("El seguimiento no debe iniciar un pago.")
+
+    def verificar_webhook(self, **datos):
+        return False
+
 
 @pytest.fixture
 def mp(client, monkeypatch):
     """Mercado Pago simulado: cuenta consultas y devuelve la respuesta configurada."""
     simulada = _PasarelaSimulada()
-
-    def consultar(payment_id):
-        simulada.llamadas.append(payment_id)
-        if simulada.error:
-            raise simulada.error
-        return {**simulada.respuesta, "id": payment_id}
-
-    monkeypatch.setattr(client.application.extensions["pasarela_pago"], "consultar_pago", consultar)
+    monkeypatch.setitem(client.application.extensions, "pasarela_pago", simulada)
     monkeypatch.setattr(sockets.socketio, "emit", lambda *a, **k: None)
     client.application.extensions["redis"].flushall()
     return simulada

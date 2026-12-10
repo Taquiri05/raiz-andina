@@ -13,6 +13,8 @@ from app.utils.exceptions import ServiceError
 
 
 def _datos_pago(monto=38.50, metodo="TARJETA", token_pago="tkn_test_123"):
+    if isinstance(token_pago, str):
+        token_pago = {"token": token_pago, "payment_method_id": "visa", "installments": 1}
     return {"metodo": metodo, "monto": monto, "token_pago": token_pago}
 
 
@@ -103,23 +105,17 @@ class TestCrearIntentoPago:
                 pago_service.crear_intento_pago(9999, _datos_pago())
             assert exc.value.status_code == 404
 
-    def test_pagoefectivo_no_exige_token_y_queda_pendiente(self, app, pedido_pedidos, monkeypatch):
-        monkeypatch.setattr(
-            app.extensions["pasarela_pago"],
-            "crear_pago",
-            lambda **kw: {"id": "mp_pe_1", "exitoso": None, "codigo_error": None},
-        )
-        with app.app_context():
-            resultado = pago_service.crear_intento_pago(
+    def test_rechaza_crear_pagoefectivo_antes_de_reservar(self, app, pedido_pedidos, monkeypatch):
+        def prohibido(**_):
+            pytest.fail("No se debe crear PagoEfectivo")
+
+        monkeypatch.setattr(app.extensions["pasarela_pago"], "crear_pago", prohibido)
+        with app.app_context(), pytest.raises(ServiceError) as exc:
+            pago_service.crear_intento_pago(
                 pedido_pedidos.id, _datos_pago(metodo="PAGOEFECTIVO", token_pago=None),
                 token_seguimiento=pedido_pedidos.token_seguimiento,
             )
-            assert resultado["estado"] == "PENDIENTE"
-
-            from app.models.pago import Pago
-
-            pago = Pago.query.filter_by(pedido_id=pedido_pedidos.id).first()
-            assert pago.mp_payment_id == "mp_pe_1"
+        assert exc.value.status_code == 400
 
     def test_invitado_puede_pagar_su_pedido_con_token(
         self, app, pedido_pedidos, monkeypatch

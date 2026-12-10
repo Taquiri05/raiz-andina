@@ -1,6 +1,6 @@
 tags: [Pagos]
 summary: Recuperar las instrucciones del PagoEfectivo activo
-description: Consulta el ticket del intento existente. Requiere el JWT del propietario o el token del invitado y no crea otro intento.
+description: Solo recupera tickets vigentes de intentos de PagoEfectivo anteriores. Requiere el JWT del propietario o el token del invitado y no crea pagos.
 security:
 - {}
 - BearerAuth: []
@@ -17,7 +17,7 @@ parameters:
     type: string
 responses:
   '200':
-    description: Instrucciones del ticket vigente o null si el proveedor aún no las entrega.
+    description: Instrucciones del ticket vigente o null si una consulta exitosa aún no encuentra el intento o sus instrucciones.
     content:
       application/json:
         schema:
@@ -47,4 +47,4 @@ responses:
   '429':
     description: Consulta reciente del mismo ticket.
   '502':
-    description: No se pudo verificar el ticket con la pasarela.
+    description: Falló la consulta a la pasarela o el proveedor devolvió una respuesta inválida.

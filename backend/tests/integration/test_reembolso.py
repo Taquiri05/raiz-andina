@@ -15,6 +15,7 @@ from app.models.pago import Pago
 from app.models.pedido import Pedido
 from app.models.receta import Receta
 from app.models.usuario import Usuario
+from app.modules.pagos.application.anulacion import ANULADO
 from app.modules.pagos.application.reembolso import ErrorPasarelaReembolso, RechazoPasarelaReembolso, ResultadoPasarela
 from app.services import pago_service
 
@@ -48,6 +49,19 @@ def pasarela(app):
     app.extensions["selector_reembolso"] = SelectorFijo(falsa)
     yield falsa
     app.extensions.pop("selector_reembolso", None)
+
+
+@pytest.fixture
+def anulaciones(app, monkeypatch):
+    llamadas = []
+
+    class AnulacionFalsa:
+        def anular(self, mp_payment_id):
+            llamadas.append(mp_payment_id)
+            return ANULADO
+
+    monkeypatch.setitem(app.extensions, "selector_anulacion", SelectorFijo(AnulacionFalsa()))
+    return llamadas
 
 
 @pytest.fixture

@@ -19,8 +19,9 @@ class PedidosApplicationService:
     operaciones: OperacionesPedidos
     sedes: ConsultaSedePedidos | None = None
 
-    def crear_pedido_takeaway(self, datos: dict) -> dict:
-        return self.operaciones.crear_pedido_takeaway(datos)
+    def crear_pedido_takeaway(self, datos: dict, usuario_id: int | None = None,
+                             intento: str | None = None) -> dict:
+        return self.operaciones.crear_pedido_takeaway(datos, usuario_id, intento)
 
     def crear_pedido(self, datos: dict, usuario_id: int | None = None, intento: str | None = None) -> dict:
         if intento:

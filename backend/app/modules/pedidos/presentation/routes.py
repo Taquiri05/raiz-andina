@@ -18,6 +18,7 @@ from app.modules.pedidos.application.cancelar_cliente import CredencialesCliente
 from app.modules.pedidos.bootstrap import crear_cancelar_pedido_cliente, crear_repetir_pedido, crear_servicio_pedidos
 from app.modules.pagos.workflow_bootstrap import crear_servicio_pagos
 from app.modules.pedidos.domain.errores import ErrorPedidos
+from app.modules.pedidos.domain.sede import SEDE_TAKEAWAY
 
 takeaway_service = crear_servicio_pedidos()
 repetir_pedido = crear_repetir_pedido()
@@ -59,7 +60,20 @@ def _credenciales_seguimiento():
     }
 
 
+def _intento_checkout():
+    intento = request.headers.get("Idempotency-Key")
+    if intento is not None:
+        try:
+            clave = UUID(intento)
+            if clave.version != 4 or str(clave) != intento:
+                raise ValueError()
+        except ValueError:
+            raise ServiceError("Clave de checkout inválida.", 400, codigo="CHECKOUT_CLAVE_INVALIDA") from None
+    return intento
+
+
 @bp.route("", methods=["POST"])
+@jwt_required(optional=True)
 @swag_from(ruta_openapi("takeaway/crear.yml"))
 def crear():
     """POST /api/takeaway — Crear pedido takeaway."""
@@ -70,8 +84,16 @@ def crear():
         return jsonify({"error": "Datos inválidos", "detalles": err.messages}), 400
 
     try:
-        pedido = takeaway_service.crear_pedido_takeaway(datos)
-        return jsonify(pedido), 201
+        identidad = get_jwt_identity()
+        claims = get_jwt() if identidad else {}
+        if claims.get("rol") in ("MOZO", "COCINA", "ADMIN_SEDE") and claims.get("sede_id") != SEDE_TAKEAWAY:
+            raise ErrorPedidos("No tiene acceso a los pedidos de esta sede.", 403, "SEDE_NO_AUTORIZADA")
+        pedido = takeaway_service.crear_pedido_takeaway(
+            datos, usuario_id=int(identidad) if identidad else None, intento=_intento_checkout(),
+        )
+        return jsonify(pedido), 201, {"Cache-Control": "no-store"}
+    except ErrorPedidos as e:
+        return _responder_error_pedidos(e)
     except ServiceError as e:
         return _manejar_error(e)
 
@@ -171,16 +193,8 @@ def crear_pedido():
         except ValidationError as err:
             return jsonify({"error": "Datos de invitado inválidos", "detalles": err.messages}), 400
 
-    intento = request.headers.get("Idempotency-Key")
-    if intento is not None:
-        try:
-            clave = UUID(intento)
-            if clave.version != 4 or str(clave) != intento:
-                raise ValueError()
-        except ValueError:
-            return jsonify({"error": "Clave de checkout inválida.", "codigo": "CHECKOUT_CLAVE_INVALIDA"}), 400
     try:
-        pedido = takeaway_service.crear_pedido(datos, usuario_id=usuario_id, intento=intento)
+        pedido = takeaway_service.crear_pedido(datos, usuario_id=usuario_id, intento=_intento_checkout())
         return jsonify(pedido), 201, {"Cache-Control": "no-store"}
     except ErrorPedidos as e:
         return _responder_error_pedidos(e)

@@ -3,7 +3,7 @@ tags:
 summary: Crear un intento de pago para un pedido
 description: 'Registra un intento de pago en Mercado Pago. El monto cobrado siempre es el total del pedido calculado
   por el servidor (el campo monto del cuerpo se exige por compatibilidad pero se ignora). TARJETA y YAPE requieren
-  token_pago (lo genera el Payment Brick de Mercado Pago); PAGOEFECTIVO no. JWT opcional: un pedido de cliente solo
+  token_pago (lo genera el SDK de Mercado Pago). JWT opcional: un pedido de cliente solo
   puede pagarlo su dueño; un invitado necesita X-Seguimiento-Token. Se conserva un intento activo por pedido.
   El estado final proviene del webhook o de la conciliación verificada.'
 security:
@@ -31,56 +31,52 @@ requestBody:
         required:
         - metodo
         - monto
+        - token_pago
         properties:
           metodo:
             type: string
             enum:
             - TARJETA
             - YAPE
-            - PAGOEFECTIVO
           monto:
             type: number
             format: float
             minimum: 0.01
             description: Se ignora; se cobra pedidos.total.
           token_pago:
-            nullable: true
-            description: Dato del Payment Brick de Mercado Pago (token de tarjeta o Yape). Obligatorio
-              para TARJETA y YAPE.
+            type: object
+            minProperties: 1
+            description: >-
+              Datos del SDK de Mercado Pago. Para tarjeta, payment_method_id debe identificar
+              una marca de tarjeta admitida. Para Yape, el servidor fija el identificador yape.
+              PagoEfectivo se conserva solo para tickets históricos.
       examples:
         tarjeta:
           summary: Pago con tarjeta
           value:
             metodo: TARJETA
             monto: 62.0
-            token_pago: tok_ejemplo_del_brick
-        pagoefectivo:
-          summary: PagoEfectivo (sin token)
+            token_pago:
+              token: tok_ejemplo_del_brick
+              payment_method_id: visa
+              issuer_id: '25'
+              installments: 1
+        yape:
+          summary: Pago con Yape
           value:
-            metodo: PAGOEFECTIVO
+            metodo: YAPE
             monto: 62.0
+            token_pago:
+              token: tok_ejemplo_yape
+              payment_method_id: yape
+              installments: 1
 responses:
   '201':
-    description: Intento de pago registrado. Con PagoEfectivo pendiente puede incluir instrucciones_pago.
+    description: Intento registrado o intento pendiente anterior del mismo pedido.
     content:
       application/json:
         schema:
-          allOf:
-          - $ref: '#/components/schemas/Pago'
-          - type: object
-            properties:
-              instrucciones_pago:
-                type: object
-                description: Solo PagoEfectivo pendiente. Puede recuperarse por GET /api/pedidos/{id}/pagos/instrucciones.
-                properties:
-                  url:
-                    type: string
-                  referencia:
-                    type: string
-                    nullable: true
-                  vencimiento:
-                    type: string
-                    nullable: true
+          $ref: '#/components/schemas/Pago'
         example:
           id: 9
           pedido_id: 45
@@ -100,7 +96,7 @@ responses:
           error: Datos inválidos
           detalles:
             token_pago:
-            - token_pago es obligatorio para tarjeta o Yape (dato del Payment Brick de Mercado Pago).
+            - token_pago es obligatorio para tarjeta o Yape (dato del SDK de Mercado Pago).
   '401':
     $ref: '#/components/responses/NoAutenticado'
   '403':

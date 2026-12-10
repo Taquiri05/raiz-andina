@@ -31,7 +31,10 @@ Mercado Pago reintenta mientras no reciba 200 o 201 ([notificaciones webhook](ht
 ### Por validar con la cuenta de prueba
 
 - Una notificación real: firma, `data.id` en la URL y envío de avisos con credenciales de prueba.
-- PagoEfectivo: la documentación consultada sugiere que en medios fuera de línea la firma podría no servir para validar el origen. En ese caso esos avisos recibirían 401 y dependerían de la conciliación.
+- Al entregar un pedido en línea, solo un titular con rol Cliente puede acumular puntos. Para el comprobante y el aviso de reembolso se usa el correo explícito del destinatario si existe, o el de la cuenta si el titular es Cliente. El correo de la cuenta del empleado no se usa como respaldo.
+- El Card Payment Brick documenta la opción peruana `C.E`. El backend acepta ese valor y lo envía como `CE` según el catálogo peruano de la API. El Brick también muestra `Otro`, pero el catálogo peruano no publica un identificador equivalente. [Card Payment Brick](https://www.mercadopago.com.pe/developers/es/docs/checkout-bricks/card-payment-brick/introduction) · [Tipos de documento](https://www.mercadopago.com.pe/developers/es/docs/subscriptions/how-tos/payment-methods-by-country).
+- Pytest bloquea la red externa y descarta las credenciales de Mercado Pago. Los escenarios `@mp` de Playwright conservan su etiqueta y usan una pasarela simulada, sin tokenizar ni enviar pagos a Sandbox.
+- PagoEfectivo se conserva para tickets ya emitidos, conciliación y devoluciones. Los nuevos intentos en línea se limitan a tarjeta y Yape. Para los tickets históricos, la documentación consultada sugiere que en medios fuera de línea la firma podría no servir para validar el origen. En ese caso esos avisos recibirían 401 y dependerían de la conciliación.
 - Antigüedad de `ts`: no se limita, para no rechazar reintentos. Repetir un aviso no duplica efectos.
 - Las credenciales `TEST-` existentes aprobaron un pago local; la documentación actual muestra `APP_USR` para las de prueba.
 

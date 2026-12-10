@@ -164,7 +164,8 @@ class Parametros:
 
 def pedido(id=1, usuario_id=7, total="100.00", estado="ENTREGADO", modalidad="DELIVERY", pago="CONFIRMADO", cupon_id=None):
     return {"id": id, "codigo": f"RA-{id}", "usuario_id": usuario_id, "total": Decimal(total), "estado": estado,
-            "estado_pago": pago, "modalidad": modalidad, "cupon_id": cupon_id}
+            "estado_pago": pago, "modalidad": modalidad, "cupon_id": cupon_id,
+            "rol_titular": "CLIENTE" if usuario_id is not None else None}
 
 
 class Mundo:

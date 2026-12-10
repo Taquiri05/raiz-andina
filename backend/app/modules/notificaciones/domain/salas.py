@@ -45,6 +45,7 @@ class PedidoParaSala:
     id: int
     sede_id: int
     usuario_id: int | None
+    modalidad: str | None = None
 
 
 def puede_seguir_pedido(contexto: ContextoRealtime | None, pedido: PedidoParaSala) -> bool:
@@ -61,6 +62,10 @@ def puede_seguir_pedido(contexto: ContextoRealtime | None, pedido: PedidoParaSal
         return contexto.sede_id == pedido.sede_id
     if contexto.rol == "CLIENTE":
         return contexto.usuario_id == pedido.usuario_id
+    if contexto.rol == "MOZO":
+        return (pedido.modalidad == "RECOJO" and contexto.usuario_id is not None
+                and contexto.usuario_id == pedido.usuario_id
+                and contexto.sede_id == pedido.sede_id)
     return False
 
 

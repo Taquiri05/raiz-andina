@@ -23,7 +23,11 @@ def _correr(codigo: str) -> subprocess.CompletedProcess:
 
 
 def _sys_path(codigo: str) -> str:
-    return f"import sys; sys.path.insert(0, {str(BACKEND)!r}); {codigo}"
+    return (
+        f"import sys; sys.path.insert(0, {str(BACKEND)!r}); "
+        "from tests.aislamiento import aislar_pytest; aislar_pytest(); "
+        f"{codigo}"
+    )
 
 
 def test_create_app_arranca_en_proceso_limpio():

@@ -15,7 +15,7 @@ import { accionPagoPedido } from "@/utils/seguimientoPedido";
 import "./confirmacion-pedido.css";
 
 const PASOS = [
-  { icono: CreditCard, titulo: "Paga tu pedido", texto: "Con tarjeta, Yape o PagoEfectivo. Pasa a cocina cuando se registre el pago." },
+  { icono: CreditCard, titulo: "Paga tu pedido", texto: "Con tarjeta o Yape. Pasa a cocina cuando se registre el pago." },
   { icono: Search, titulo: "Sigue tu pedido", texto: "Mira en vivo cuándo lo preparan y cuándo está listo." },
 ];
 

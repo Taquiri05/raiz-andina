@@ -85,9 +85,10 @@ class SqlAlchemyRepositorioComprobantes:
         self._session.refresh(pago)
         pedido = pago.pedido
         destinatario = pedido.invitado_email
-        if pedido.usuario_id:
+        if not destinatario and pedido.usuario_id:
             usuario = self._session.get(Usuario, pedido.usuario_id)
-            destinatario = usuario.email if usuario and usuario.email else None
+            if usuario and usuario.rol == "CLIENTE":
+                destinatario = usuario.email
         return {
             "canal": pago.canal,
             "modalidad": pedido.modalidad,

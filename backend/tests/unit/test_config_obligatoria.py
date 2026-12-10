@@ -255,7 +255,9 @@ def _leer_config_en_proceso_aparte(directorio, variables_extra=None):
     entorno = {k: v for k, v in os.environ.items() if k not in variables_config}
     entorno.update(variables_extra or {})
     codigo = (
-        "import config; "
+        f"import sys; sys.path.insert(0, {str(BACKEND)!r}); "
+        "from tests.aislamiento import bloquear_red_externa; bloquear_red_externa(); "
+        "sys.path.pop(0); import config; "
         "d = config.DevelopmentConfig.SQLALCHEMY_DATABASE_URI; "
         "p = config.ProductionConfig; "
         "print('dev=' + ('definida' if d else 'ausente')); "
@@ -268,6 +270,18 @@ def _leer_config_en_proceso_aparte(directorio, variables_extra=None):
     )
     salida = subprocess.run([sys.executable, "-c", codigo], cwd=directorio, env=entorno, capture_output=True, text=True, check=True)
     return dict(linea.split("=", 1) for linea in salida.stdout.split())
+
+
+def test_pytest_aisla_credenciales_y_red_externa(app):
+    assert os.environ["PYTHON_DOTENV_DISABLED"] == "1"
+    for nombre in ("MP_ACCESS_TOKEN", "MP_PUBLIC_KEY", "MP_WEBHOOK_SECRET"):
+        if nombre in os.environ or app.config.get(nombre):
+            pytest.fail(f"El entorno de prueba heredó la variable {nombre}.")
+
+    with pytest.raises(AssertionError, match="Red externa bloqueada"):
+        sys.audit("socket.getaddrinfo", "proveedor.example.test", 443, 0, 0, 0)
+    with pytest.raises(AssertionError, match="Red externa bloqueada"):
+        sys.audit("socket.connect", None, ("192.0.2.1", 443))
 
 
 def test_config_sin_env_no_trae_valores_por_defecto_y_con_env_los_toma(tmp_path):

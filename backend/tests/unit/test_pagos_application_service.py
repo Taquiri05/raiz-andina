@@ -3,8 +3,10 @@ from datetime import datetime
 from decimal import Decimal
 from types import SimpleNamespace
 
+import pytest
+
 from app.core.application import AfterCommitEvents
-from app.modules.pagos.application.service import PagosApplicationService
+from app.modules.pagos.application.service import EMAIL_POR_DEFECTO, PagosApplicationService
 
 
 class RelojFijo:
@@ -85,6 +87,21 @@ class UowFalsa:
         self.events.discard()
 
 
+@pytest.mark.parametrize(("rol", "correo_destinatario", "esperado"), [
+    ("MOZO", None, EMAIL_POR_DEFECTO),
+    ("MOZO", "destinatario@example.test", "destinatario@example.test"),
+    ("CLIENTE", None, "titular@example.test"),
+])
+def test_correo_para_pasarela_separa_titular_y_destinatario(monkeypatch, rol, correo_destinatario, esperado):
+    pedido = SimpleNamespace(usuario_id=1, invitado_email=correo_destinatario)
+    uow = UowFalsa(pedido)
+    monkeypatch.setattr(uow.usuarios, "obtener", lambda _: SimpleNamespace(rol=rol, email="titular@example.test"))
+    servicio = PagosApplicationService(
+        uow_factory=lambda: uow, gateway_provider=PasarelaEspia, clock=RelojFijo(), max_intentos_conciliacion=5,
+    )
+    assert servicio._email_cliente(uow, pedido) == esperado
+
+
 def test_crear_intento_ignora_monto_y_correo_enviados_por_el_cliente():
     pedido = SimpleNamespace(
         id=12,
@@ -113,7 +130,8 @@ def test_crear_intento_ignora_monto_y_correo_enviados_por_el_cliente():
             "metodo": "TARJETA",
             "monto": "0.01",
             "email": "atacante@ejemplo.com",
-            "token_pago": {"transaction_amount": "0.01"},
+            "token_pago": {"token": "simulado", "payment_method_id": "visa", "installments": 1,
+                           "transaction_amount": "0.01"},
         },
         token_seguimiento="autorizado",
     )

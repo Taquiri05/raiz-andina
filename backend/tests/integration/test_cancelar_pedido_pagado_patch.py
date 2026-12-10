@@ -17,6 +17,7 @@ from tests.integration.test_reembolso import (  # noqa: F401 - los fixtures se i
     _estado_pedido,
     _pago_confirmado,
     _veces,
+    anulaciones,
     eventos,
     pasarela,
 )
@@ -95,10 +96,11 @@ class TestCocina:
         session.expire_all()
         assert session.get(Pedido, pedido_pedidos.id).estado == "CANCELADO"
 
-    def test_cocina_tambien_puede_con_un_pago_pendiente(self, client, session, pedido_pedidos, token_cocina):
+    def test_cocina_tambien_puede_con_un_pago_pendiente(self, client, session, pedido_pedidos, token_cocina, anulaciones):
         session.add(Pago(pedido_id=pedido_pedidos.id, metodo="TARJETA", monto=Decimal("38.50"), estado="PENDIENTE", mp_payment_id="mp_pend_k"))
         session.commit()
         assert _cancelar(client, pedido_pedidos.id, token_cocina).status_code == 200
+        assert anulaciones == ["mp_pend_k"]
 
 
 class TestErrores:

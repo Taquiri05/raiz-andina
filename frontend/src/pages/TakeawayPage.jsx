@@ -19,6 +19,8 @@ import { FormField } from "@/components/ui/Label";
 import { Alert, EmptyState, LoadingPage, Spinner } from "@/components/ui/Spinner";
 import { sedeService } from "@/services/sedeService";
 import { useSedeStore } from "@/store/sedeStore";
+import { useAuthStore } from "@/store/authStore";
+import { claveCheckout } from "@/utils/checkoutIdempotente";
 import { imagenResponsiva } from "@/utils/imagenes";
 import { normalizarTexto } from "@/utils/busqueda";
 import "./carta-catalogo.css";
@@ -97,14 +99,14 @@ export default function TakeawayPage() {
     setSubmitting(true);
     setError("");
     try {
-      const pedido = await takeawayService.crear({
-        ...data,
-        items: getItemsParaPedido(),
-      });
+      const datos = { ...data, items: getItemsParaPedido() };
+      const intento = await claveCheckout({ takeaway: datos }, useAuthStore.getState().usuario?.id ?? null);
+      const pedido = await takeawayService.crear(datos, intento.clave);
       const codigo = pedido.codigo || pedido.codigo_seguimiento;
       if (pedido.token_seguimiento) guardarTokenSeguimiento(codigo, pedido.token_seguimiento);
       limpiarCarrito();
-      navigate(`/takeaway/estado/${codigo}`);
+      intento.limpiar();
+      navigate(`/takeaway/estado/${encodeURIComponent(codigo)}`, { replace: true });
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {

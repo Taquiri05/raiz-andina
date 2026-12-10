@@ -66,6 +66,19 @@ def test_personal_de_sede_no_accede_a_pedidos_ni_kds_de_otra_sede():
     assert servicio.alertas_inventario_autorizadas(admin, 2) is False
 
 
+def test_mozo_solo_puede_seguir_su_recojo_en_su_sede():
+    propio = PedidoParaSala(id=10, sede_id=1, usuario_id=7, modalidad="RECOJO")
+    ajeno = PedidoParaSala(id=11, sede_id=1, usuario_id=8, modalidad="RECOJO")
+    otra_sede = PedidoParaSala(id=12, sede_id=2, usuario_id=7, modalidad="RECOJO")
+    delivery = PedidoParaSala(id=13, sede_id=1, usuario_id=7, modalidad="DELIVERY")
+    servicio = _servicio(propio, ajeno, otra_sede, delivery)
+    mozo = ContextoRealtime.usuario(7, "MOZO", 1)
+
+    assert servicio.pedido_autorizado(mozo, propio.id) == propio
+    assert all(servicio.pedido_autorizado(mozo, pedido.id) is None for pedido in (ajeno, otra_sede, delivery))
+    assert servicio.kds_autorizado(mozo, 1) is False
+
+
 def test_super_admin_puede_acceder_a_cualquier_sede_y_pedido():
     pedido = PedidoParaSala(id=10, sede_id=2, usuario_id=7)
     servicio = _servicio(pedido)

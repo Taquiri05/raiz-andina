@@ -1,7 +1,9 @@
 import api from "./api";
 
 export const takeawayService = {
-  crear: (data) => api.post("/takeaway", data).then((r) => r.data),
+  crear: (data, clave) => api.post("/takeaway", data, {
+    headers: clave ? { "Idempotency-Key": clave } : {},
+  }).then((r) => r.data),
 
   consultarEstado: (codigo, tokenSeguimiento) =>
     api

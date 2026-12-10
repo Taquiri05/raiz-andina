@@ -15,6 +15,7 @@ from tests.integration.test_reembolso import (  # noqa: F401 - los fixtures se i
     _estado_pedido,
     _pago_confirmado,
     _veces,
+    anulaciones,
     eventos,
     pasarela,
 )
@@ -71,7 +72,7 @@ class TestCancelacionDelCliente:
         assert all(r.get_json() == cuerpos[0].get_json() for r in cuerpos) and pasarela.llamadas == []
 
     def test_sin_pago_o_con_pago_pendiente_cancela_como_hoy_sin_reembolso(
-        self, client, session, pedido_pedidos, pasarela, eventos
+        self, client, session, pedido_pedidos, pasarela, eventos, anulaciones
     ):
         pendiente = Pago(pedido_id=pedido_pedidos.id, metodo="TARJETA", monto=Decimal("38.50"), estado="PENDIENTE",
                          mp_payment_id="mp_pend_c")
@@ -82,6 +83,7 @@ class TestCancelacionDelCliente:
         session.expire_all()
         assert session.get(Pedido, pedido_pedidos.id).estado == "CANCELADO"
         assert session.get(Pago, pendiente.id).estado == "PENDIENTE" and pasarela.llamadas == []
+        assert anulaciones == ["mp_pend_c"]
         assert len(_veces(eventos, "pedido_estado_cambiado")) == 1 and _veces(eventos, "pago_reembolsado") == []
 
     def test_metodo_no_reembolsable_no_cancela_y_pide_contactar_al_restaurante(

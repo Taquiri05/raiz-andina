@@ -20,7 +20,7 @@ const AVISOS_DEVOLUCION = {
 
 const SOCKET_URL = (import.meta.env.VITE_API_URL || "http://localhost:5000/api").replace(/\/api\/?$/, "");
 
-export default function SeguimientoPedidoPage() {
+export default function SeguimientoPedidoPage({ destino = "/#carta" } = {}) {
   const { codigo } = useParams();
   const navigate = useNavigate();
   const accessToken = useAuthStore((estado) => estado.accessToken);
@@ -69,13 +69,14 @@ export default function SeguimientoPedidoPage() {
     };
   }, [pedidoId, codigo, accessToken, cargar, actualizarEstado, finalizado]);
 
-  const reintentarPago = () => navigate(`/checkout/pago?codigo=${encodeURIComponent(pedido.codigo)}`, {
+  const origen = destino === "/takeaway" ? "&origen=takeaway" : "";
+  const reintentarPago = () => navigate(`/checkout/pago?codigo=${encodeURIComponent(pedido.codigo)}${origen}`, {
     state: { pedidoId: pedido.id, codigo: pedido.codigo, total: pedido.total },
   });
 
   return (
     <VistaSeguimientoPedido pedido={pedido} error={error} cargando={cargando} actualizadoEn={actualizadoEn}
-      conectado={conectado} esperarPago onActualizar={!finalizado || accessToken ? cargar : undefined} destino="/#carta"
+      conectado={conectado} esperarPago onActualizar={!finalizado || accessToken ? cargar : undefined} destino={destino}
       accionesPedido={pedido && <CancelarPedido pedido={pedido} tokenSeguimiento={obtenerTokenSeguimiento(codigo)} onCancelado={cargar} className="seguimiento-cancelar" />}
       avisosPago={(
         <>

@@ -8,14 +8,6 @@ import { test } from "@playwright/test";
  * a la API desde los specs (crear pedidos de prueba, forzar su pago). */
 export const BACKEND_URL = "http://localhost:5000/api";
 
-/** Public Key de PRUEBA (sandbox) de Mercado Pago (Paso 11). Ya no vive en el repositorio: se lee de la variable de
- * entorno MP_PUBLIC_KEY_TEST, definida en frontend/.env.local (ignorado por git; plantilla en frontend/.env.example)
- * o en el entorno del proceso (en CI sale del secreto MP_PUBLIC_KEY). Debe ser la misma app que MP_ACCESS_TOKEN en
- * backend/.env y VITE_MP_PUBLIC_KEY en frontend/.env (app tipo "Payments" clásica). Si falta, los specs @mp se omiten
- * con el aviso MOTIVO_SIN_CLAVE_MP; el resto de la suite no la necesita. */
-export const MP_PUBLIC_KEY_TEST = (process.env.MP_PUBLIC_KEY_TEST || "").trim();
-export const MOTIVO_SIN_CLAVE_MP = "falta MP_PUBLIC_KEY_TEST; defínela en frontend/.env.local";
-
 /** Subida de fotos de producto (Cloudinary). Las credenciales las usa el backend (en local, desde backend/.env), que
  * Playwright no lee: fuera de CI se dan por disponibles y el spec corre como siempre. En CI solo si las tres variables
  * están en el entorno del proceso. Solo se comprueba que existan; sus valores nunca se imprimen. */
@@ -25,38 +17,6 @@ export const CLOUDINARY_DISPONIBLE =
     Boolean((process.env[nombre] || "").trim()),
   );
 export const MOTIVO_SIN_CLOUDINARY = "Se omite: faltan credenciales de Cloudinary; corre en local";
-
-/**
- * Tokeniza una tarjeta de prueba oficial de Mercado Pago Perú directamente
- * contra su API real (POST /v1/card_tokens) — no mockeado. Lo único que no
- * se ejercita por UI es el Card Payment Brick: su iframe de Secure Fields no
- * llega a inicializar bajo el Chromium que lanza Playwright (confirmado
- * también en el build de producción y sin relación con nuestro código — ver
- * el resumen del Paso 11), así que estos specs arman el mismo `token_pago`
- * que el Brick le pasaría a `PagoPedidoPage.handleSubmitTarjeta` y lo
- * mandan directo a `POST /pedidos/:id/pagos`, exactamente como lo haría el
- * navegador. `cardholderName` controla el resultado en sandbox: "APRO"
- * aprueba, "FUND" rechaza por fondos insuficientes.
- */
-export async function tokenizarTarjetaMercadoPago(request, cardholderName) {
-  const respuesta = await request.post(
-    `https://api.mercadopago.com/v1/card_tokens?public_key=${MP_PUBLIC_KEY_TEST}`,
-    {
-      data: {
-        card_number: "4009175332806176",
-        security_code: "123",
-        expiration_month: 11,
-        expiration_year: 2030,
-        cardholder: { name: cardholderName, identification: { type: "DNI", number: "12345678" } },
-      },
-    }
-  );
-  if (!respuesta.ok()) {
-    throw new Error(`No se pudo tokenizar la tarjeta de prueba: ${respuesta.status()} ${await respuesta.text()}`);
-  }
-  const datos = await respuesta.json();
-  return datos.id;
-}
 
 /** POST /api/pedidos/:id/pagos con un token de tarjeta ya generado. */
 export async function pagarConTarjeta(request, pedidoId, { token, monto, tokenSeguimiento }) {

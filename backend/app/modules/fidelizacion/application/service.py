@@ -277,7 +277,7 @@ class ServicioFidelizacion:
             pedido = uow.pedidos.obtener_para_puntos(pedido_id)
             if (
                 pedido is None
-                or pedido["usuario_id"] is None  # RN-13: el invitado no acumula
+                or pedido["rol_titular"] != "CLIENTE"  # El titular del pedido puede ser un empleado.
                 or pedido["modalidad"] == "EN_MESA"  # en mesa se acredita al cerrar la cuenta
                 or pedido["estado"] != "ENTREGADO"
                 or pedido["estado_pago"] != "CONFIRMADO"

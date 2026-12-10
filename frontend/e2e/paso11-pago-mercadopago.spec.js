@@ -1,31 +1,4 @@
-// =============================================================================
-// e2e/paso11-pago-mercadopago.spec.js
-// Pago con Mercado Pago + confirmación + seguimiento en tiempo real
-// (RF-PAG-01, RF-PED-05, HU-26/HU-27). Corre contra el backend y el frontend
-// reales, con las credenciales TEST- reales de Mercado Pago guardadas en
-// backend/.env — no se mockea la API de Mercado Pago.
-//
-// Lo que SÍ se ajusta (documentado, tal como pide el Paso 11): el Card
-// Payment Brick de `@mercadopago/sdk-react` no llega a inicializar su iframe
-// de Secure Fields bajo el Chromium que lanza Playwright — mismo resultado
-// en el dev server y en un build de producción (`vite preview`), y con o sin
-// `customization` en el Brick, lo que descarta un bug de integración: el
-// mismo SDK, en el mismo navegador, SÍ completa una tokenización de Yape
-// (`mp.yape().create()`, que no usa iframe) contra la API real y recibe de
-// vuelta un rechazo genuino de Mercado Pago. Como el iframe de tarjeta nunca
-// llega a pintar sus campos, no hay forma de llenarlo por UI en este
-// entorno; estos specs tokenizan la tarjeta de prueba directamente contra
-// `POST /v1/card_tokens` (real, no mockeado — helpers.tokenizarTarjetaMercadoPago)
-// y mandan el mismo `token_pago` que el Brick le pasaría a
-// `PagoPedidoPage.handleSubmitTarjeta` directo a `POST /pedidos/:id/pagos`.
-// Todo lo demás (creación del pedido, el backend, el blindaje de monto del
-// Paso 11, la pantalla de seguimiento y Socket.IO) se ejercita real y por UI.
-//
-// La confirmación del pago (PENDIENTE -> CONFIRMADO) usa el endpoint
-// dev-only `POST /api/dev/pedidos/:id/confirmar-pago` (el mismo atajo del
-// Paso 12): en este entorno no hay una URL pública a la que Mercado Pago
-// pueda mandar el webhook real, así que no hay forma de recibirlo de verdad.
-// =============================================================================
+// Pago con tarjeta simulada, confirmación y seguimiento sobre Flask y Socket.IO.
 import { test, expect } from "@playwright/test";
 import { CUENTAS_SEMILLA } from "./cuentas-semilla";
 import {
@@ -33,14 +6,11 @@ import {
   agregarProductoDisponible,
   completarCheckoutInvitado,
   emailUnico,
-  tokenizarTarjetaMercadoPago,
   pagarConTarjeta,
   forzarPagoConfirmado,
   loginPorApi,
   avanzarEstadoPedido,
   BACKEND_URL,
-  MP_PUBLIC_KEY_TEST,
-  MOTIVO_SIN_CLAVE_MP,
 } from "./helpers";
 
 /** Completa el pedido y recupera el token local del invitado. */
@@ -78,26 +48,15 @@ function montoVisible(total) {
   return new RegExp(`S\\/\\s*${total.toFixed(2).replace(".", "\\.")}`);
 }
 
-/** El sandbox puede dejar FUND en proceso. Se concilia ese mismo intento antes de reintentar. */
-async function pagarConTarjetaRechazada(request, pedido, referencia) {
-  const token = await tokenizarTarjetaMercadoPago(request, "FUND");
-  const pago = await pagarConTarjeta(request, pedido.id, {
-    token, monto: pedido.total, tokenSeguimiento: referencia.tokenSeguimiento,
-  });
-  if (pago.estado === "FALLIDO") return pago;
-  let estado;
-  await expect.poll(async () => {
-    estado = (await obtenerPedidoPorCodigo(request, referencia)).ultimo_pago;
-    return estado?.estado;
-  }, { timeout: 18000 }).toBe("FALLIDO");
-  return estado;
-}
+test.use({ serviceWorkers: "block" });
 
-test.describe("Paso 11 — Pago con Mercado Pago y seguimiento en tiempo real", () => {
-  // Los specs @mp tokenizan tarjetas contra la API de pruebas de Mercado Pago: sin la clave pública de prueba se omiten
-  // con aviso (el resto de la suite no la necesita). Con la variable definida corren como siempre.
-  test.beforeEach(({}, testInfo) => {
-    test.skip(testInfo.title.includes("@mp") && !MP_PUBLIC_KEY_TEST, MOTIVO_SIN_CLAVE_MP);
+test.describe("Paso 11 — Pago simulado y seguimiento en tiempo real", () => {
+  test.beforeEach(async ({ context }) => {
+    const esLocal = (url) => ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+    await context.route("**/*", (route) =>
+      esLocal(new URL(route.request().url())) ? route.continue() : route.abort(),
+    );
+    await context.routeWebSocket((url) => !esLocal(url), (socket) => socket.close());
   });
 
   test("@mp 1. flujo feliz: tarjeta aprobada llega a seguimiento con el pago CONFIRMADO", async ({
@@ -110,19 +69,19 @@ test.describe("Paso 11 — Pago con Mercado Pago y seguimiento en tiempo real", 
     // "Pagar ahora" navega a /checkout/pago con el monto exacto del pedido.
     await page.getByRole("button", { name: "Pagar ahora" }).click();
     await expect(page).toHaveURL(/\/checkout\/pago\?codigo=RAIZ-/);
-    await expect(page.getByText(codigo)).toBeVisible();
+    await expect(page.getByText(referencia.codigo)).toBeVisible();
     await expect(page.getByText(montoVisible(pedido.total))).toBeVisible();
 
-    // Tokeniza y paga (ver nota del archivo: bypassea solo el iframe del Brick).
-    const token = await tokenizarTarjetaMercadoPago(request, "APRO");
-    const pago = await pagarConTarjeta(request, pedido.id, { token, monto: pedido.total, tokenSeguimiento: referencia.tokenSeguimiento });
+    const pago = await pagarConTarjeta(request, pedido.id, {
+      token: "e2e-pendiente", monto: pedido.total, tokenSeguimiento: referencia.tokenSeguimiento,
+    });
     expect(pago.estado).toBe("PENDIENTE"); // Mercado Pago confirma vía webhook, no en la respuesta inmediata.
 
     await page.goto(`/pedido/${referencia.codigo}/seguimiento`);
     await expect(page.getByText("En vivo")).toBeVisible();
     await expect(page.getByText("Pago pendiente")).toBeVisible();
 
-    // Simula la confirmación (ver nota del archivo: sin webhook real posible acá).
+    // Publica la confirmación mediante el endpoint local de soporte.
     await forzarPagoConfirmado(request, pedido.id);
 
     // Sin reload: si aparece, fue por el evento de Socket.IO `pedido_actualizado`.
@@ -141,7 +100,9 @@ test.describe("Paso 11 — Pago con Mercado Pago y seguimiento en tiempo real", 
     await page.getByRole("button", { name: "Pagar ahora" }).click();
     await expect(page).toHaveURL(/\/checkout\/pago\?codigo=RAIZ-/);
 
-    const pago = await pagarConTarjetaRechazada(request, pedido, referencia);
+    const pago = await pagarConTarjeta(request, pedido.id, {
+      token: "e2e-rechazado", monto: pedido.total, tokenSeguimiento: referencia.tokenSeguimiento,
+    });
     expect(pago.estado).toBe("FALLIDO");
     expect(pago.codigo_error).toBeTruthy();
 
@@ -164,8 +125,9 @@ test.describe("Paso 11 — Pago con Mercado Pago y seguimiento en tiempo real", 
     const referencia = await crearPedidoPorCheckout(page, { nombre: "Cliente Seguimiento" });
     const pedido = await obtenerPedidoPorCodigo(request, referencia);
 
-    const token = await tokenizarTarjetaMercadoPago(request, "APRO");
-    await pagarConTarjeta(request, pedido.id, { token, monto: pedido.total, tokenSeguimiento: referencia.tokenSeguimiento });
+    await pagarConTarjeta(request, pedido.id, {
+      token: "e2e-pendiente", monto: pedido.total, tokenSeguimiento: referencia.tokenSeguimiento,
+    });
     await forzarPagoConfirmado(request, pedido.id);
 
     await page.goto(`/pedido/${referencia.codigo}/seguimiento`);

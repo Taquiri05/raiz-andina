@@ -123,7 +123,7 @@ def test_no_se_crea_intento_si_el_stock_ya_no_alcanza(
     respuesta = client.post(
         f"/api/pedidos/{pedido_pedidos.id}/pagos",
         headers={"X-Seguimiento-Token": pedido_pedidos.token_seguimiento},
-        json={"metodo": "TARJETA", "monto": "38.50", "token_pago": "tok"},
+        json={"metodo": "TARJETA", "monto": "38.50", "token_pago": {"token": "tok", "payment_method_id": "visa", "installments": 1}},
     )
 
     assert respuesta.status_code == 409

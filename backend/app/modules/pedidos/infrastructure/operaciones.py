@@ -39,8 +39,8 @@ from app.utils.decorators import verificar_sede
 from app.utils.exceptions import ServiceError
 from app.core.domain.tiempo import ahora_columna
 
-# TODO(Paso 2): reemplazar por la sede seleccionada por el cliente.
-SEDE_ID_DEFECTO = 1
+from app.modules.pedidos.domain.sede import SEDE_TAKEAWAY, exigir_sede_activa
+from app.modules.pedidos.infrastructure.sedes import SedeDePedidosSql
 
 
 def calcular_total_pedido(items: list[dict]) -> Decimal:
@@ -88,11 +88,31 @@ def _validar_items_disponibles(items: list[dict]) -> list[dict]:
     return items_validados
 
 
-def crear_pedido_takeaway(datos: dict) -> dict:
+def crear_pedido_takeaway(datos: dict, usuario_id: int | None = None,
+                          intento: str | None = None) -> dict:
     """
     Crea un pedido takeaway con ítems y calcula total (RF-14, RF-15, RF-16).
     CU-03: Realizar Pedido Takeaway.
     """
+    if intento or usuario_id is not None:
+        checkout = {
+            "sede_id": SEDE_TAKEAWAY,
+            "modalidad": "RECOJO",
+            "invitado_nombre": datos["cliente_nombre"],
+            "invitado_telefono": datos["cliente_contacto"],
+            "items": [
+                {"producto_id": item["platillo_id"], "cantidad": item["cantidad"]}
+                for item in datos["items"]
+            ],
+        }
+        if intento:
+            existente = recuperar_checkout(checkout, usuario_id, intento)
+            if existente:
+                return existente
+        exigir_sede_activa(SedeDePedidosSql().sede_activa(SEDE_TAKEAWAY))
+        return crear_pedido(checkout, usuario_id=usuario_id, intento=intento, contacto_takeaway=True)
+
+    exigir_sede_activa(SedeDePedidosSql().sede_activa(SEDE_TAKEAWAY))
     items = datos.get("items", [])
     if not items:
         raise ServiceError("El pedido debe contener al menos un platillo.", 400)
@@ -108,7 +128,7 @@ def crear_pedido_takeaway(datos: dict) -> dict:
     token_seguimiento = Pedido.generar_token_seguimiento()
     pedido = Pedido(
         codigo=codigo,
-        sede_id=SEDE_ID_DEFECTO,
+        sede_id=SEDE_TAKEAWAY,
         seguimiento_token_hash=Pedido.hash_token_seguimiento(token_seguimiento),
         invitado_nombre=datos["cliente_nombre"],
         invitado_telefono=datos["cliente_contacto"],
@@ -126,10 +146,6 @@ def crear_pedido_takeaway(datos: dict) -> dict:
         db.session.flush()
     except IntegrityError:
         db.session.rollback()
-        if intento:
-            existente = recuperar_checkout(datos, usuario_id, intento)
-            if existente:
-                return existente
         raise
 
     for item in items_validados:
@@ -167,6 +183,11 @@ def _autorizar_seguimiento_pedido(
             autorizado = sede_id is not None and pedido.sede_id == sede_id
         elif rol == "CLIENTE":
             autorizado = pedido.usuario_id == usuario_id
+        elif rol == "MOZO":
+            autorizado = (
+                pedido.modalidad == "RECOJO" and pedido.usuario_id == usuario_id
+                and pedido.sede_id == sede_id
+            )
     else:
         autorizado = pedido.validar_token_seguimiento(token_seguimiento)
 
@@ -488,7 +509,9 @@ def recuperar_checkout(datos: dict, usuario_id: int | None, intento: str) -> dic
     return resultado
 
 
-def crear_pedido(datos: dict, usuario_id: Optional[int] = None, intento: str | None = None) -> dict:
+def crear_pedido(
+    datos: dict, usuario_id: Optional[int] = None, intento: str | None = None, *, contacto_takeaway: bool = False,
+) -> dict:
     """
     Crea un pedido de delivery/recojo (RF-PED-01 a 03, 06).
 
@@ -542,8 +565,8 @@ def crear_pedido(datos: dict, usuario_id: Optional[int] = None, intento: str | N
         seguimiento_token_hash=(
             Pedido.hash_token_seguimiento(token_seguimiento) if token_seguimiento else None
         ),
-        invitado_nombre=None if usuario_id else datos.get("invitado_nombre"),
-        invitado_telefono=None if usuario_id else datos.get("invitado_telefono"),
+        invitado_nombre=datos.get("invitado_nombre") if contacto_takeaway or usuario_id is None else None,
+        invitado_telefono=datos.get("invitado_telefono") if contacto_takeaway or usuario_id is None else None,
         invitado_email=None if usuario_id else datos.get("invitado_email"),
         modalidad=modalidad,
         direccion_entrega=datos.get("direccion_entrega"),

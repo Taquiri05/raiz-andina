@@ -78,6 +78,7 @@ class RepositorioPedidosRealtimeSqlAlchemy:
             id=pedido.id,
             sede_id=pedido.sede_id,
             usuario_id=pedido.usuario_id,
+            modalidad=pedido.modalidad,
         )
 
     def obtener_pedido_para_kds(self, pedido_id: int) -> dict[str, Any] | None:

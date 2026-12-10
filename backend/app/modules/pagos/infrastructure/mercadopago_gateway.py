@@ -10,11 +10,8 @@ antes).
 
 A diferencia de Culqi (que separaba "cargos" de "órdenes" porque usaba dos
 recursos de API distintos), Mercado Pago usa un único recurso,
-`/v1/payments`, tanto para tarjeta y Yape (tokenizados por el Payment Brick)
-como para PagoEfectivo (que no se tokeniza, solo indica `payment_method_id`
-y queda pendiente hasta que el cliente paga en un agente) — ver la nota de
-diseño en database.md §3.5. Por eso acá hay una sola función `crear_pago`,
-no `crear_cargo`/`crear_orden`.
+`/v1/payments`. Raíz Andina crea pagos con tarjeta y Yape y conserva la
+consulta y conciliación de PagoEfectivo histórico.
 
 Las funciones son delgadas a propósito: arman el payload, llaman a Mercado
 Pago vía `requests`, y devuelven un dict normalizado. La lógica de negocio
@@ -39,16 +36,18 @@ import requests
 from flask import current_app
 
 from app.modules.pagos.application.ports import (
+    METODOS_NUEVOS_EN_LINEA,
     PagoGateway as PasarelaPago,
     PagoGatewayError as PasarelaPagoError,
     PagoGatewayNoConfigurada as PasarelaPagoNoConfigurada,
+    error_token_pago,
 )
 
 BASE_URL = "https://api.mercadopago.com"
 TIMEOUT_SEGUNDOS = 10
 
 # RF-PAG-01: Mercado Pago Perú no soporta Plin (a diferencia de Culqi).
-METODOS_PAGO = {"TARJETA", "YAPE", "PAGOEFECTIVO"}
+METODOS_PAGO = set(METODOS_NUEVOS_EN_LINEA)
 
 # Estados de pago que Mercado Pago documenta como éxito/rechazo definitivo.
 # "pending"/"in_process"/"authorized" quedan como `exitoso=None` (ej.
@@ -109,30 +108,16 @@ def crear_pago(
     intento_id: int | None = None,
 ) -> dict:
     """
-    Crea un pago en Mercado Pago (API de Payments clásica, POST
-    /v1/payments — no la API de Orders, ver raiz-andina-estado-proyecto.md).
-    `token_o_dato` trae los campos propios del método que arma el Payment
-    Brick del frontend (ej. `token`/`payment_method_id`/`installments` para
-    tarjeta; solo `payment_method_id` para PagoEfectivo, que no se
-    tokeniza) — se pasan tal cual en el body, sin interpretarlos acá.
-    Retorna {"id", "exitoso", "codigo_error", "instrucciones"}.
-
-    `token_o_dato` se spreadea PRIMERO y `transaction_amount`/`description`/
-    `external_reference`/`payer.email` se fijan DESPUÉS a propósito (RN de
-    integridad del monto): el Payment Brick del frontend arma su propio
-    `formData` con `transaction_amount`/`payer` incluidos, y si esas claves
-    del cliente pisaran las nuestras, un cliente malicioso podría cobrar un
-    monto distinto al de `pedidos.total` sin tocar la validación de
-    `pago_service.crear_intento_pago`. Sí se conserva `payer.identification`
-    si el Brick la trae (mejora la tasa de aprobación en LatAm), pero nunca
-    el email del cliente.
+    Crea un pago con tarjeta o Yape. El importe, la referencia y el correo
+    se fijan en el servidor. El adaptador conserva la identificación del
+    titular si la incluye el Brick.
     """
-    datos = token_o_dato if isinstance(token_o_dato, dict) else {}
-    permitidos = {"token", "payment_method_id", "installments", "issuer_id"}
-    datos_extra = {clave: datos[clave] for clave in permitidos if clave in datos}
-    if metodo == "PAGOEFECTIVO":
-        datos_extra = {"payment_method_id": "pagoefectivo_atm"}
-    elif metodo == "YAPE":
+    if error := error_token_pago(metodo, token_o_dato):
+        raise MercadoPagoError(error)
+    datos = token_o_dato
+    datos_extra = {clave: datos[clave] for clave in ("token", "payment_method_id", "installments", "issuer_id")
+                   if clave in datos}
+    if metodo == "YAPE":
         datos_extra["payment_method_id"] = "yape"
     payer_cliente = datos.get("payer")
     identificacion = payer_cliente.get("identification") if isinstance(payer_cliente, dict) else None
@@ -158,8 +143,14 @@ def buscar_intento(codigo: str, intento_id: int) -> dict | None:
     if respuesta.status_code != 200:
         raise MercadoPagoError("No se pudo recuperar el intento de pago.")
     datos = _cuerpo_json(respuesta)
+    resultados = datos.get("results") if isinstance(datos, dict) else None
+    if not isinstance(resultados, list) or any(
+        not isinstance(pago, dict) or not isinstance(pago.get("metadata"), (dict, type(None)))
+        for pago in resultados
+    ):
+        raise MercadoPagoError("Mercado Pago devolvió una búsqueda de pagos inválida.")
     candidatos = [
-        pago["id"] for pago in datos.get("results", [])
+        pago["id"] for pago in resultados
         if pago.get("id") is not None and pago.get("external_reference") == codigo
         and str((pago.get("metadata") or {}).get("raiz_intento_id")) == str(intento_id)
     ]
@@ -186,8 +177,8 @@ def _instrucciones_pago(datos: dict) -> Optional[dict]:
     devuelve la URL/CIP para pagar en un agente dentro de
     `transaction_details`. No se persiste en `pagos` (ni database.md ni el
     modelo `Pago` tienen columnas para esto — RNF-09, minimizar lo que se
-    guarda del proveedor): se devuelve tal cual en la respuesta HTTP de
-    `POST /pedidos/:id/pagos` para que el frontend la muestre una sola vez.
+    guarda del proveedor). Solo se consultan las instrucciones de intentos
+    históricos que siguen pendientes y autorizados.
     """
     detalles = datos.get("transaction_details") or {}
     url = detalles.get("external_resource_url")

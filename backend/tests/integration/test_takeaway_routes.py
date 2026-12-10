@@ -6,7 +6,9 @@
 
 import pytest
 from datetime import datetime
+from uuid import uuid4
 from app.core.domain.tiempo import ahora_columna
+from app.models import Pedido, Sede
 
 
 class TestCrearPedidoEndpoint:
@@ -28,6 +30,100 @@ class TestCrearPedidoEndpoint:
         assert datos["codigo"].startswith("RAIZ-")
         assert len(datos["token_seguimiento"]) >= 43
         assert datos["estado"] == "RECIBIDO"
+
+    def test_checkout_invitado_recupera_pedido_y_permite_pagar(self, client, platillo_visible, monkeypatch):
+        datos = {
+            "cliente_nombre": "Cliente de prueba",
+            "cliente_contacto": "987654321",
+            "items": [{"platillo_id": platillo_visible.id, "cantidad": 1}],
+        }
+        clave = {"Idempotency-Key": str(uuid4())}
+        primero = client.post("/api/takeaway", json=datos, headers=clave)
+        reintento = client.post("/api/takeaway", json=datos, headers=clave)
+        assert primero.status_code == reintento.status_code == 201
+        pedido = primero.get_json()
+        assert reintento.get_json()["id"] == pedido["id"]
+        assert reintento.get_json()["token_seguimiento"] == pedido["token_seguimiento"]
+        seguimiento = f"/api/pedidos/estado/{pedido['codigo']}"
+        token = {"X-Seguimiento-Token": pedido["token_seguimiento"]}
+        assert client.get(seguimiento).status_code == 404
+        assert client.get(seguimiento, headers=token).get_json()["ultimo_pago"] is None
+
+        monkeypatch.setattr(
+            client.application.extensions["pasarela_pago"], "crear_pago",
+            lambda **_: {"id": "mp-takeaway-prueba", "exitoso": None, "codigo_error": None},
+        )
+        pago = client.post(f"/api/pedidos/{pedido['id']}/pagos", headers=token,
+                           json={"metodo": "YAPE", "monto": pedido["total"], "token_pago": {"token": "simulado", "payment_method_id": "yape", "installments": 1}})
+        assert pago.status_code == 201
+        assert pago.get_json()["estado"] == "PENDIENTE"
+
+    def test_checkout_registrado_conserva_al_propietario(self, client, platillo_visible, token_cliente, token_cliente2):
+        headers = {**token_cliente, "Idempotency-Key": str(uuid4())}
+        respuesta = client.post("/api/takeaway", headers=headers, json={
+            "cliente_nombre": "Cliente de prueba",
+            "cliente_contacto": "987654321",
+            "items": [{"platillo_id": platillo_visible.id, "cantidad": 1}],
+        })
+        assert respuesta.status_code == 201
+        pedido = respuesta.get_json()
+        assert pedido["usuario_id"] is not None and "token_seguimiento" not in pedido
+        assert pedido["invitado_nombre"] == "Cliente de prueba"
+        assert pedido["invitado_telefono"] == "987654321"
+        assert pedido["invitado_email"] is None
+        seguimiento = f"/api/pedidos/estado/{pedido['codigo']}"
+        assert client.get(seguimiento, headers=token_cliente).status_code == 200
+        assert client.get(seguimiento, headers=token_cliente2).status_code == 404
+
+    @pytest.mark.parametrize("con_clave", [False, True])
+    def test_mozo_solo_seguimiento_propio_y_de_su_sede(
+        self, client, platillo_visible, token_mozo, token_mozo2, token_mozo_sede2, con_clave,
+    ):
+        headers = {"Idempotency-Key": str(uuid4())} if con_clave else {}
+        datos = {
+            "cliente_nombre": "Destinatario distinto",
+            "cliente_contacto": "987654321",
+            "items": [{"platillo_id": platillo_visible.id, "cantidad": 1}],
+        }
+        respuesta = client.post("/api/takeaway", json=datos, headers={**headers, **token_mozo})
+        assert respuesta.status_code == 201
+        pedido = respuesta.get_json()
+        assert pedido["usuario_id"] is not None and "token_seguimiento" not in pedido
+        assert pedido["invitado_nombre"] == datos["cliente_nombre"]
+        assert pedido["invitado_telefono"] == datos["cliente_contacto"]
+        for base in ("/api/pedidos/estado/", "/api/takeaway/estado/"):
+            url = base + pedido["codigo"]
+            assert client.get(url, headers=token_mozo).status_code == 200
+            assert client.get(url, headers=token_mozo2).status_code == 404
+            assert client.get(url, headers=token_mozo_sede2).status_code == 404
+        assert client.post("/api/takeaway", json=datos, headers=token_mozo_sede2).status_code == 403
+
+    def test_sede_inactiva_rechaza_nuevos_y_recupera_el_checkout_existente(
+        self, client, session, sede_demo, platillo_visible,
+    ):
+        datos = {
+            "cliente_nombre": "Destinatario distinto",
+            "cliente_contacto": "987654321",
+            "items": [{"platillo_id": platillo_visible.id, "cantidad": 1}],
+        }
+        headers = {"Idempotency-Key": str(uuid4())}
+        respuesta = client.post("/api/takeaway", json=datos, headers=headers)
+        assert respuesta.status_code == 201
+        original = respuesta.get_json()
+        with client.application.app_context():
+            session.get(Sede, sede_demo.id).activa = False
+            session.commit()
+
+        reintento = client.post("/api/takeaway", json=datos, headers=headers)
+        assert reintento.status_code == 201
+        assert reintento.get_json()["id"] == original["id"]
+        assert reintento.get_json()["token_seguimiento"] == original["token_seguimiento"]
+        for nueva_clave in ({}, {"Idempotency-Key": str(uuid4())}):
+            respuesta = client.post("/api/takeaway", json=datos, headers=nueva_clave)
+            assert respuesta.status_code == 409
+            assert respuesta.get_json()["codigo"] == "SEDE_INACTIVA"
+        with client.application.app_context():
+            assert Pedido.query.count() == 1
 
     def test_crear_pedido_carrito_vacio(self, client):
         """Debe retornar 400 con carrito vacío."""

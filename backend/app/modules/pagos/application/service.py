@@ -14,6 +14,7 @@ from .ports import (
     PagoGatewayError,
     PagoGatewayNoConfigurada,
     PagosUnitOfWorkFactory,
+    error_token_pago,
 )
 from .workflow_ports import LimitadorFrecuencia
 
@@ -71,6 +72,10 @@ class PagosApplicationService:
         token_seguimiento: str | None = None,
     ) -> dict[str, Any]:
         """Reserva un intento durable antes de llamar a la pasarela, sin guardar tokens de pago."""
+        metodo = datos.get("metodo")
+        token_pago = datos.get("token_pago")
+        if error := error_token_pago(metodo, token_pago):
+            raise ErrorCasoUsoPago(error, 400, campo="token_pago", codigo="DATOS_PAGO_INVALIDOS")
         with self.uow_factory() as uow:
             uow.rollback()
             pedido = uow.pedidos.obtener_para_cobro(pedido_id)
@@ -87,7 +92,7 @@ class PagosApplicationService:
                 raise ErrorCasoUsoPago("No hay stock disponible para completar este pedido.", 409, codigo="STOCK_INSUFICIENTE")
 
             monto = Decimal(str(pedido.total)).quantize(Decimal("0.01"))
-            email, codigo, metodo = self._email_cliente(uow, pedido), pedido.codigo, datos["metodo"]
+            email, codigo = self._email_cliente(uow, pedido), pedido.codigo
             pago = uow.pagos.crear_intento(
                 pedido_id=pedido.id, metodo=metodo, monto=monto, mp_payment_id=None,
                 exitoso=None, codigo_error="verificando_pasarela",
@@ -97,7 +102,7 @@ class PagosApplicationService:
 
         try:
             resultado = self.gateway_provider().crear_pago(
-                monto=monto, metodo=metodo, token_o_dato=datos.get("token_pago"),
+                monto=monto, metodo=metodo, token_o_dato=token_pago,
                 descripcion=f"Pedido {codigo}", referencia_externa=codigo, email=email, intento_id=intento_id,
             )
         except PagoGatewayNoConfigurada as error:
@@ -118,9 +123,6 @@ class PagosApplicationService:
                     pago.estado = "FALLIDO"
                     pago.codigo_error = (resultado.get("codigo_error") or "error_pasarela_pago")[:60]
             respuesta = uow.pagos.serializar(pago)
-            vigente = pago.estado == "PENDIENTE" and self._es_pagable(uow, pago.pedido)
-            if vigente and pago.metodo == "PAGOEFECTIVO" and resultado.get("instrucciones"):
-                respuesta["instrucciones_pago"] = resultado["instrucciones"]
             uow.commit()
             return respuesta
 
@@ -376,7 +378,7 @@ class PagosApplicationService:
             return pedido.invitado_email
         if pedido.usuario_id:
             usuario = uow.usuarios.obtener(pedido.usuario_id)
-            if usuario and usuario.email:
+            if usuario and usuario.rol == "CLIENTE" and usuario.email:
                 return usuario.email
         return EMAIL_POR_DEFECTO
 

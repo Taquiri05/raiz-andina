@@ -1,6 +1,7 @@
 """Regla única de sede activa para Pedidos (HU-48 CA2): la usan crear pedido y repetir pedido."""
 from .errores import ErrorPedidos
 
+SEDE_TAKEAWAY = 1
 SEDE_INACTIVA = "SEDE_INACTIVA"
 MENSAJE_SEDE_INACTIVA = "Esa sede ya no está disponible."
 

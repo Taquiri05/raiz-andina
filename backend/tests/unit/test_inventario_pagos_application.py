@@ -49,7 +49,11 @@ def test_pago_no_llama_a_pasarela_si_el_puerto_informa_sin_stock():
     servicio = PagosApplicationService(lambda: uow, lambda: pasarela, Reloj(), 5)
 
     with pytest.raises(ErrorCasoUsoPago) as error:
-        servicio.crear_intento_pago(1, {"metodo": "TARJETA"}, usuario_id=1)
+        servicio.crear_intento_pago(
+            1, {"metodo": "TARJETA",
+                "token_pago": {"token": "simulado", "payment_method_id": "visa", "installments": 1}},
+            usuario_id=1,
+        )
 
     assert error.value.status_code == 409
     assert error.value.codigo == "STOCK_INSUFICIENTE"

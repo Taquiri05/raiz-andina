@@ -55,7 +55,7 @@ def test_pago_service_crea_intento_con_pasarela_falsa(app, pedido_pedidos):
     with app.app_context():
         resultado = pago_service.crear_intento_pago(
             pedido_pedidos.id,
-            {"metodo": "TARJETA", "monto": 38.50, "token_pago": {"token": "falso"}},
+            {"metodo": "TARJETA", "monto": 38.50, "token_pago": {"token": "falso", "payment_method_id": "visa", "installments": 1}},
             token_seguimiento=pedido_pedidos.token_seguimiento,
         )
 

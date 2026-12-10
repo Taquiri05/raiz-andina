@@ -4,8 +4,14 @@
 # IS-489 Pruebas y Aseguramiento de Calidad — UNSCH 2026
 # =============================================================================
 
-import pytest
 from datetime import date, datetime, time, timedelta
+
+import pytest
+
+from tests.aislamiento import aislar_pytest
+
+# Desde la colección, antes de importar la configuración de Flask.
+aislar_pytest()
 
 from app import create_app
 from app.extensions import db as _db

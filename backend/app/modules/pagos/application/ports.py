@@ -6,6 +6,29 @@ from typing import Any, Callable, Protocol, Self, runtime_checkable
 from app.core.application import AfterCommitEvents, Clock
 
 
+METODOS_NUEVOS_EN_LINEA = ("TARJETA", "YAPE")
+
+
+# Identificadores de las marcas de crédito, débito y prepago ofrecidas en Perú.
+_MARCAS_TARJETA = frozenset({"visa", "master", "amex", "diners", "debvisa", "debmaster"})
+
+
+def error_token_pago(metodo: object, datos: object) -> str | None:
+    """Impide que un intento nuevo salga con un medio de pago CIP."""
+    if metodo not in METODOS_NUEVOS_EN_LINEA:
+        return "Solo se admiten pagos en línea con tarjeta o Yape."
+    if not isinstance(datos, dict) or not datos:
+        return "token_pago es obligatorio para tarjeta o Yape (dato del SDK de Mercado Pago)."
+
+    metodo_mp = datos.get("payment_method_id")
+    if metodo == "TARJETA":
+        if not isinstance(metodo_mp, str) or metodo_mp not in _MARCAS_TARJETA:
+            return "El identificador de tarjeta no está admitido."
+    elif isinstance(metodo_mp, str) and metodo_mp.strip().casefold() in ("pagoefectivo", "pagoefectivo_atm"):
+        return "PagoEfectivo solo está disponible para tickets históricos."
+    return None
+
+
 class PagoGatewayError(Exception):
     """Fallo técnico o de proveedor al ejecutar una operación de cobro."""
 

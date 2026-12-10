@@ -4,13 +4,17 @@ import { fileURLToPath } from "url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-// Variables locales de los E2E (por ejemplo MP_PUBLIC_KEY_TEST) desde frontend/.env.local, SOLO si el archivo existe.
+// Variables locales de los E2E desde frontend/.env.local, solo si el archivo existe.
 // Las variables ya definidas en el entorno tienen prioridad (loadEnvFile no las pisa). Vite carga .env.local solo para
 // variables VITE_*, por eso los E2E necesitan este mecanismo propio (sin dependencias nuevas; Node >= 20.12).
 try {
   process.loadEnvFile(path.resolve(__dirname, ".env.local"));
 } catch (error) {
   if (error?.code !== "ENOENT") throw error;
+}
+// La pasarela E2E no utiliza credenciales del proveedor, incluso si existen en el entorno.
+for (const nombre of ["MP_PUBLIC_KEY_TEST", "MP_PUBLIC_KEY", "MP_ACCESS_TOKEN", "MP_WEBHOOK_SECRET", "VITE_MP_PUBLIC_KEY"]) {
+  process.env[nombre] = "";
 }
 const backendPython =
   process.env.PLAYWRIGHT_BACKEND_PYTHON ||
@@ -95,6 +99,7 @@ export default defineConfig({
         ...process.env,
         SOCKETIO_MESSAGE_QUEUE: usarFakeRedisLocal ? "" : process.env.SOCKETIO_MESSAGE_QUEUE,
         USE_FAKE_REDIS: usarFakeRedisLocal,
+        PAGO_GATEWAY_CLASS: "tests.pasarela_e2e.PasarelaE2E",
         // Con la base E2E activa el backend se apunta a ella (lista cerrada en el backend, solo `development`).
         DB_NAME_OVERRIDE: BASE_E2E,
       },

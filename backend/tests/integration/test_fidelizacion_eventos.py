@@ -54,6 +54,23 @@ def test_entregar_un_pedido_pagado_acredita_los_puntos_una_sola_vez(
     assert client.get("/api/fidelizacion/movimientos", headers=token_cliente).get_json()["items"][0]["tipo"] == "GANADO"
 
 
+def test_takeaway_del_mozo_no_acredita_puntos_al_titular(
+    client, session, pedido_pedidos, token_cocina, token_recepcionista, token_mozo
+):
+    mozo = Usuario.query.filter_by(email="mozo1@prueba.com").one()
+    pedido = session.get(Pedido, pedido_pedidos.id)
+    pedido.usuario_id = mozo.id
+    pedido.modalidad = "RECOJO"
+    pedido.invitado_nombre = "Destinatario del pedido"
+    session.commit()
+
+    _entregar(client, pedido.id, token_cocina, token_recepcionista)
+
+    assert pedido.usuario_id == mozo.id and pedido.invitado_nombre == "Destinatario del pedido"
+    assert CuentaFidelizacion.query.count() == 0
+    assert MovimientoPuntos.query.count() == 0
+
+
 def test_el_invitado_no_acumula_puntos(client, session, pedido_pedidos, token_cocina, token_recepcionista):
     _entregar(client, pedido_pedidos.id, token_cocina, token_recepcionista)
     assert CuentaFidelizacion.query.count() == 0 and MovimientoPuntos.query.count() == 0
