@@ -1,0 +1,212 @@
+[
+  {
+    "hora": "2026-12-09T00:44:03.8291983-05:00",
+    "cpu_host_pct": 5,
+    "memoria_libre_mb": 2792,
+    "pid_28676": {
+      "cpu_s": 4.125,
+      "memoria_bytes": 240177152
+    },
+    "pid_9744": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4337664
+    },
+    "pid_19840": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4333568
+    },
+    "pid_22524": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4337664
+    }
+  },
+  {
+    "hora": "2026-12-09T00:44:06.4150410-05:00",
+    "cpu_host_pct": 38,
+    "memoria_libre_mb": 2749,
+    "pid_28676": {
+      "cpu_s": 6.546875,
+      "memoria_bytes": 242458624
+    },
+    "pid_9744": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4337664
+    },
+    "pid_19840": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4333568
+    },
+    "pid_22524": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4337664
+    }
+  },
+  {
+    "hora": "2026-12-09T00:44:09.0316087-05:00",
+    "cpu_host_pct": 39,
+    "memoria_libre_mb": 2742,
+    "pid_28676": {
+      "cpu_s": 9.609375,
+      "memoria_bytes": 243089408
+    },
+    "pid_9744": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4337664
+    },
+    "pid_19840": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4333568
+    },
+    "pid_22524": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4337664
+    }
+  },
+  {
+    "hora": "2026-12-09T00:44:11.6493212-05:00",
+    "cpu_host_pct": 19,
+    "memoria_libre_mb": 2751,
+    "pid_28676": {
+      "cpu_s": 11.40625,
+      "memoria_bytes": 261091328
+    },
+    "pid_9744": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4337664
+    },
+    "pid_19840": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4333568
+    },
+    "pid_22524": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4337664
+    }
+  },
+  {
+    "hora": "2026-12-09T00:44:14.2614677-05:00",
+    "cpu_host_pct": 38,
+    "memoria_libre_mb": 2763,
+    "pid_28676": {
+      "cpu_s": 13.78125,
+      "memoria_bytes": 262377472
+    },
+    "pid_9744": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4337664
+    },
+    "pid_19840": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4333568
+    },
+    "pid_22524": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4337664
+    }
+  },
+  {
+    "hora": "2026-12-09T00:44:16.8385455-05:00",
+    "cpu_host_pct": 32,
+    "memoria_libre_mb": 2707,
+    "pid_28676": {
+      "cpu_s": 16.421875,
+      "memoria_bytes": 264228864
+    },
+    "pid_9744": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4337664
+    },
+    "pid_19840": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4333568
+    },
+    "pid_22524": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4337664
+    }
+  },
+  {
+    "hora": "2026-12-09T00:44:19.4624947-05:00",
+    "cpu_host_pct": 39,
+    "memoria_libre_mb": 2729,
+    "pid_28676": {
+      "cpu_s": 18.59375,
+      "memoria_bytes": 265699328
+    },
+    "pid_9744": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4337664
+    },
+    "pid_19840": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4333568
+    },
+    "pid_22524": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4337664
+    }
+  },
+  {
+    "hora": "2026-12-09T00:44:22.0656792-05:00",
+    "cpu_host_pct": 17,
+    "memoria_libre_mb": 2735,
+    "pid_28676": {
+      "cpu_s": 22.625,
+      "memoria_bytes": 265973760
+    },
+    "pid_9744": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4337664
+    },
+    "pid_19840": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4333568
+    },
+    "pid_22524": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4337664
+    }
+  },
+  {
+    "hora": "2026-12-09T00:44:24.6622238-05:00",
+    "cpu_host_pct": 15,
+    "memoria_libre_mb": 2729,
+    "pid_28676": {
+      "cpu_s": 26.5625,
+      "memoria_bytes": 266047488
+    },
+    "pid_9744": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4337664
+    },
+    "pid_19840": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4333568
+    },
+    "pid_22524": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4337664
+    }
+  },
+  {
+    "hora": "2026-12-09T00:44:27.2476509-05:00",
+    "cpu_host_pct": 7,
+    "memoria_libre_mb": 2679,
+    "pid_28676": {
+      "cpu_s": 29.640625,
+      "memoria_bytes": 266149888
+    },
+    "pid_9744": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4337664
+    },
+    "pid_19840": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4333568
+    },
+    "pid_22524": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4337664
+    }
+  }
+]

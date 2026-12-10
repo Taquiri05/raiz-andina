@@ -1,0 +1,19 @@
+{
+  "pc": {
+    "NumberOfLogicalProcessors": 16,
+    "TotalPhysicalMemory": 16539623424
+  },
+  "procesador": {
+    "Name": "AMD Ryzen 7 5800H with Radeon Graphics         ",
+    "NumberOfCores": 8,
+    "NumberOfLogicalProcessors": 16
+  },
+  "os": {
+    "Caption": "Microsoft Windows 11 Home Single Language",
+    "Version": "10.0.26300"
+  },
+  "redis_imagen_id": "sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499",
+  "python": "Python 3.13.1",
+  "k6_zip_sha256": "aaa90b3afc336faf90172c7addf45c4f41305f6f188e3d564f79466e80ac68e3",
+  "k6_release": "https://github.com/grafana/k6/releases/tag/v2.4.0"
+}

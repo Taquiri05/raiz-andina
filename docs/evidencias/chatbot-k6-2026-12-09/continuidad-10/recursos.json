@@ -1,0 +1,649 @@
+[
+  {
+    "hora": "2026-12-09T00:45:32.2192979-05:00",
+    "cpu_host_pct": 5,
+    "memoria_libre_mb": 2738,
+    "pid_28988": {
+      "cpu_s": 0.171875,
+      "memoria_bytes": 38957056
+    },
+    "pid_13944": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4337664
+    },
+    "pid_18152": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4337664
+    },
+    "pid_4404": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4341760
+    }
+  },
+  {
+    "hora": "2026-12-09T00:45:34.8116267-05:00",
+    "cpu_host_pct": 8,
+    "memoria_libre_mb": 2748,
+    "pid_28988": {
+      "cpu_s": 0.21875,
+      "memoria_bytes": 39682048
+    },
+    "pid_13944": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4337664
+    },
+    "pid_18152": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4337664
+    },
+    "pid_4404": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4341760
+    }
+  },
+  {
+    "hora": "2026-12-09T00:45:37.4061804-05:00",
+    "cpu_host_pct": 8,
+    "memoria_libre_mb": 2772,
+    "pid_28988": {
+      "cpu_s": 0.234375,
+      "memoria_bytes": 40095744
+    },
+    "pid_13944": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4337664
+    },
+    "pid_18152": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4337664
+    },
+    "pid_4404": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4341760
+    }
+  },
+  {
+    "hora": "2026-12-09T00:45:39.9872459-05:00",
+    "cpu_host_pct": 0,
+    "memoria_libre_mb": 2860,
+    "pid_28988": {
+      "cpu_s": 0.265625,
+      "memoria_bytes": 40919040
+    },
+    "pid_13944": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4337664
+    },
+    "pid_18152": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4337664
+    },
+    "pid_4404": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4341760
+    }
+  },
+  {
+    "hora": "2026-12-09T00:45:42.5896913-05:00",
+    "cpu_host_pct": 2,
+    "memoria_libre_mb": 2873,
+    "pid_28988": {
+      "cpu_s": 0.265625,
+      "memoria_bytes": 41328640
+    },
+    "pid_13944": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4337664
+    },
+    "pid_18152": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4337664
+    },
+    "pid_4404": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4341760
+    }
+  },
+  {
+    "hora": "2026-12-09T00:45:45.1812759-05:00",
+    "cpu_host_pct": 2,
+    "memoria_libre_mb": 2879,
+    "pid_28988": {
+      "cpu_s": 0.296875,
+      "memoria_bytes": 41455616
+    },
+    "pid_13944": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4337664
+    },
+    "pid_18152": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4337664
+    },
+    "pid_4404": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4341760
+    }
+  },
+  {
+    "hora": "2026-12-09T00:45:47.7715724-05:00",
+    "cpu_host_pct": 5,
+    "memoria_libre_mb": 2830,
+    "pid_28988": {
+      "cpu_s": 0.3125,
+      "memoria_bytes": 41902080
+    },
+    "pid_13944": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4337664
+    },
+    "pid_18152": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4337664
+    },
+    "pid_4404": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4341760
+    }
+  },
+  {
+    "hora": "2026-12-09T00:45:50.3693145-05:00",
+    "cpu_host_pct": 0,
+    "memoria_libre_mb": 2878,
+    "pid_28988": {
+      "cpu_s": 0.40625,
+      "memoria_bytes": 42287104
+    },
+    "pid_13944": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4337664
+    },
+    "pid_18152": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4337664
+    },
+    "pid_4404": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4341760
+    }
+  },
+  {
+    "hora": "2026-12-09T00:45:52.9801640-05:00",
+    "cpu_host_pct": 8,
+    "memoria_libre_mb": 2849,
+    "pid_28988": {
+      "cpu_s": 0.421875,
+      "memoria_bytes": 42422272
+    },
+    "pid_13944": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4337664
+    },
+    "pid_18152": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4337664
+    },
+    "pid_4404": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4341760
+    }
+  },
+  {
+    "hora": "2026-12-09T00:45:55.5570099-05:00",
+    "cpu_host_pct": 12,
+    "memoria_libre_mb": 2842,
+    "pid_28988": {
+      "cpu_s": 0.65625,
+      "memoria_bytes": 43409408
+    },
+    "pid_13944": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4337664
+    },
+    "pid_18152": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4337664
+    },
+    "pid_4404": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4341760
+    }
+  },
+  {
+    "hora": "2026-12-09T00:45:58.1751650-05:00",
+    "cpu_host_pct": 5,
+    "memoria_libre_mb": 2813,
+    "pid_28988": {
+      "cpu_s": 0.703125,
+      "memoria_bytes": 43626496
+    },
+    "pid_13944": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4325376
+    },
+    "pid_18152": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4325376
+    },
+    "pid_4404": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4325376
+    }
+  },
+  {
+    "hora": "2026-12-09T00:46:00.7700186-05:00",
+    "cpu_host_pct": 8,
+    "memoria_libre_mb": 2863,
+    "pid_28988": {
+      "cpu_s": 0.8125,
+      "memoria_bytes": 43696128
+    },
+    "pid_13944": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4325376
+    },
+    "pid_18152": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4325376
+    },
+    "pid_4404": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4325376
+    }
+  },
+  {
+    "hora": "2026-12-09T00:46:03.3772429-05:00",
+    "cpu_host_pct": 24,
+    "memoria_libre_mb": 2877,
+    "pid_28988": {
+      "cpu_s": 0.859375,
+      "memoria_bytes": 43806720
+    },
+    "pid_13944": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4325376
+    },
+    "pid_18152": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4325376
+    },
+    "pid_4404": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4325376
+    }
+  },
+  {
+    "hora": "2026-12-09T00:46:05.9462011-05:00",
+    "cpu_host_pct": 13,
+    "memoria_libre_mb": 2871,
+    "pid_28988": {
+      "cpu_s": 0.875,
+      "memoria_bytes": 43900928
+    },
+    "pid_13944": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4325376
+    },
+    "pid_18152": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4325376
+    },
+    "pid_4404": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4325376
+    }
+  },
+  {
+    "hora": "2026-12-09T00:46:08.5538889-05:00",
+    "cpu_host_pct": 12,
+    "memoria_libre_mb": 2861,
+    "pid_28988": {
+      "cpu_s": 0.90625,
+      "memoria_bytes": 44146688
+    },
+    "pid_13944": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4325376
+    },
+    "pid_18152": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4325376
+    },
+    "pid_4404": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4325376
+    }
+  },
+  {
+    "hora": "2026-12-09T00:46:11.1387216-05:00",
+    "cpu_host_pct": 8,
+    "memoria_libre_mb": 2938,
+    "pid_28988": {
+      "cpu_s": 0.921875,
+      "memoria_bytes": 44924928
+    },
+    "pid_13944": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4325376
+    },
+    "pid_18152": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4325376
+    },
+    "pid_4404": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4325376
+    }
+  },
+  {
+    "hora": "2026-12-09T00:46:13.7306795-05:00",
+    "cpu_host_pct": 15,
+    "memoria_libre_mb": 2939,
+    "pid_28988": {
+      "cpu_s": 1.015625,
+      "memoria_bytes": 45170688
+    },
+    "pid_13944": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4325376
+    },
+    "pid_18152": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4325376
+    },
+    "pid_4404": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4325376
+    }
+  },
+  {
+    "hora": "2026-12-09T00:46:16.3202879-05:00",
+    "cpu_host_pct": 8,
+    "memoria_libre_mb": 2940,
+    "pid_28988": {
+      "cpu_s": 1.109375,
+      "memoria_bytes": 45498368
+    },
+    "pid_13944": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4325376
+    },
+    "pid_18152": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4325376
+    },
+    "pid_4404": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4325376
+    }
+  },
+  {
+    "hora": "2026-12-09T00:46:18.9102312-05:00",
+    "cpu_host_pct": 11,
+    "memoria_libre_mb": 2893,
+    "pid_28988": {
+      "cpu_s": 1.140625,
+      "memoria_bytes": 45707264
+    },
+    "pid_13944": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4325376
+    },
+    "pid_18152": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4325376
+    },
+    "pid_4404": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4325376
+    }
+  },
+  {
+    "hora": "2026-12-09T00:46:21.4984428-05:00",
+    "cpu_host_pct": 14,
+    "memoria_libre_mb": 2911,
+    "pid_28988": {
+      "cpu_s": 1.140625,
+      "memoria_bytes": 45727744
+    },
+    "pid_13944": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4325376
+    },
+    "pid_18152": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4325376
+    },
+    "pid_4404": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4325376
+    }
+  },
+  {
+    "hora": "2026-12-09T00:46:24.1032159-05:00",
+    "cpu_host_pct": 0,
+    "memoria_libre_mb": 2928,
+    "pid_28988": {
+      "cpu_s": 1.171875,
+      "memoria_bytes": 45830144
+    },
+    "pid_13944": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4325376
+    },
+    "pid_18152": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4325376
+    },
+    "pid_4404": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4325376
+    }
+  },
+  {
+    "hora": "2026-12-09T00:46:26.6891544-05:00",
+    "cpu_host_pct": 0,
+    "memoria_libre_mb": 2894,
+    "pid_28988": {
+      "cpu_s": 1.203125,
+      "memoria_bytes": 45879296
+    },
+    "pid_13944": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4325376
+    },
+    "pid_18152": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4325376
+    },
+    "pid_4404": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4325376
+    }
+  },
+  {
+    "hora": "2026-12-09T00:46:29.2935305-05:00",
+    "cpu_host_pct": 4,
+    "memoria_libre_mb": 2934,
+    "pid_28988": {
+      "cpu_s": 1.234375,
+      "memoria_bytes": 45858816
+    },
+    "pid_13944": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4325376
+    },
+    "pid_18152": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4325376
+    },
+    "pid_4404": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4325376
+    }
+  },
+  {
+    "hora": "2026-12-09T00:46:31.8820991-05:00",
+    "cpu_host_pct": 4,
+    "memoria_libre_mb": 2900,
+    "pid_28988": {
+      "cpu_s": 1.25,
+      "memoria_bytes": 45858816
+    },
+    "pid_13944": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4325376
+    },
+    "pid_18152": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4325376
+    },
+    "pid_4404": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4325376
+    }
+  },
+  {
+    "hora": "2026-12-09T00:46:34.4760647-05:00",
+    "cpu_host_pct": 4,
+    "memoria_libre_mb": 2915,
+    "pid_28988": {
+      "cpu_s": 1.328125,
+      "memoria_bytes": 45867008
+    },
+    "pid_13944": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4325376
+    },
+    "pid_18152": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4325376
+    },
+    "pid_4404": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4325376
+    }
+  },
+  {
+    "hora": "2026-12-09T00:46:37.0612024-05:00",
+    "cpu_host_pct": 25,
+    "memoria_libre_mb": 2883,
+    "pid_28988": {
+      "cpu_s": 1.328125,
+      "memoria_bytes": 46030848
+    },
+    "pid_13944": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4325376
+    },
+    "pid_18152": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4325376
+    },
+    "pid_4404": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4325376
+    }
+  },
+  {
+    "hora": "2026-12-09T00:46:39.6554253-05:00",
+    "cpu_host_pct": 17,
+    "memoria_libre_mb": 2909,
+    "pid_28988": {
+      "cpu_s": 1.375,
+      "memoria_bytes": 46567424
+    },
+    "pid_13944": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4325376
+    },
+    "pid_18152": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4325376
+    },
+    "pid_4404": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4325376
+    }
+  },
+  {
+    "hora": "2026-12-09T00:46:42.2379629-05:00",
+    "cpu_host_pct": 17,
+    "memoria_libre_mb": 2874,
+    "pid_28988": {
+      "cpu_s": 1.375,
+      "memoria_bytes": 46567424
+    },
+    "pid_13944": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4325376
+    },
+    "pid_18152": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4325376
+    },
+    "pid_4404": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4325376
+    }
+  },
+  {
+    "hora": "2026-12-09T00:46:44.8187906-05:00",
+    "cpu_host_pct": 13,
+    "memoria_libre_mb": 3222,
+    "pid_28988": {
+      "cpu_s": 1.4375,
+      "memoria_bytes": 46567424
+    },
+    "pid_13944": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4325376
+    },
+    "pid_18152": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4325376
+    },
+    "pid_4404": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4325376
+    }
+  },
+  {
+    "hora": "2026-12-09T00:46:47.3994579-05:00",
+    "cpu_host_pct": 9,
+    "memoria_libre_mb": 3575,
+    "pid_28988": {
+      "cpu_s": 1.4375,
+      "memoria_bytes": 46567424
+    },
+    "pid_13944": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4325376
+    },
+    "pid_18152": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4325376
+    },
+    "pid_4404": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4325376
+    }
+  },
+  {
+    "hora": "2026-12-09T00:46:49.9926844-05:00",
+    "cpu_host_pct": 8,
+    "memoria_libre_mb": 3651,
+    "pid_13944": {
+      "cpu_s": 0.0,
+      "memoria_bytes": 4325376
+    },
+    "pid_18152": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4325376
+    },
+    "pid_4404": {
+      "cpu_s": 0.015625,
+      "memoria_bytes": 4325376
+    }
+  }
+]

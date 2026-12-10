@@ -221,12 +221,20 @@ Prioridad: INC · Puntos: 2 · Trazabilidad: RF-PED-11, RF-NOT-05
 ## Épica E3 — Pagos
 
 ### HU-26 · Pagar mi pedido en línea
-**Como** cliente **quiero** pagar con Yape, tarjeta o PagoEfectivo **para** completar mi compra sin efectivo.
+**Como** cliente **quiero** iniciar pagos en línea con Yape o tarjeta **para** completar mi compra.
+
+Los tickets vigentes de PagoEfectivo ya emitidos conservan la consulta y conciliación.
 Prioridad: MVP · Puntos: 8 · Trazabilidad: RF-PAG-01, RNF-09
 - **CA1** Dado un pedido pendiente de pago, cuando abro el pago, entonces veo los métodos de Mercado Pago con el monto exacto del pedido.
 - **CA2** Dado que pago con éxito, entonces veo la confirmación y mi pedido pasa a la cocina.
 - **CA3** Dado que el pago falla, entonces veo el motivo y puedo intentar de nuevo sin rehacer el pedido.
 - **CA4** El sistema nunca guarda datos de mi tarjeta.
+
+#### Presentación del pago en línea (HU-26)
+
+- La pantalla conserva la navegación pública, reutiliza la portada original de la sede con la capa oscura y presenta el pago en un panel crema centrado.
+- Tarjeta y Yape ocupan columnas de igual ancho cuando hay espacio. La vista usa las marcas habilitadas, los recursos gráficos de Mercado Pago y un resumen visual del pedido, con adaptación a pantallas estrechas.
+- Los estados de carga, error, reintento y los datos de prueba conservan sus acciones y condiciones. El formulario de tarjeta de Mercado Pago conserva sus propios campos, los eventos y la configuración del SDK.
 
 ### HU-27 · Solo pedidos pagados llegan a cocina
 **Como** Administrador de Sede **quiero** que la cocina reciba únicamente pedidos con pago confirmado **para** no preparar comida que no se cobró.
@@ -330,6 +338,17 @@ Prioridad: INC · Puntos: 2 · Trazabilidad: RF-RES-06, RF-NOT-04
 - **CA1** Dada una reserva confirmada cuya hora no ha llegado, cuando la cancelo, entonces pasa a Cancelada y la mesa queda libre.
 - **CA2** Solo el dueño puede cancelarla: el registrado con su sesión y el invitado con su código y su token. Cualquier otra persona recibe un 404 idéntico al de un código inexistente.
 - **CA3** Las reservas anteriores a este cambio (sin token) se siguen cancelando con su código.
+
+#### Presentación de «Consulta tu reserva» (HU-36 CA5, HU-37)
+
+- Las rutas `/reservas/codigo` y `/reservas/codigo/:codigo` presentan la misma barra pública, el fondo de la sede y la capa oscura de Reservas. La sección Reservas permanece resaltada en la navegación.
+- La consulta muestra el buscador, el código, el estado, los datos disponibles y las acciones en un panel adaptable. Los datos se organizan en columnas cuando hay espacio y se redistribuyen en pantallas estrechas. Si la llegada ya figura registrada, la vista muestra el aviso correspondiente.
+- Se conservan la consulta con sesión o token del invitado, la actualización en vivo, la copia de código y la cancelación con confirmación. Los estados de carga, código inválido y reserva no encontrada conservan su información y navegación.
+
+#### Presentación de la confirmación inmediata (HU-36 CA5)
+
+- Al finalizar una reserva, la confirmación reutiliza la portada, la capa oscura y el panel ancho de la consulta. El código, el resumen de la mesa y los botones se acomodan según el ancho de pantalla.
+- Se conservan el mensaje de confirmación, el acceso mediante código, el aviso para invitados o clientes registrados y las acciones de copiar, consultar o cancelar, volver a la carta y hacer otra reserva.
 
 ### HU-38 · Entrar a la lista de espera
 **Como** cliente —registrado o invitado— **quiero** anotarme en lista de espera cuando no hay mesa **para** enterarme si se libera una.

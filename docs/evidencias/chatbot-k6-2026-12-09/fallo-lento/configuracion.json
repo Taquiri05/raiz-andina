@@ -1,0 +1,40 @@
+{
+  "perfil": "fallo",
+  "modo_ip": "distribuida",
+  "vus_configurados": 1,
+  "segundos_configurados": 25,
+  "fallo": "lento",
+  "k6": "k6.exe v2.4.0 (commit/dd9395906d, go1.26.11, windows/amd64)",
+  "comando_k6": "run --no-usage-report --out json=\"../docs/evidencias/chatbot-k6-2026-12-09/fallo-lento/metricas.json.gz\" tests/carga_chatbot/escenarios.js",
+  "puertos": [
+    6501,
+    6502,
+    6503,
+    16579
+  ],
+  "procesos_originales": [
+    {
+      "LocalPort": 5000,
+      "OwningProcess": 28912
+    },
+    {
+      "LocalPort": 5006,
+      "OwningProcess": 10760
+    },
+    {
+      "LocalPort": 5173,
+      "OwningProcess": 32004
+    },
+    {
+      "LocalPort": 5176,
+      "OwningProcess": 25700
+    }
+  ],
+  "laboratorio_sha256": "8BD3AA3877587E3E1FB224E3B917DB8E4F33C5C062AC6E80A1647BF511EA2CBA",
+  "escenarios_sha256": "340D9AEF6C8E2DD8DC96672B56C47A384DAA15796D3D7D9DF2F091FC73C3095D",
+  "redis": "redis:7-alpine",
+  "dato": "SQLite temporal y pasarela sin red",
+  "cpu_tope_pct": 90,
+  "memoria_min_mb": 1536,
+  "mediciones_consecutivas": 3
+}

@@ -1,0 +1,10 @@
+{
+  "procesos_habituales_identicos": true,
+  "motivo": "",
+  "codigo": 99,
+  "replicas_pids": [
+    11612,
+    27464,
+    28680
+  ]
+}

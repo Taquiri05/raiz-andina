@@ -102,7 +102,7 @@ Que Raíz Andina pueda vender, cobrar y atender a sus clientes en sus tres sedes
 
 | ID | Requisito | Actor | Prioridad |
 |----|-----------|-------|-----------|
-| RF-PAG-01 | El cliente paga en línea con Mercado Pago: tarjeta de crédito/débito, Yape o PagoEfectivo. | A1 | MVP |
+| RF-PAG-01 | El cliente inicia pagos en línea con Mercado Pago mediante tarjeta de crédito/débito o Yape. | A1 | MVP |
 | RF-PAG-02 | El sistema confirma el pago mediante la notificación (webhook) de Mercado Pago y actualiza el estado del pago. | Sistema | MVP |
 | RF-PAG-03 | Un pedido solo pasa a la cocina cuando su pago está **Confirmado** (excepto los pedidos en mesa, ver RF-MES-04 y RN-03). | Sistema | MVP |
 | RF-PAG-04 | Si la notificación no llega en N minutos *(configurable)*, el sistema consulta el estado del pago en Mercado Pago y reintenta. | Sistema | INC |
@@ -368,5 +368,6 @@ Todo lo demás es incremento. El módulo de **Atención en Mesa (MES)** es ínte
 
 - El cliente conserva el pedido existente al reintentar el checkout con la misma clave y los mismos datos.
 - La pasarela recibe una clave estable por intento. El cobro requiere JWT del propietario o el token del invitado, un pedido vigente a distancia y ningún otro intento activo.
-- Seguimiento permite iniciar, recuperar instrucciones de PagoEfectivo, consultar o reintentar según el estado. Los pagos presenciales conservan el cierre de cuenta del mozo.
+- En Takeaway, la titularidad del pedido y el contacto del destinatario se conservan por separado. La acreditación por entrega corresponde al titular con rol Cliente. Los comprobantes y avisos de reembolso usan el correo del destinatario cuando está registrado o el de la cuenta de un cliente.
+- Seguimiento permite iniciar, consultar o reintentar pagos según el estado. Los tickets vigentes de PagoEfectivo ya emitidos conservan la consulta de instrucciones. Los pagos presenciales conservan el cierre de cuenta del mozo.
 - La constancia PDF mantiene su autorización original. El navegador del invitado conserva la credencial para descargarla después de la entrega.
