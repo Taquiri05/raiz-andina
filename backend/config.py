@@ -14,6 +14,15 @@ def _segundos(variable: str, defecto: float) -> float:
 
 
 class Config:
+    CHATBOT_ENABLED = os.getenv("CHATBOT_ENABLED", "").strip().lower() in {"1", "true", "yes"}
+    GROQ_API_KEY = os.getenv("GROQ_API_KEY", "").strip()
+    GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b").strip()
+    CHATBOT_TIMEOUT_S = os.getenv("CHATBOT_TIMEOUT_S", "7")
+    CHATBOT_MAX_TOKENS = os.getenv("CHATBOT_MAX_TOKENS", "256")
+    CHATBOT_TTL_S = os.getenv("CHATBOT_TTL_S", "900")
+    CHATBOT_RPM_ORIGEN = os.getenv("CHATBOT_RPM_ORIGEN", "5")
+    CHATBOT_RPM_GLOBAL = os.getenv("CHATBOT_RPM_GLOBAL", "12")
+    CHATBOT_RPD_GLOBAL = os.getenv("CHATBOT_RPD_GLOBAL", "300")
     """Configuración base compartida entre entornos."""
 
     # Valor por defecto solo para desarrollo y pruebas (ProductionConfig lo anula y exige la variable).

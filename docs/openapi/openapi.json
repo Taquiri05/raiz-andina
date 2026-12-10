@@ -7677,6 +7677,253 @@
         ]
       }
     },
+    "/api/chatbot/conversacion": {
+      "post": {
+        "description": "Consulta pública de solo lectura. Usa un identificador efímero para conservar contexto. Los límites se aplican por origen y a escala global.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "mensaje": "Somos cuatro y tenemos 100 soles",
+                "sede_id": 1
+              },
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "conversacion": {
+                    "maxLength": 43,
+                    "minLength": 43,
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "mensaje": {
+                    "maxLength": 480,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "sede_id": {
+                    "minimum": 1,
+                    "nullable": true,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "mensaje"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "accesos": [],
+                  "conversacion": "0000000000000000000000000000000000000000000",
+                  "mensaje": "Indícame un presupuesto en soles y cuántas personas son.",
+                  "productos": [],
+                  "total": null
+                },
+                "schema": {
+                  "properties": {
+                    "accesos": {
+                      "items": {
+                        "properties": {
+                          "ruta": {
+                            "type": "string"
+                          },
+                          "texto": {
+                            "type": "string"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "alternativas": {
+                      "description": "Cada alternativa es independiente. Sus importes no deben sumarse.",
+                      "items": {
+                        "properties": {
+                          "personas": {
+                            "maximum": 30,
+                            "minimum": 1,
+                            "type": "integer"
+                          },
+                          "productos": {
+                            "items": {
+                              "properties": {
+                                "cantidad": {
+                                  "minimum": 1,
+                                  "type": "integer"
+                                },
+                                "descripcion": {
+                                  "type": "string"
+                                },
+                                "disponible": {
+                                  "type": "boolean"
+                                },
+                                "id": {
+                                  "type": "integer"
+                                },
+                                "imagen": {
+                                  "nullable": true,
+                                  "type": "string"
+                                },
+                                "nombre": {
+                                  "type": "string"
+                                },
+                                "precio": {
+                                  "description": "Importe unitario decimal en soles.",
+                                  "type": "string"
+                                },
+                                "subtotal": {
+                                  "description": "Importe de la cantidad indicada en soles.",
+                                  "type": "string"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "restante": {
+                            "description": "Saldo del presupuesto para esta opción.",
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "total": {
+                            "description": "Total decimal de esta opción en soles.",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "productos",
+                          "personas",
+                          "total",
+                          "restante"
+                        ],
+                        "type": "object"
+                      },
+                      "maxItems": 3,
+                      "minItems": 1,
+                      "type": "array"
+                    },
+                    "conversacion": {
+                      "type": "string"
+                    },
+                    "mensaje": {
+                      "type": "string"
+                    },
+                    "productos": {
+                      "items": {
+                        "properties": {
+                          "cantidad": {
+                            "minimum": 1,
+                            "type": "integer"
+                          },
+                          "descripcion": {
+                            "type": "string"
+                          },
+                          "disponible": {
+                            "type": "boolean"
+                          },
+                          "id": {
+                            "type": "integer"
+                          },
+                          "imagen": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "nombre": {
+                            "type": "string"
+                          },
+                          "precio": {
+                            "description": "Importe unitario decimal en soles.",
+                            "type": "string"
+                          },
+                          "subtotal": {
+                            "description": "Importe de la cantidad indicada en soles.",
+                            "type": "string"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "total": {
+                      "description": "Total de la primera opción si hay alternativas.",
+                      "nullable": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "conversacion",
+                    "mensaje",
+                    "productos",
+                    "accesos",
+                    "total"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Respuesta con texto y datos comprobados en los servicios públicos."
+          },
+          "400": {
+            "description": "Entrada inválida."
+          },
+          "404": {
+            "description": "El asistente está desactivado."
+          },
+          "413": {
+            "description": "El cuerpo excede 4096 bytes."
+          },
+          "429": {
+            "description": "Cuota agotada, consulta repetida o proveedor saturado."
+          },
+          "503": {
+            "description": "El proveedor o el almacenamiento temporal no están disponibles."
+          }
+        },
+        "summary": "Consultar al asistente del restaurante",
+        "tags": [
+          "Chatbot"
+        ]
+      }
+    },
+    "/api/chatbot/estado": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "habilitado": false
+                },
+                "schema": {
+                  "properties": {
+                    "habilitado": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "habilitado"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Estado público del asistente."
+          }
+        },
+        "summary": "Consultar si el asistente está habilitado",
+        "tags": [
+          "Chatbot"
+        ]
+      }
+    },
     "/api/cocina/pedidos": {
       "get": {
         "description": "Requiere el rol COCINA o ADMIN_SEDE o SUPER_ADMIN. Pedidos pagados (o en mesa ya enviados) en RECIBIDO, EN_PREPARACION o LISTO, del más antiguo al más reciente. Sin precios ni datos de pago. mesa_numero solo aparece en pedidos en mesa.",
@@ -14949,8 +15196,17 @@
     },
     "/api/pedidos/{pedido_id}/pagos": {
       "post": {
-        "description": "Registra un intento de pago en Mercado Pago. El monto cobrado siempre es el total del pedido calculado por el servidor (el campo monto del cuerpo se exige por compatibilidad pero se ignora). TARJETA y YAPE requieren token_pago (lo genera el Payment Brick de Mercado Pago); PAGOEFECTIVO no. JWT opcional: un pedido de cliente solo puede pagarlo su dueño; un pedido de invitado no tiene dueño. El estado final del pago llega después por el webhook.",
+        "description": "Registra un intento de pago en Mercado Pago. El monto cobrado siempre es el total del pedido calculado por el servidor (el campo monto del cuerpo se exige por compatibilidad pero se ignora). TARJETA y YAPE requieren token_pago (lo genera el SDK de Mercado Pago). JWT opcional: un pedido de cliente solo puede pagarlo su dueño; un invitado necesita X-Seguimiento-Token. Se conserva un intento activo por pedido. El estado final proviene del webhook o de la conciliación verificada.",
         "parameters": [
+          {
+            "description": "Obligatorio para un pedido de invitado.",
+            "in": "header",
+            "name": "X-Seguimiento-Token",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "in": "path",
             "name": "pedido_id",
@@ -14965,19 +15221,29 @@
           "content": {
             "application/json": {
               "examples": {
-                "pagoefectivo": {
-                  "summary": "PagoEfectivo (sin token)",
-                  "value": {
-                    "metodo": "PAGOEFECTIVO",
-                    "monto": 62.0
-                  }
-                },
                 "tarjeta": {
                   "summary": "Pago con tarjeta",
                   "value": {
                     "metodo": "TARJETA",
                     "monto": 62.0,
-                    "token_pago": "tok_ejemplo_del_brick"
+                    "token_pago": {
+                      "installments": 1,
+                      "issuer_id": "25",
+                      "payment_method_id": "visa",
+                      "token": "tok_ejemplo_del_brick"
+                    }
+                  }
+                },
+                "yape": {
+                  "summary": "Pago con Yape",
+                  "value": {
+                    "metodo": "YAPE",
+                    "monto": 62.0,
+                    "token_pago": {
+                      "installments": 1,
+                      "payment_method_id": "yape",
+                      "token": "tok_ejemplo_yape"
+                    }
                   }
                 }
               },
@@ -14986,8 +15252,7 @@
                   "metodo": {
                     "enum": [
                       "TARJETA",
-                      "YAPE",
-                      "PAGOEFECTIVO"
+                      "YAPE"
                     ],
                     "type": "string"
                   },
@@ -14998,13 +15263,15 @@
                     "type": "number"
                   },
                   "token_pago": {
-                    "description": "Dato del Payment Brick de Mercado Pago (token de tarjeta/Yape o payment_method_id). Obligatorio para TARJETA y YAPE.",
-                    "nullable": true
+                    "description": "Datos del SDK de Mercado Pago. Para tarjeta, payment_method_id debe identificar una marca de tarjeta admitida. Para Yape, el servidor fija el identificador yape. PagoEfectivo se conserva solo para tickets históricos.",
+                    "minProperties": 1,
+                    "type": "object"
                   }
                 },
                 "required": [
                   "metodo",
-                  "monto"
+                  "monto",
+                  "token_pago"
                 ],
                 "type": "object"
               }
@@ -15027,37 +15294,11 @@
                   "pedido_id": 45
                 },
                 "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Pago"
-                    },
-                    {
-                      "properties": {
-                        "instrucciones_pago": {
-                          "description": "Solo PagoEfectivo pendiente; se muestra una sola vez.",
-                          "properties": {
-                            "referencia": {
-                              "nullable": true,
-                              "type": "string"
-                            },
-                            "url": {
-                              "type": "string"
-                            },
-                            "vencimiento": {
-                              "nullable": true,
-                              "type": "string"
-                            }
-                          },
-                          "type": "object"
-                        }
-                      },
-                      "type": "object"
-                    }
-                  ]
+                  "$ref": "#/components/schemas/Pago"
                 }
               }
             },
-            "description": "Intento de pago registrado. Con PagoEfectivo pendiente puede incluir instrucciones_pago."
+            "description": "Intento registrado o intento pendiente anterior del mismo pedido."
           },
           "400": {
             "content": {
@@ -15065,7 +15306,7 @@
                 "example": {
                   "detalles": {
                     "token_pago": [
-                      "token_pago es obligatorio para tarjeta o Yape (dato del Payment Brick de Mercado Pago)."
+                      "token_pago es obligatorio para tarjeta o Yape (dato del SDK de Mercado Pago)."
                     ]
                   },
                   "error": "Datos inválidos"
@@ -15156,6 +15397,100 @@
           }
         ],
         "summary": "Crear un intento de pago para un pedido",
+        "tags": [
+          "Pagos"
+        ]
+      }
+    },
+    "/api/pedidos/{pedido_id}/pagos/instrucciones": {
+      "get": {
+        "description": "Solo recupera tickets vigentes de intentos de PagoEfectivo anteriores. Requiere el JWT del propietario o el token del invitado y no crea pagos.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pedido_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Obligatorio para pedidos de invitado.",
+            "in": "header",
+            "name": "X-Seguimiento-Token",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "sinInstrucciones": {
+                    "value": {
+                      "instrucciones_pago": null
+                    }
+                  },
+                  "ticket": {
+                    "value": {
+                      "instrucciones_pago": {
+                        "referencia": "12345678",
+                        "url": "https://www.pagoefectivo.pe/",
+                        "vencimiento": "2026-12-03T12:00:00-05:00"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "instrucciones_pago": {
+                      "nullable": true,
+                      "properties": {
+                        "referencia": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "url": {
+                          "format": "uri",
+                          "type": "string"
+                        },
+                        "vencimiento": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Instrucciones del ticket vigente o null si una consulta exitosa aún no encuentra el intento o sus instrucciones."
+          },
+          "403": {
+            "description": "Cliente sin permiso para el pedido."
+          },
+          "404": {
+            "description": "Pedido o ticket vigente no disponible."
+          },
+          "429": {
+            "description": "Consulta reciente del mismo ticket."
+          },
+          "502": {
+            "description": "Falló la consulta a la pasarela o el proveedor devolvió una respuesta inválida."
+          }
+        },
+        "security": [
+          {},
+          {
+            "BearerAuth": []
+          }
+        ],
+        "summary": "Recuperar las instrucciones del PagoEfectivo activo",
         "tags": [
           "Pagos"
         ]
@@ -19918,7 +20253,18 @@
         ]
       },
       "post": {
-        "description": "Público. Siempre se registra en la sede 1 con modalidad RECOJO. token_seguimiento se devuelve una sola vez.",
+        "description": "Registra un recojo en la sede principal. Con una clave de checkout se recupera el mismo pedido al reintentar. El JWT identifica al titular del pedido. El nombre y teléfono del destinatario se guardan aparte en invitado_nombre e invitado_telefono. La respuesta incluye un token de seguimiento para el invitado.",
+        "parameters": [
+          {
+            "description": "UUID v4 del checkout. Reutilizarlo al reenviar los mismos datos.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -19983,18 +20329,18 @@
                 "example": {
                   "cancelado_motivo": null,
                   "codigo": "RAIZ-7K3M9Q",
-                  "costo_delivery": 5.0,
+                  "costo_delivery": 0.0,
                   "created_at": "2026-11-02T13:30:00-05:00",
                   "descuento": 0.0,
-                  "direccion_entrega": "Jr. Lima 450, Ayacucho",
+                  "direccion_entrega": null,
                   "entregado_at": null,
                   "estado": "RECIBIDO",
                   "estado_cambiado_at": null,
                   "estado_pago": "PENDIENTE",
                   "id": 45,
                   "invitado_email": null,
-                  "invitado_nombre": null,
-                  "invitado_telefono": null,
+                  "invitado_nombre": "Ana Quispe",
+                  "invitado_telefono": "987654321",
                   "items": [
                     {
                       "cantidad": 2,
@@ -20006,15 +20352,15 @@
                       "subtotal": 57.0
                     }
                   ],
-                  "modalidad": "DELIVERY",
+                  "modalidad": "RECOJO",
                   "notas": null,
-                  "referencia": "Frente al parque",
+                  "referencia": null,
                   "sede_id": 1,
                   "subtotal": 57.0,
                   "tiempo_estimado_min": 35,
                   "token_seguimiento": "token-de-seguimiento-ficticio",
-                  "total": 62.0,
-                  "usuario_id": 12
+                  "total": 57.0,
+                  "usuario_id": null
                 },
                 "schema": {
                   "allOf": [
@@ -20075,6 +20421,15 @@
             },
             "description": "Datos inválidos o platillo inexistente, o JSON mal formado."
           },
+          "401": {
+            "$ref": "#/components/responses/NoAutenticado"
+          },
+          "403": {
+            "description": "El personal de otra sede no puede registrar un pedido en la sede principal."
+          },
+          "409": {
+            "description": "El checkout ya pertenece a otros datos o la sede está inactiva (SEDE_INACTIVA). Recuperar el mismo pedido por su clave sigue permitido."
+          },
           "415": {
             "$ref": "#/components/responses/CuerpoNoJson"
           },
@@ -20097,6 +20452,12 @@
             "description": "Platillo no disponible."
           }
         },
+        "security": [
+          {},
+          {
+            "BearerAuth": []
+          }
+        ],
         "summary": "Crear un pedido para llevar (flujo heredado)",
         "tags": [
           "Para llevar"
@@ -21606,6 +21967,10 @@
     {
       "description": "Insumos, movimientos, recetas y kardex por sede.",
       "name": "Inventario"
+    },
+    {
+      "description": "Asistente público de consulta.",
+      "name": "Chatbot"
     },
     {
       "description": "Disponibilidad, reservas y agenda.",

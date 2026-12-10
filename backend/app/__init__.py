@@ -138,6 +138,9 @@ def create_app(config_name: str = "development") -> Flask:
     app.register_blueprint(admin_bp)
     app.register_blueprint(fidelizacion_bp)
     app.register_blueprint(fidelizacion_admin_bp)
+    from app.modules.chatbot.presentation.routes import bp as chatbot_bp
+
+    app.register_blueprint(chatbot_bp)
 
     # Fidelización reacciona a eventos de otros módulos sin depender de ellos.
     from app.modules.fidelizacion.presentation.eventos import registrar_eventos as registrar_fidelizacion

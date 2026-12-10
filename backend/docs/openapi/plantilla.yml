@@ -21,6 +21,8 @@ tags:
   description: Intentos de pago y notificaciones de Mercado Pago.
 - name: Inventario
   description: Insumos, movimientos, recetas y kardex por sede.
+- name: Chatbot
+  description: Asistente público de consulta.
 - name: Reservas
   description: Disponibilidad, reservas y agenda.
 - name: Administración

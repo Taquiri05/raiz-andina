@@ -15,6 +15,8 @@ from config import config
 
 # (ruta tal como la publica OpenAPI, método) de los endpoints documentados en la etapa 1.
 ENDPOINTS_DOCUMENTADOS = [
+    ("/api/chatbot/estado", "get"),
+    ("/api/chatbot/conversacion", "post"),
     ("/api/auth/login", "post"),
     ("/api/auth/refresh", "post"),
     ("/api/auth/perfil", "get"),
@@ -169,7 +171,7 @@ ENDPOINTS_ETAPA_2 = [
     ("/api/reservas/lista-espera/{entrada_id}", "get", OPCIONAL),
     ("/api/reservas/lista-espera/{entrada_id}/cancelar", "post", OPCIONAL),
     ("/api/takeaway", "get", TOKEN),
-    ("/api/takeaway", "post", PUBLICA),
+    ("/api/takeaway", "post", OPCIONAL),
     ("/api/takeaway/estado/{codigo}", "get", OPCIONAL),
     ("/api/takeaway/{pedido_id}", "get", TOKEN),
     ("/api/takeaway/{pedido_id}/estado", "patch", TOKEN),

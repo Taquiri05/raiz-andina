@@ -43,6 +43,8 @@ import SuperAdminAuditoriaPage from "@/pages/admin/SuperAdminAuditoriaPage";
 import SuperAdminFidelizacionPage from "@/pages/admin/SuperAdminFidelizacionPage";
 import SuperAdminReportesPage from "@/pages/admin/SuperAdminReportesPage";
 
+import AsistenteRaiz from "@/components/chatbot/AsistenteRaiz";
+
 const DevStylesPage = import.meta.env.DEV ? lazy(() => import("@/pages/DevStylesPage")) : null;
 
 function PublicLayout({ children }) {
@@ -51,6 +53,7 @@ function PublicLayout({ children }) {
       <Navbar />
       <main className="flex-1">{children}</main>
       <Footer />
+      <AsistenteRaiz />
     </div>
   );
 }

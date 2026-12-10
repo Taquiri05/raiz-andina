@@ -1,0 +1,14 @@
+tags: [Chatbot]
+summary: Consultar si el asistente está habilitado
+responses:
+  '200':
+    description: Estado público del asistente.
+    content:
+      application/json:
+        schema:
+          type: object
+          required: [habilitado]
+          properties:
+            habilitado:
+              type: boolean
+        example: {habilitado: false}

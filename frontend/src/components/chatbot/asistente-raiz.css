@@ -1,0 +1,350 @@
+.asistente-lanzador,
+.asistente-panel {
+  --asistente-crema: #fff6eb;
+  --asistente-tinta: #391e15;
+  --asistente-acento: #8b381b;
+  --asistente-margen: 1rem;
+  --asistente-lateral: max(var(--asistente-margen), env(safe-area-inset-right));
+  --asistente-inferior: max(var(--asistente-margen), env(safe-area-inset-bottom));
+  position: fixed;
+  z-index: 40;
+  inset-inline-end: var(--asistente-lateral);
+  inset-block-end: var(--asistente-inferior);
+  font-family: "DM Sans Variable", system-ui, sans-serif;
+  box-shadow: 0 12px 44px #381a0d4f;
+}
+
+.asistente-lanzador {
+  display: grid;
+  place-items: center;
+  width: clamp(3.5rem, 6vw, 5rem);
+  aspect-ratio: 1;
+  padding: 0;
+  border-radius: 50%;
+  background: #562013;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.asistente-lanzador img {
+  display: block;
+  width: 100%;
+  border-radius: inherit;
+  animation: asistente-saludo-inicial .7s ease-out both;
+}
+
+.asistente-lanzador:is(:hover, :focus-visible) {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 28px #6e301d6b;
+}
+
+.asistente-ayuda {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-end: calc(100% + .55rem);
+  padding: .4rem .7rem;
+  border: 1px solid #bd8258;
+  border-radius: .55rem;
+  background: #542617;
+  color: #fff6eb;
+  font-size: .84rem;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .16s ease;
+}
+
+.asistente-lanzador:is(:hover, :focus-visible) .asistente-ayuda { opacity: 1; }
+
+@keyframes asistente-saludo-inicial {
+  from { transform: scale(.95); }
+  55% { transform: scale(1.045); }
+  to { transform: scale(1); }
+}
+
+.asistente-panel {
+  --asistente-alto-maximo: 32rem;
+  z-index: 50;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: min(34rem, calc(100vw - var(--asistente-lateral) - max(var(--asistente-margen), env(safe-area-inset-left))));
+  height: min(var(--asistente-alto-maximo), calc(min(100dvh, var(--asistente-area-visible, 100dvh)) - var(--asistente-inferior) - max(var(--asistente-margen), env(safe-area-inset-top))));
+  inset-block-end: calc(var(--asistente-inferior) + var(--asistente-teclado, 0px));
+  overflow: hidden;
+  border: 1px solid #cf9d77;
+  border-radius: 1.35rem;
+  background: var(--asistente-crema);
+  color: var(--asistente-tinta);
+}
+
+.asistente-cabecera {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: clamp(.25rem, 1vw, .65rem);
+  padding: .75rem .8rem .85rem 1rem;
+  overflow: hidden;
+  border-block-end: 1px solid #b17851;
+  background:
+    url("./montanas-andinas.svg") right .8rem bottom -1px / 51% auto no-repeat,
+    radial-gradient(ellipse at 5% 0%, #8a3a20 0%, #632a18 43%, #421c12 100%);
+  color: var(--asistente-crema);
+}
+
+.asistente-cabecera::before,
+.asistente-cabecera::after {
+  position: absolute;
+  z-index: -1;
+  width: 1.5rem;
+  height: 6.5rem;
+  background: url("./tejido-andino.svg") center top / 1.5rem auto repeat-y;
+  opacity: .75;
+  content: "";
+}
+
+.asistente-cabecera::before {
+  inset: -1.5rem auto auto -.65rem;
+  transform: rotate(28deg);
+}
+
+.asistente-cabecera::after {
+  inset: auto -.45rem -3.5rem auto;
+  transform: rotate(69deg);
+}
+
+.asistente-avatar { display: block; width: 2.35rem; aspect-ratio: 1; flex: none; }
+.asistente-cabecera .asistente-avatar { width: clamp(2.05rem, 6vw, 3.35rem); }
+.asistente-identidad { flex: 1; min-inline-size: 0; }
+
+.asistente-cabecera h2 {
+  font-size: clamp(.97rem, 2.6vw, 1.42rem);
+  font-weight: 740;
+  line-height: 1.14;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+
+.asistente-estado {
+  display: flex;
+  align-items: center;
+  gap: .33rem;
+  margin-block-start: .23rem;
+  color: #ffdfc1;
+  font-size: .78rem;
+}
+
+.asistente-estado span { width: .5rem; height: .5rem; border-radius: 50%; background: #a7df75; }
+
+.asistente-cabecera button,
+.asistente-formulario button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border-radius: .65rem;
+  transition: background-color .16s ease;
+}
+
+.asistente-cabecera button:hover { background: #faddbc25; }
+.asistente-cabecera button svg { width: 1.15rem; height: 1.15rem; }
+
+.asistente-historial {
+  display: flex;
+  flex-direction: column;
+  gap: .85rem;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: clamp(.7rem, 2.5vw, 1.25rem);
+  background: radial-gradient(ellipse at 75% 8%, #fffaf4, transparent 76%);
+}
+
+.asistente-respuesta {
+  display: flex;
+  align-items: flex-start;
+  gap: clamp(.35rem, 1.2vw, .65rem);
+  align-self: flex-start;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.asistente-mensaje,
+.asistente-usuario {
+  min-width: 0;
+  padding: .65rem .85rem;
+  border-radius: .95rem;
+  font-size: .95rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.asistente-mensaje { background: #f3deca; border-start-start-radius: .25rem; }
+.asistente-saludo { margin-block-end: .22rem; font-weight: 750; font-size: 1.04rem; }
+
+.asistente-usuario {
+  align-self: flex-end;
+  max-width: 85%;
+  border-start-end-radius: .25rem;
+  background: var(--asistente-acento);
+  color: var(--asistente-crema);
+}
+
+.asistente-inicio { display: grid; gap: .48rem; }
+.asistente-inicio > p { color: #642b16; font-size: 1rem; font-weight: 730; }
+.asistente-sugerencias { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+
+.asistente-sugerencias button {
+  display: flex;
+  align-items: center;
+  gap: clamp(.32rem, 1.3vw, .68rem);
+  min-width: 0;
+  min-height: 2.85rem;
+  padding: .55rem .65rem;
+  border: 1px solid #d9ad87;
+  border-radius: .75rem;
+  background: #faeddf;
+  color: #5e2917;
+  font-size: .87rem;
+  font-weight: 610;
+  line-height: 1.3;
+  text-align: left;
+  transition: background-color .16s ease;
+}
+
+.asistente-sugerencias button:hover { background: #f1d9bf; }
+.asistente-sugerencias svg { flex: none; width: 1.25rem; height: 1.25rem; }
+
+.asistente-platos { display: grid; gap: .55rem; margin-block: .65rem; }
+
+.asistente-platos li {
+  display: flex;
+  align-items: flex-start;
+  gap: .6rem;
+  padding: .55rem;
+  border: 1px solid #e1c5ae;
+  border-radius: .65rem;
+  background: #fffaf3;
+}
+
+.asistente-platos img {
+  flex: none;
+  width: clamp(2.7rem, 8vw, 4rem);
+  aspect-ratio: 1;
+  border-radius: .4rem;
+  object-fit: cover;
+  background: #f3e0cf;
+}
+
+.asistente-platos li > div { min-width: 0; }
+.asistente-platos p { margin-block-start: .16rem; font-size: .85rem; }
+.asistente-precio { color: #82351b; font-variant-numeric: tabular-nums; font-weight: 750; }
+.asistente-agotado { color: #7e2c21; }
+.asistente-enlace { display: block; width: fit-content; margin-top: .4rem; text-decoration: underline; text-underline-offset: .2em; }
+.asistente-procesando { color: #6a3d29; font-size: .87rem; }
+.asistente-error { padding: .5rem; color: #851e19; font-size: .9rem; }
+
+.asistente-formulario {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .45rem .55rem;
+  padding: .7rem clamp(.65rem, 2.5vw, 1.15rem) .65rem;
+  border-top: 1px solid #e9d2bc;
+  background:
+    url("./montanas-andinas.svg") right bottom / 43% auto no-repeat,
+    linear-gradient(120deg, #f8ead9, #fbefe1 60%, #f3d7bd);
+}
+
+.asistente-campo {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding-inline: .65rem;
+  border: 1px solid #bd875e;
+  border-radius: .7rem;
+  background: #fffaf5;
+}
+
+.asistente-campo svg { flex: none; width: 1.05rem; height: 1.05rem; color: #8d391b; }
+
+.asistente-formulario input {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.75rem;
+  background: transparent;
+  color: var(--asistente-tinta);
+  font-size: 1rem;
+}
+
+.asistente-formulario input::placeholder { color: #745b4a; }
+.asistente-formulario button { background: var(--asistente-acento); color: var(--asistente-crema); }
+.asistente-formulario button svg { width: 1.2rem; height: 1.2rem; }
+.asistente-formulario button:hover:not(:disabled) { background: #672710; }
+.asistente-formulario button:disabled { background: #b78368; }
+
+.asistente-formulario p {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: .32rem;
+  color: #583927;
+  font-size: .79rem;
+}
+
+.asistente-formulario p svg { width: .94rem; height: .94rem; flex: none; }
+
+.asistente-panel :is(a, button):focus-visible,
+.asistente-lanzador:focus-visible {
+  outline: 2px solid #a85a2c;
+  outline-offset: 2px;
+}
+
+.asistente-cabecera button:focus-visible { outline-color: #ffcc90; outline-offset: -2px; }
+.asistente-formulario input:focus { outline: none; box-shadow: none; }
+.asistente-campo:focus-within { outline: 2px solid #a85a2c; outline-offset: 1px; }
+
+@media (max-width: 480px) {
+  .asistente-lanzador, .asistente-panel {
+    --asistente-margen: .5rem;
+    inset-inline-end: auto;
+  }
+  .asistente-lanzador {
+    inset-inline-start: calc(var(--asistente-inicio-visible, 0px) + var(--asistente-ancho-visible, 100dvw) - var(--asistente-lateral) - 3.5rem);
+  }
+
+  .asistente-panel {
+    --asistente-alto-maximo: 35rem;
+    inset-block-start: calc(var(--asistente-superior-visible, 0px) + max(var(--asistente-margen), env(safe-area-inset-top)));
+    inset-block-end: auto;
+    inset-inline-start: calc(var(--asistente-inicio-visible, 0px) + max(var(--asistente-margen), env(safe-area-inset-left)));
+    width: calc(min(100dvw, var(--asistente-ancho-visible, 100dvw)) - var(--asistente-lateral) - max(var(--asistente-margen), env(safe-area-inset-left)));
+    border-radius: 1rem;
+  }
+  .asistente-cabecera { padding: .45rem .45rem .5rem .62rem; }
+  .asistente-cabecera button { min-width: 2.75rem; }
+  .asistente-historial { scrollbar-gutter: auto; }
+  .asistente-respuesta .asistente-avatar { width: 1.8rem; }
+  .asistente-mensaje, .asistente-usuario { padding: .55rem .62rem; font-size: .88rem; }
+  .asistente-saludo { font-size: .96rem; }
+  .asistente-sugerencias button { padding: .45rem .4rem; font-size: .8rem; }
+  .asistente-sugerencias svg { width: 1rem; height: 1rem; }
+}
+
+@media (max-height: 430px) {
+  .asistente-cabecera { padding-block: .3rem; }
+  .asistente-formulario { padding-block: .35rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .asistente-lanzador,
+  .asistente-lanzador img,
+  .asistente-ayuda,
+  .asistente-cabecera button,
+  .asistente-formulario button,
+  .asistente-sugerencias button { animation: none; transition: none; }
+}

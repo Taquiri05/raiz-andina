@@ -1,0 +1,72 @@
+tags: [Chatbot]
+summary: Consultar al asistente del restaurante
+description: Consulta pública de solo lectura. Usa un identificador efímero para conservar contexto. Los límites se aplican por origen y a escala global.
+requestBody:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        additionalProperties: false
+        required: [mensaje]
+        properties:
+          mensaje: {type: string, minLength: 1, maxLength: 480}
+          sede_id: {type: integer, minimum: 1, nullable: true}
+          conversacion: {type: string, minLength: 43, maxLength: 43, nullable: true}
+      example: {mensaje: "Somos cuatro y tenemos 100 soles", sede_id: 1}
+responses:
+  '200':
+    description: Respuesta con texto y datos comprobados en los servicios públicos.
+    content:
+      application/json:
+        schema:
+          type: object
+          required: [conversacion, mensaje, productos, accesos, total]
+          properties:
+            conversacion: {type: string}
+            mensaje: {type: string}
+            productos: &tarjetas_chatbot
+              type: array
+              items:
+                type: object
+                properties:
+                  id: {type: integer}
+                  nombre: {type: string}
+                  descripcion: {type: string}
+                  precio: {type: string, description: Importe unitario decimal en soles.}
+                  imagen: {type: string, nullable: true}
+                  disponible: {type: boolean}
+                  cantidad: {type: integer, minimum: 1}
+                  subtotal: {type: string, description: Importe de la cantidad indicada en soles.}
+            accesos:
+              type: array
+              items:
+                type: object
+                properties:
+                  texto: {type: string}
+                  ruta: {type: string}
+            total: {type: string, nullable: true, description: Total de la primera opción si hay alternativas.}
+            alternativas:
+              type: array
+              minItems: 1
+              maxItems: 3
+              description: Cada alternativa es independiente. Sus importes no deben sumarse.
+              items:
+                type: object
+                required: [productos, personas, total, restante]
+                properties:
+                  productos: *tarjetas_chatbot
+                  personas: {type: integer, minimum: 1, maximum: 30}
+                  total: {type: string, description: Total decimal de esta opción en soles.}
+                  restante: {type: string, nullable: true, description: Saldo del presupuesto para esta opción.}
+        example:
+          conversacion: "0000000000000000000000000000000000000000000"
+          mensaje: Indícame un presupuesto en soles y cuántas personas son.
+          productos: []
+          accesos: []
+          total: null
+  '400': {description: Entrada inválida.}
+  '404': {description: El asistente está desactivado.}
+  '413': {description: El cuerpo excede 4096 bytes.}
+  '429': {description: "Cuota agotada, consulta repetida o proveedor saturado."}
+  '503': {description: El proveedor o el almacenamiento temporal no están disponibles.}
