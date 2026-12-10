@@ -473,3 +473,25 @@ La [línea base vigente](../../AGENTS.md) y sus informes fechados se detallan en
 | Conciliación periódica de pagos | Disponibilidad del flujo de pago (ESC-08) | Hasta ~7 min de espera en el peor caso |
 | Límite de 5 intentos de login por minuto | Seguridad (ESC-10) | Un usuario legítimo que se equivoca mucho debe esperar |
 | Bloqueo de fila al abrir una cuenta de mesa | Integridad: nunca dos cuentas abiertas en una mesa (ESC-22) | El segundo mozo espera unos milisegundos y recibe un 409 que debe resolver (unirse a la cuenta existente) |
+
+
+## 7. Corrección de los controles de CI del Sprint 3
+
+### Requisitos
+
+- La auditoría de producción debe pasar y la de desarrollo debe conservar su política vigente. Resolver los avisos de las dependencias transitivas de Jest y de su instrumentación de cobertura sin actualizar las dependencias principales de la interfaz.
+- Las pruebas de confirmación, consulta, cancelación y pago deben comprobar la interfaz vigente y conservar sus validaciones funcionales.
+- Los escenarios de lista de espera deben usar turnos independientes y limpiar las reservas creadas incluso si una comprobación de la pantalla falla.
+
+### Diseño
+
+- Resolver `cross-spawn`, `glob` y `minimatch` mediante los overrides de npm y actualizar el lockfile. Usar una versión de `test-exclude` compatible con la API moderna de `glob`; el consumidor anterior requería la API de `glob@7`.
+- Usar el identificador de reserva que ya expone la confirmación y el encabezado vigente de pago. Registrar la reserva de la lista de espera a partir de la respuesta de creación antes de las comprobaciones visuales. Ejecutar las pruebas solo con la guarda `raiz_andina_e2e` y la pasarela E2E existente.
+
+### Tareas y criterios de aceptación
+
+| Tarea | Criterio de aceptación |
+| --- | --- |
+| Regenerar el lockfile y verificar ambas auditorías | `npm ci`, `npm audit --omit=dev` y `npm run audit:dev` pasan sin cambiar la política. |
+| Actualizar las pruebas de reserva y pago | Los cinco casos afectados pasan con las aserciones funcionales vigentes. El caso con HTTP 409 pasa en repeticiones consecutivas en la base de pruebas, sin ampliar esperas ni omitir escenarios. |
+| Verificar Jest, Vite y CI | Jest con cobertura y la compilación pasan. El SHA publicado obtiene `CI required checks` aprobado con la promoción deshabilitada. |

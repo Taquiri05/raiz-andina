@@ -86,7 +86,7 @@ test.describe("Calidad móvil a 360 px", () => {
     const codigo = (await page.getByText(/RAIZ-[A-Z0-9]{6}/).textContent()).trim();
     await page.getByRole("button", { name: "Pagar ahora" }).click();
     await expect(page).toHaveURL(/\/checkout\/pago\?codigo=RAIZ-/);
-    await expect(page.getByRole("heading", { name: "Pagar pedido" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Pago de tu pedido", exact: true })).toBeVisible();
     await expectSinDesbordeHorizontal(page);
 
     await page.goto(`/pedido/${codigo}/seguimiento`);

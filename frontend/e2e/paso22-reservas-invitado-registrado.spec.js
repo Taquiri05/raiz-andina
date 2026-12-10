@@ -53,7 +53,9 @@ test.describe("Reserva de un invitado", () => {
     await page.getByRole("button", { name: "Confirmar reserva" }).click();
     await expect(page.getByRole("heading", { name: "¡Reserva confirmada!" })).toBeVisible();
     await expect(page.getByText("Podrás consultar o cancelar tu reserva desde este mismo navegador.")).toBeVisible();
-    const codigo = (await page.locator("p.font-mono").first().innerText()).trim();
+    const codigoVisible = page.locator("[data-codigo-reserva]");
+    await expect(codigoVisible).toHaveText(/^RES-[A-Z0-9]{4}$/);
+    const codigo = (await codigoVisible.innerText()).trim();
     expect(codigo).toMatch(/^RES-[A-HJKMNP-Z2-9]{4}$/);
     // Resumen completo, sin datos rotos: personas (de lo enviado en el formulario) y tipo de mesa.
     const resumen = page.locator("[data-resumen-reserva]");
@@ -134,7 +136,9 @@ test.describe("Reserva de un cliente registrado", () => {
     await page.getByRole("button", { name: "Confirmar reserva" }).click();
     await expect(page.getByRole("heading", { name: "¡Reserva confirmada!" })).toBeVisible();
     await expect(page.getByText("También la verás en Mi cuenta.")).toBeVisible();
-    const codigo = (await page.locator("p.font-mono").first().innerText()).trim();
+    const codigoVisible = page.locator("[data-codigo-reserva]");
+    await expect(codigoVisible).toHaveText(/^RES-[A-Z0-9]{4}$/);
+    const codigo = (await codigoVisible.innerText()).trim();
 
     await page.goto("/mi-cuenta");
     const seccion = page.locator("[data-mis-reservas]");

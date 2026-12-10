@@ -31,10 +31,10 @@ test.describe("Recarga del pedido", () => {
 
     await page.getByRole("button", { name: "Pagar ahora" }).click();
     await expect(page).toHaveURL(new RegExp(`/checkout/pago\\?codigo=${codigo}`));
-    await expect(page.getByRole("heading", { name: "Pagar pedido" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Pago de tu pedido", exact: true })).toBeVisible();
 
     await recargarSinEstadoDeNavegacion(page);
-    await expect(page.getByRole("heading", { name: "Pagar pedido" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Pago de tu pedido", exact: true })).toBeVisible();
     await expect(page.getByText(codigo)).toBeVisible();
   });
 });

@@ -58,7 +58,9 @@
   },
   "overrides": {
     "ws@8": "8.23.0",
-    "cross-spawn@7": "7.1.0",
-    "glob@10": "14.0.6"
+    "cross-spawn@7": "7.1.1",
+    "glob@10": "14.0.6",
+    "test-exclude@6": "7.0.2",
+    "minimatch@>=10 <12": "11.0.10"
   }
 }

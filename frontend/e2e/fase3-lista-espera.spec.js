@@ -17,8 +17,8 @@ let fecha;
 let reservas = []; // { codigo, token }
 let entradas = []; // { id, token }
 
-function fechaLejana() {
-  const dias = 60 + (Date.now() % 25);
+function fechaLejana(escenario, repeticion) {
+  const dias = 60 + escenario + repeticion * 3;
   return new Date(Date.now() + dias * 24 * 60 * 60 * 1000).toLocaleDateString("sv-SE", { timeZone: "America/Lima" });
 }
 
@@ -112,7 +112,6 @@ test.beforeAll(async ({ request }) => {
 });
 
 test.beforeEach(() => {
-  fecha = fechaLejana();
   reservas = [];
   entradas = [];
 });
@@ -135,7 +134,8 @@ test.afterAll(async ({ request }) => {
 });
 
 test.describe("Lista de espera (HU-38)", () => {
-  test("se anota, ve su lugar, recibe el aviso sin recargar y puede reservar ahora", async ({ page, request }) => {
+  test("se anota, ve su lugar, recibe el aviso sin recargar y puede reservar ahora", async ({ page, request }, testInfo) => {
+    fecha = fechaLejana(0, testInfo.repeatEachIndex);
     const primera = await reservarPorApi(request);
     const contacto = telefono();
     await anotarseEnLaLista(page, contacto);
@@ -155,18 +155,25 @@ test.describe("Lista de espera (HU-38)", () => {
     await expect(page.locator('[data-hora-slot="' + HORA + '"]')).toHaveAttribute("aria-checked", "true");
     await page.getByLabel("Nombre completo").fill("Invitado En Espera");
     await page.getByLabel("Teléfono de contacto").fill(contacto);
-    await page.getByRole("button", { name: "Confirmar reserva" }).click();
+    const [respuesta] = await Promise.all([
+      page.waitForResponse((r) => new URL(r.url()).pathname === "/api/reservas" && r.request().method() === "POST"),
+      page.getByRole("button", { name: "Confirmar reserva" }).click(),
+    ]);
+    await expect(respuesta.ok()).toBeTruthy();
+    const creada = await respuesta.json();
+    reservas.push({ codigo: creada.codigo_confirmacion, token: creada.token_seguimiento });
+
     await expect(page.getByRole("heading", { name: "¡Reserva confirmada!" })).toBeVisible();
-    const codigo = (await page.locator("p.font-mono").first().innerText()).trim();
-    const token = await page.evaluate((c) => localStorage.getItem(`raiz-andina:reserva:${c}`), codigo);
-    reservas.push({ codigo, token });
+    await expect(page.locator("[data-codigo-reserva]")).toHaveText(creada.codigo_confirmacion);
+    expect(creada.codigo_confirmacion).toMatch(/^RES-[A-Z0-9]{4}$/);
 
     // La entrada queda CONVERTIDA (se reserva con el mismo teléfono de quien fue avisado).
     await page.goto(`/reservas/lista-espera/${entradas[0].id}`);
     await expect(page.locator("[data-estado-lista-espera]")).toHaveText("Reserva realizada");
   });
 
-  test("puede salir de la lista", async ({ page, request }) => {
+  test("puede salir de la lista", async ({ page, request }, testInfo) => {
+    fecha = fechaLejana(1, testInfo.repeatEachIndex);
     await reservarPorApi(request);
     const id = await anotarseEnLaLista(page, telefono());
     await page.getByRole("button", { name: "Salir de la lista" }).click();
@@ -178,7 +185,8 @@ test.describe("Lista de espera (HU-38)", () => {
     expect(api.status()).toBe(404);
   });
 
-  test("otro navegador sin el token no ve la entrada", async ({ page, request, browser }) => {
+  test("otro navegador sin el token no ve la entrada", async ({ page, request, browser }, testInfo) => {
+    fecha = fechaLejana(2, testInfo.repeatEachIndex);
     await reservarPorApi(request);
     const id = await anotarseEnLaLista(page, telefono());
     const otro = await browser.newContext();
