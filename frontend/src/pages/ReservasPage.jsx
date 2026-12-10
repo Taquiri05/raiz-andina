@@ -1,6 +1,6 @@
 import { formatearHorario12 } from "@/utils/fechaHora";
 import { filasResumen, unirConfirmacion } from "@/utils/resumenReserva";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeftRight, CalendarCheck, CheckCircle, Clock, ConciergeBell, MapPin, Users } from "lucide-react";
 import { BotonCopiarCodigo } from "@/components/pedido/BotonCopiarCodigo";
@@ -15,16 +15,17 @@ import { useAuthStore } from "@/store/authStore";
 import { guardarTokenReserva } from "@/services/reservaTokenStorage";
 import { FormularioReserva } from "@/components/reservas/FormularioReserva";
 import { Alert, EmptyState } from "@/components/ui/Spinner";
-import { Card, CardContent } from "@/components/ui/Card";
+import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { imagenResponsiva } from "@/utils/imagenes";
 import "./reservas-diseno.css";
+import "./consulta-reserva.css";
 
-function MarcoReservas({ sede, children, centrado = false }) {
+export function MarcoReservas({ sede, children, centrado = false, className }) {
   const url = sede?.portadas?.[0]?.url ?? sede?.portada_url;
   const foto = url ? imagenResponsiva(url, 1600) : null;
   return (
-    <div className="reservas-escena">
+    <div className={className ? "reservas-escena " + className : "reservas-escena"}>
       {foto && (
         <img key={url} className="reservas-portada" src={foto.src} srcSet={foto.srcSet} alt="" fetchpriority="high" onError={(e) => { e.currentTarget.hidden = true; }} />
       )}
@@ -75,9 +76,16 @@ export default function ReservasPage() {
   const [error, setError] = useState("");
   const [disponibilidad, setDisponibilidad] = useState(null);
   const [confirmacion, setConfirmacion] = useState(null);
+  const tituloConfirmacion = useRef(null);
   const [sinMesas, setSinMesas] = useState(false);
   const [anotando, setAnotando] = useState(false);
   const navigate = useNavigate();
+  useEffect(() => {
+    if (!confirmacion) return;
+    window.scrollTo({ top: 0, behavior: "instant" });
+    tituloConfirmacion.current?.focus({ preventScroll: true });
+  }, [confirmacion]);
+
   // Refresca la sede guardada, incluida la galería editada desde el panel.
   useEffect(() => {
     if (!sedeId) return;
@@ -160,51 +168,54 @@ export default function ReservasPage() {
 
   if (confirmacion) {
     const filas = filasResumen({ reserva: confirmacion, sede, sedeId });
-    const boton = "inline-flex min-h-12 w-full items-center justify-center rounded-lg px-5 text-base font-bold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-gold sm:w-auto";
     return (
-      <MarcoReservas sede={sede} centrado>
-        <Card className="reservas-panel reservas-confirmacion shadow-elevated">
-          <CardContent className="space-y-6 p-6 sm:p-10">
-            <div className="text-center">
-              <span className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-brand-cream">
-                <CheckCircle className="h-12 w-12 text-brand-success" aria-hidden="true" />
-              </span>
-              <h2 className="font-display text-3xl font-extrabold text-brand-ink">¡Reserva confirmada!</h2>
-              <p className="mt-2 text-base text-brand-ink">Tu mesa ha sido asignada. Guarda tu código de confirmación.</p>
+      <MarcoReservas sede={sede} centrado className="consulta-reserva consulta-reserva--confirmacion">
+        <section className="consulta-reserva__contenido" aria-labelledby="reserva-confirmacion-titulo">
+          <header className="consulta-reserva__encabezado">
+            <div>
+              <CheckCircle aria-hidden="true" />
+              <h1 id="reserva-confirmacion-titulo" ref={tituloConfirmacion} tabIndex={-1}>¡Reserva confirmada!</h1>
             </div>
+            <p>Tu mesa ha sido asignada. Guarda tu código de confirmación.</p>
+          </header>
 
-            <div className="rounded-xl border-2 border-brand-line bg-brand-cream p-5 text-center">
-              <p className="text-sm font-semibold uppercase tracking-wide text-brand-muted">Código de confirmación</p>
-              <p className="my-2 break-words font-mono text-3xl font-bold tracking-widest text-brand-orange sm:text-5xl" data-codigo-reserva>
-                {confirmacion.codigo_confirmacion}
+          <Card className="reservas-panel consulta-reserva__panel">
+            <div className="consulta-reserva__detalle">
+              <div className="consulta-reserva__ficha">
+                <div className="consulta-reserva__codigo">
+                  <CalendarCheck aria-hidden="true" />
+                  <div>
+                    <p>Código de confirmación</p>
+                    <strong data-codigo-reserva>{confirmacion.codigo_confirmacion}</strong>
+                  </div>
+                </div>
+                <FilasReserva filas={filas} />
+              </div>
+
+              <p className="consulta-reserva__nota">
+                {confirmacion.token_seguimiento
+                  ? "Podrás consultar o cancelar tu reserva desde este mismo navegador."
+                  : "También la verás en Mi cuenta."}
               </p>
-              <BotonCopiarCodigo codigo={confirmacion.codigo_confirmacion} className="w-full sm:w-auto" />
             </div>
 
-            <FilasReserva filas={filas} />
-
-            <p className="text-center text-base text-brand-ink">
-              {confirmacion.token_seguimiento
-                ? "Podrás consultar o cancelar tu reserva desde este mismo navegador."
-                : "También la verás en Mi cuenta."}
-            </p>
-
-            <div className="flex flex-col gap-3 border-t border-brand-line pt-6 sm:flex-row sm:flex-wrap sm:items-center sm:justify-center">
-              <Link
-                to={"/reservas/codigo/" + encodeURIComponent(confirmacion.codigo_confirmacion)}
-                className={boton + " bg-brand-orange text-brand-surface hover:bg-brand-brick"}
-              >
-                Consultar o cancelar mi reserva
-              </Link>
-              <Link to="/#carta" className={boton + " border-2 border-brand-brick text-brand-brick hover:bg-brand-brick hover:text-brand-surface"}>
-                Volver a la carta
-              </Link>
-              <Button variant="outline" className="min-h-12 w-full border-2 text-base sm:w-auto" onClick={() => setConfirmacion(null)}>
-                Hacer otra reserva
-              </Button>
+            <div className="consulta-reserva__acciones">
+              <BotonCopiarCodigo codigo={confirmacion.codigo_confirmacion} className="consulta-reserva__copiar" />
+              <div className="consulta-reserva__enlaces">
+                <Link
+                  to={"/reservas/codigo/" + encodeURIComponent(confirmacion.codigo_confirmacion)}
+                  className="consulta-reserva__primario"
+                >
+                  Consultar o cancelar mi reserva
+                </Link>
+                <Button variant="outline" className="consulta-reserva__secundario" onClick={() => setConfirmacion(null)}>
+                  Hacer otra reserva
+                </Button>
+                <Link to="/#carta" className="consulta-reserva__enlace">Volver a la carta</Link>
+              </div>
             </div>
-          </CardContent>
-        </Card>
+          </Card>
+        </section>
       </MarcoReservas>
     );
   }

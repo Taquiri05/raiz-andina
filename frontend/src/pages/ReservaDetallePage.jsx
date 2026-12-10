@@ -1,7 +1,7 @@
 import { filasResumen, textoPersonas } from "@/utils/resumenReserva";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { CalendarDays, Clock, Search, SearchX, UserRound } from "lucide-react";
+import { CalendarCheck, CalendarDays, Clock, Search, SearchX, UserRound } from "lucide-react";
 import { reservaService } from "@/services/reservaService";
 import { sedeService } from "@/services/sedeService";
 import { eliminarTokenReserva, obtenerTokenReserva } from "@/services/reservaTokenStorage";
@@ -14,8 +14,11 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { FormField } from "@/components/ui/Label";
-import { Card, CardContent } from "@/components/ui/Card";
+import { Card } from "@/components/ui/Card";
 import { Alert, LoadingPage } from "@/components/ui/Spinner";
+import { MarcoReservas } from "@/pages/ReservasPage";
+import { useSedeStore } from "@/store/sedeStore";
+import "./consulta-reserva.css";
 
 export const ETIQUETAS_RESERVA = {
   pendiente: "Pendiente",
@@ -67,29 +70,23 @@ function BuscadorCodigo({ inicial = "" }) {
   };
 
   return (
-    <Card className="shadow-card">
-      <CardContent className="p-5 sm:p-6">
-        <form onSubmit={buscar} className="flex flex-col gap-3 sm:flex-row sm:items-start" noValidate data-buscador-reserva>
-          <div className="min-w-0 flex-1">
-            <FormField label="Código de reserva" error={errorCampo}>
-              <Input
-                value={texto}
-                onChange={(e) => setTexto(e.target.value)}
-                placeholder="RES-K7M2"
-                autoComplete="off"
-                autoCapitalize="characters"
-                className="min-h-12 font-mono text-base uppercase tracking-wide"
-                error={errorCampo}
-              />
-            </FormField>
-          </div>
-          <Button type="submit" variant="orange" className="min-h-12 w-full px-6 text-base font-bold sm:mt-7 sm:w-auto">
-            <Search className="h-5 w-5" aria-hidden="true" />
-            Buscar reserva
-          </Button>
-        </form>
-      </CardContent>
-    </Card>
+    <form onSubmit={buscar} className="consulta-reserva__buscador" noValidate data-buscador-reserva>
+      <FormField label="Código de reserva" error={errorCampo}>
+        <Input
+          value={texto}
+          onChange={(e) => setTexto(e.target.value)}
+          placeholder="RES-K7M2"
+          autoComplete="off"
+          autoCapitalize="characters"
+          className="min-h-11 text-base uppercase"
+          error={errorCampo}
+        />
+      </FormField>
+      <Button type="submit" variant="orange" className="min-h-11 px-6 text-base font-bold">
+        <Search className="h-5 w-5" aria-hidden="true" />
+        Buscar reserva
+      </Button>
+    </form>
   );
 }
 
@@ -99,6 +96,8 @@ export default function ReservaDetallePage() {
   const token = useMemo(() => (codigo ? obtenerTokenReserva(codigo) : null), [codigo]);
   const [reserva, setReserva] = useState(null);
   const [sede, setSede] = useState(null);
+  const sedeElegida = useSedeStore((estado) => estado.sede);
+  const sedeConsultaId = reserva?.sede_id ?? sedeElegida?.id;
   const [cargando, setCargando] = useState(Boolean(codigo));
   const [error, setError] = useState("");
   const [aviso, setAviso] = useState("");
@@ -127,18 +126,19 @@ export default function ReservaDetallePage() {
     cargar();
   }, [cargar, codigo]);
 
-  // El nombre y la dirección de la sede salen de la lista pública de sedes (la reserva solo trae su id).
+  // La misma galería pública aporta la portada y los datos de la sede de la reserva.
   useEffect(() => {
-    if (!reserva?.sede_id) return;
     let vigente = true;
     sedeService
       .listar()
-      .then((sedes) => vigente && setSede(sedes.find((s) => s.id === reserva.sede_id) || null))
+      .then((sedes) => {
+        if (vigente) setSede(sedeConsultaId ? sedes.find((s) => s.id === sedeConsultaId) ?? null : sedes[0] ?? null);
+      })
       .catch(() => {});
     return () => {
       vigente = false;
     };
-  }, [reserva?.sede_id]);
+  }, [sedeConsultaId]);
 
   useReservaEnVivo({
     codigo,
@@ -168,122 +168,113 @@ export default function ReservaDetallePage() {
     }
   };
 
-  const encabezado = (
-    <div className="text-center">
-      <h1 className="font-display text-4xl font-extrabold text-brand-ink">Consulta tu reserva</h1>
-      <p className="mx-auto mt-2 max-w-xl text-lg text-brand-ink">Busca tu reserva con el código que recibiste y cancélala si ya no la necesitas.</p>
-    </div>
-  );
-
-  if (!codigo) {
-    return (
-      <div className="page-container mx-auto max-w-2xl space-y-6">
-        {encabezado}
-        <BuscadorCodigo />
-      </div>
-    );
-  }
-
-  if (cargando) return <LoadingPage message="Consultando tu reserva..." />;
-
-  if (!reserva) {
-    return (
-      <div className="page-container mx-auto max-w-2xl space-y-6">
-        {encabezado}
-        <BuscadorCodigo inicial={codigo} />
-        <Card>
-          <CardContent className="space-y-4 p-6 text-center">
-            <SearchX className="mx-auto h-12 w-12 text-brand-orange" aria-hidden="true" />
-            <Alert variant="error">{error || NO_ENCONTRADA}</Alert>
-            <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
-              <Link to="/login" className="inline-flex min-h-12 items-center justify-center rounded-lg border-2 border-brand-brick px-5 text-base font-bold text-brand-brick hover:bg-brand-brick hover:text-brand-surface focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-gold">
-                Iniciar sesión
-              </Link>
-              <Link to="/reservas" className="inline-flex min-h-12 items-center justify-center rounded-lg bg-brand-orange px-5 text-base font-bold text-brand-surface hover:bg-brand-brick focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-gold">
-                Hacer una reserva
-              </Link>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
-  const cancelable = ["pendiente", "confirmada"].includes(reserva.estado);
-  const filas = filasResumen({ reserva, sede, sedeId: reserva.sede_id, incluirNombre: true });
-  const porClave = Object.fromEntries(filas.map((f) => [f.clave, f.valor]));
+  const cancelable = reserva && ["pendiente", "confirmada"].includes(reserva.estado);
+  const filas = reserva ? filasResumen({
+    reserva,
+    sede: sede?.id === reserva.sede_id ? sede : null,
+    sedeId: reserva.sede_id,
+    incluirNombre: true,
+  }) : [];
+  const fechaResumen = filas.find((fila) => fila.clave === "fecha")?.valor;
+  const horaResumen = filas.find((fila) => fila.clave === "hora")?.valor;
+  const avisoVisible = aviso || (reserva?.estado === "asistio" ? MENSAJES_EVENTO.asistio : "");
 
   return (
-    <div className="page-container mx-auto max-w-2xl space-y-6">
-      {encabezado}
-      <BuscadorCodigo inicial={reserva.codigo_confirmacion} />
+    <MarcoReservas sede={sede ?? sedeElegida} centrado className="consulta-reserva">
+      <section className="consulta-reserva__contenido" aria-labelledby="consulta-reserva-titulo">
+        <header className="consulta-reserva__encabezado">
+          <div>
+            <CalendarCheck aria-hidden="true" />
+            <h1 id="consulta-reserva-titulo">Consulta tu reserva</h1>
+          </div>
+          <p>Busca tu reserva con el código que recibiste y cancélala si ya no la necesitas.</p>
+        </header>
 
-      <Card className="shadow-elevated">
-        <CardContent className="space-y-5 p-5 sm:p-8">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-sm font-semibold uppercase tracking-wide text-brand-muted">Código de reserva</p>
-              <p className="break-all font-mono text-2xl font-bold tracking-wider text-brand-orange sm:text-3xl">{reserva.codigo_confirmacion}</p>
+        <Card className="reservas-panel consulta-reserva__panel">
+          <BuscadorCodigo key={codigo ?? ""} inicial={reserva?.codigo_confirmacion ?? codigo} />
+
+          {cargando && <LoadingPage message="Consultando tu reserva..." />}
+
+          {codigo && !cargando && !reserva && (
+            <div className="consulta-reserva__sin-resultado">
+              <SearchX className="mx-auto h-10 w-10 text-brand-orange" aria-hidden="true" />
+              <Alert variant="error">{error || NO_ENCONTRADA}</Alert>
+              <div className="consulta-reserva__enlaces">
+                <Link to="/login" className="consulta-reserva__secundario">Iniciar sesión</Link>
+                <Link to="/reservas" className="consulta-reserva__enlace">Hacer una reserva</Link>
+              </div>
             </div>
-            <Badge variant={varianteReserva(reserva.estado)} className="px-4 py-2 text-base" data-estado-reserva>
-              {ETIQUETAS_RESERVA[reserva.estado] || reserva.estado}
-            </Badge>
-          </div>
+          )}
 
-          <FilasReserva filas={filas} />
+          {!cargando && reserva && (
+            <>
+              <div className="consulta-reserva__detalle">
+                <div className="consulta-reserva__ficha">
+                  <div className="consulta-reserva__codigo">
+                    <CalendarCheck aria-hidden="true" />
+                    <div>
+                      <p>Código de reserva</p>
+                      <strong>{reserva.codigo_confirmacion}</strong>
+                    </div>
+                    <Badge variant={varianteReserva(reserva.estado)} className="consulta-reserva__estado" data-estado-reserva>
+                      {ETIQUETAS_RESERVA[reserva.estado] || reserva.estado}
+                    </Badge>
+                  </div>
+                  <FilasReserva filas={filas} />
+                </div>
 
-          <div role="status" aria-live="polite">
-            {aviso && <Alert variant="success">{aviso}</Alert>}
-          </div>
-          {error && <Alert variant="error">{error}</Alert>}
+                <div aria-live="polite">
+                  {avisoVisible && <Alert variant="success" className="consulta-reserva__aviso">{avisoVisible}</Alert>}
+                </div>
+                {error && <Alert variant="error" className="consulta-reserva__aviso">{error}</Alert>}
+              </div>
 
-          <div className="flex flex-col gap-3 border-t border-brand-line pt-5 sm:flex-row sm:items-center sm:justify-between">
-            <BotonCopiarCodigo codigo={reserva.codigo_confirmacion} className="w-full sm:w-auto" />
-            {cancelable && (
-              <Button
-                type="button"
-                variant="ghost"
-                className="min-h-12 w-full text-base font-semibold text-brand-error underline underline-offset-4 hover:bg-brand-cream sm:w-auto"
-                onClick={() => setConfirmando(true)}
-              >
-                Cancelar reserva
+              <div className="consulta-reserva__acciones">
+                <BotonCopiarCodigo codigo={reserva.codigo_confirmacion} className="consulta-reserva__copiar" />
+                <div className="consulta-reserva__enlaces">
+                  <Link to="/reservas" className="consulta-reserva__secundario">Hacer otra reserva</Link>
+                  <Link to="/" className="consulta-reserva__enlace">Volver a la carta</Link>
+                </div>
+                {cancelable && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="consulta-reserva__cancelar min-h-11 text-base font-semibold text-brand-error underline underline-offset-4 hover:bg-brand-cream"
+                    onClick={() => setConfirmando(true)}
+                  >
+                    Cancelar reserva
+                  </Button>
+                )}
+              </div>
+            </>
+          )}
+        </Card>
+      </section>
+
+      {reserva && (
+        <Modal open={confirmando} onClose={() => !cancelando && setConfirmando(false)} title="¿Cancelar esta reserva?">
+          <div className="space-y-5">
+            <p className="text-base text-brand-ink">
+              ¿Seguro que quieres cancelar esta reserva? La mesa quedará libre para otros clientes.
+            </p>
+            <FilasReserva
+              filas={[
+                { icono: CalendarDays, etiqueta: "Reserva " + reserva.codigo_confirmacion, valor: fechaResumen },
+                { icono: Clock, etiqueta: "Hora", valor: horaResumen },
+                { icono: UserRound, etiqueta: "Personas", valor: textoPersonas(reserva.num_personas) },
+              ]}
+            />
+            <div className="flex flex-col gap-3">
+              <Button type="button" variant="orange" className="min-h-12 w-full text-base" disabled={cancelando} onClick={cancelar}>
+                {cancelando ? "Cancelando..." : "Sí, cancelar mi reserva"}
               </Button>
-            )}
+              <Button type="button" variant="outline" className="min-h-12 w-full border-2 text-base" disabled={cancelando} onClick={() => setConfirmando(false)}>
+                No, conservarla
+              </Button>
+            </div>
           </div>
-        </CardContent>
-      </Card>
-
-      <Modal open={confirmando} onClose={() => !cancelando && setConfirmando(false)} title="¿Cancelar esta reserva?">
-        <div className="space-y-5">
-          <p className="text-base text-brand-ink">
-            ¿Seguro que quieres cancelar esta reserva? La mesa quedará libre para otros clientes.
-          </p>
-          <FilasReserva
-            filas={[
-              { icono: CalendarDays, etiqueta: "Reserva " + reserva.codigo_confirmacion, valor: porClave.fecha },
-              { icono: Clock, etiqueta: "Hora", valor: porClave.hora },
-              { icono: UserRound, etiqueta: "Personas", valor: textoPersonas(reserva.num_personas) },
-            ]}
-          />
-          <div className="flex flex-col gap-3">
-            <Button type="button" variant="orange" className="min-h-12 w-full text-base" disabled={cancelando} onClick={cancelar}>
-              {cancelando ? "Cancelando..." : "Sí, cancelar mi reserva"}
-            </Button>
-            <Button type="button" variant="outline" className="min-h-12 w-full border-2 text-base" disabled={cancelando} onClick={() => setConfirmando(false)}>
-              No, conservarla
-            </Button>
-          </div>
-        </div>
-      </Modal>
-
-      <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
-        <Link to="/reservas" className="inline-flex min-h-12 items-center justify-center rounded-lg border-2 border-brand-brick px-5 text-base font-bold text-brand-brick hover:bg-brand-brick hover:text-brand-surface focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-gold">
-          Hacer otra reserva
-        </Link>
-        <Link to="/" className="inline-flex min-h-12 items-center justify-center rounded-lg px-5 text-base font-bold text-brand-brick underline underline-offset-4 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-gold">
-          Volver a la carta
-        </Link>
-      </div>
-    </div>
+        </Modal>
+      )}
+    </MarcoReservas>
   );
 }

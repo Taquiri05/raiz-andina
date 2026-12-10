@@ -38,11 +38,14 @@ export function Navbar() {
   const panel = rutaPanel(usuario?.rol);
   const enCarta = location.pathname === "/";
   const enSedes = location.pathname === "/elegir-sede";
-  const barraOscura = enCarta || enSedes
-    || ["/reservas", "/takeaway", "/carrito", "/pedido/confirmacion", "/checkout/pago", "/mi-cuenta"].includes(location.pathname)
+  const enReservas = location.pathname === "/reservas" || /^\/reservas\/codigo(?:\/[^/]+)?\/?$/.test(location.pathname);
+  const barraOscura = enCarta || enSedes || enReservas
+    || ["/takeaway", "/carrito", "/pedido/confirmacion", "/checkout/pago", "/mi-cuenta"].includes(location.pathname)
     || /^\/takeaway\/estado\/[^/]+$/.test(location.pathname)
     || /^\/pedido\/[^/]+\/(seguimiento|comprobante)$/.test(location.pathname);
-  const destinoActivo = enCarta && location.hash === "#carta" ? "/#carta" : location.pathname;
+  let destinoActivo = location.pathname;
+  if (enReservas) destinoActivo = "/reservas";
+  if (enCarta && location.hash === "#carta") destinoActivo = "/#carta";
 
   return (
     <header className={`sticky top-0 z-50 shadow-card${barraOscura ? " navbar-carta" : ""}`}>

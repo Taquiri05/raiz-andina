@@ -1,0 +1,318 @@
+.consulta-reserva {
+  --consulta-linea: #e5d1b7;
+  --consulta-franja: #faecd8;
+  --consulta-icono: #f1dfc5;
+  align-items: start;
+}
+
+.consulta-reserva > .reservas-distribucion {
+  width: min(calc(100% - 2rem), 68rem);
+  max-width: none;
+  padding-block: clamp(1.1rem, 2.2vw, 2.5rem) clamp(2rem, 4vw, 4rem);
+  font-size: 1rem;
+}
+
+.consulta-reserva__contenido {
+  display: grid;
+  justify-items: center;
+  gap: clamp(1.15rem, 2vw, 1.65rem);
+  width: 100%;
+}
+
+.consulta-reserva__encabezado {
+  color: var(--reserva-claro);
+  text-align: center;
+}
+
+.consulta-reserva__encabezado > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(.55rem, 1.25vw, 1.25rem);
+}
+
+.consulta-reserva__encabezado h1 {
+  font: 650 clamp(2rem, 3.3vw, 3.65rem) / 1.06 "Fraunces Portada", Georgia, serif;
+  text-wrap: balance;
+}
+
+.consulta-reserva__encabezado svg {
+  flex: none;
+  width: clamp(1.7rem, 3vw, 3rem);
+  height: auto;
+  color: var(--reserva-acento-claro);
+}
+
+.consulta-reserva__encabezado p {
+  max-width: 66ch;
+  margin: .6rem auto 0;
+  font-size: clamp(1rem, 1.25vw, 1.2rem);
+  text-wrap: balance;
+}
+
+.consulta-reserva__encabezado::after {
+  display: block;
+  width: 6rem;
+  height: .2rem;
+  margin: .95rem auto 0;
+  border-radius: 999px;
+  background: var(--reserva-acento-claro);
+  content: "";
+}
+
+.consulta-reserva .consulta-reserva__panel {
+  --consulta-margen: clamp(.85rem, 2vw, 1.8rem);
+  width: min(100%, 52rem);
+  overflow: hidden;
+  border-radius: .95rem;
+}
+
+.consulta-reserva__buscador {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: .75rem;
+  padding: clamp(.95rem, 1.7vw, 1.6rem) var(--consulta-margen);
+  background: var(--consulta-franja);
+}
+
+.consulta-reserva__buscador > div {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: .35rem clamp(.65rem, 1.7vw, 1.65rem);
+  align-items: center;
+  min-width: 0;
+}
+
+.consulta-reserva__buscador label {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--reserva-tinta);
+}
+
+.consulta-reserva__buscador input {
+  margin: 0;
+  border-color: var(--reserva-borde);
+  background: #fff8ee;
+  color: var(--reserva-tinta);
+}
+
+.consulta-reserva__buscador > div > :not([hidden]) ~ :not([hidden]) { margin-top: 0; }
+
+.consulta-reserva__buscador input[aria-invalid="true"] { border-color: var(--ra-error); }
+.consulta-reserva__buscador [role="alert"] { grid-column: 1 / -1; }
+
+.consulta-reserva__buscador > button {
+  background: var(--reserva-acento);
+  color: var(--reserva-claro);
+}
+
+.consulta-reserva__buscador > button:hover { background: #763009; }
+
+.consulta-reserva__detalle,
+.consulta-reserva__sin-resultado {
+  display: grid;
+  gap: .8rem;
+  padding: clamp(.9rem, 1.6vw, 1.3rem) var(--consulta-margen);
+}
+
+.consulta-reserva__detalle > :empty { display: none; }
+
+.consulta-reserva__ficha {
+  overflow: hidden;
+  border: 1px solid var(--consulta-linea);
+  border-radius: .7rem;
+  background: #fff8ee;
+}
+
+.consulta-reserva__codigo {
+  display: flex;
+  align-items: center;
+  gap: .8rem;
+  padding: .8rem clamp(.75rem, 1.7vw, 1.35rem);
+  border-bottom: 1px solid var(--consulta-linea);
+  background: var(--consulta-franja);
+}
+
+.consulta-reserva__codigo > svg {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  color: var(--reserva-acento);
+}
+
+.consulta-reserva__codigo > div { min-width: 0; }
+
+.consulta-reserva__codigo p {
+  font-size: .8rem;
+  font-weight: 750;
+  text-transform: uppercase;
+}
+
+.consulta-reserva__codigo strong {
+  display: block;
+  color: var(--reserva-acento);
+  font-size: clamp(1.3rem, 2.15vw, 2rem);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.consulta-reserva__estado {
+  flex: none;
+  margin-inline-start: auto;
+  font-size: clamp(.78rem, 1.2vw, 1rem);
+}
+
+.consulta-reserva__ficha dl[data-resumen-reserva] {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.consulta-reserva__ficha dl[data-resumen-reserva] > div {
+  display: grid;
+  grid-template-columns: minmax(9rem, 34%) minmax(0, 1fr);
+  align-items: center;
+  gap: 0 .65rem;
+  padding: .42rem clamp(.75rem, 2vw, 1.65rem);
+  border-color: var(--consulta-linea);
+}
+
+.consulta-reserva__ficha dt {
+  color: var(--reserva-tinta);
+  font-size: .98rem;
+  font-weight: 650;
+}
+
+.consulta-reserva__ficha dt > span {
+  width: 2rem;
+  height: 2rem;
+  background: var(--consulta-icono);
+}
+
+.consulta-reserva__ficha dt svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.consulta-reserva__ficha dd {
+  grid-column: 2;
+  padding-inline-start: 0;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.consulta-reserva__ficha dt:has(~ dd + dd) { grid-row: span 2; }
+.consulta-reserva__ficha dd + dd { font-size: .875rem; }
+
+.consulta-reserva__aviso {
+  align-items: center;
+  padding: .65rem 1.2rem;
+  border-width: 1px;
+  font-weight: 650;
+}
+
+.consulta-reserva__acciones,
+.consulta-reserva__enlaces {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem .85rem;
+}
+
+.consulta-reserva__acciones {
+  justify-content: space-between;
+  padding: .85rem var(--consulta-margen) 1.15rem;
+  background: var(--consulta-franja);
+}
+
+.consulta-reserva__sin-resultado .consulta-reserva__enlaces { justify-content: center; }
+
+.consulta-reserva__secundario,
+.consulta-reserva__enlace {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: .45rem .9rem;
+  border-radius: .55rem;
+  color: var(--reserva-tinta);
+  font-weight: 750;
+  text-align: center;
+}
+
+.consulta-reserva__secundario {
+  border: 1px solid var(--reserva-borde);
+  background: #f7e6ce;
+}
+
+.consulta-reserva__secundario:hover { background: var(--consulta-icono); }
+
+.consulta-reserva__enlace {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.consulta-reserva__enlace:hover { color: var(--reserva-acento); }
+
+.consulta-reserva__acciones .consulta-reserva__copiar {
+  min-height: 44px;
+  border-width: 1px;
+  background: #fff8ee;
+}
+
+.consulta-reserva__acciones .consulta-reserva__copiar:hover { background: var(--consulta-icono); }
+
+.consulta-reserva__panel a:focus-visible {
+  outline: 2px solid var(--reserva-acento);
+  outline-offset: 2px;
+}
+
+@media (max-width: 639px) {
+  .consulta-reserva__buscador { grid-template-columns: minmax(0, 1fr); }
+  .consulta-reserva__buscador > div { grid-template-columns: minmax(0, 1fr); }
+  .consulta-reserva__acciones > *,
+  .consulta-reserva__enlaces > * { flex: 1 1 auto; }
+}
+
+@media (max-width: 420px) {
+  .consulta-reserva__encabezado h1 { font-size: 1.85rem; }
+  .consulta-reserva__ficha dl[data-resumen-reserva] > div {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: .1rem;
+  }
+  .consulta-reserva__ficha dt:has(~ dd + dd) { grid-row: auto; }
+  .consulta-reserva__ficha dd { grid-column: 1; padding-inline-start: 2.75rem; }
+  .consulta-reserva__codigo { gap: .45rem; }
+  .consulta-reserva__codigo > svg { width: 1.45rem; height: 1.45rem; }
+}
+
+.consulta-reserva--confirmacion .consulta-reserva__encabezado svg {
+  box-sizing: content-box;
+  padding: .35rem;
+  border-radius: 50%;
+  background: var(--consulta-icono);
+  color: var(--ra-exito);
+}
+
+.consulta-reserva--confirmacion .consulta-reserva__acciones { gap: .65rem; }
+
+.consulta-reserva__nota {
+  color: var(--reserva-tinta);
+  text-align: center;
+}
+
+.consulta-reserva__primario {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: .45rem .9rem;
+  border-radius: .55rem;
+  background: var(--reserva-acento);
+  color: var(--reserva-claro);
+  font-weight: 750;
+  text-align: center;
+}
+
+.consulta-reserva__primario:hover { background: #763009; }
