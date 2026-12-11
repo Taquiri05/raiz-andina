@@ -589,3 +589,15 @@ Las vistas del Sprint 3 se mantienen en este repositorio. Los diagramas del labo
 El backend elige la alterna con `DB_NAME_OVERRIDE` (lista cerrada `raiz_andina_e2e` / `raiz_andina_verif`, solo con la configuración `development`; cualquier otro valor impide arrancar). Sin la variable nada cambia. Producción no usa este mecanismo.
 
 **Nota para la CI futura:** validar la cadena de migraciones desde una base vacía hasta `head` debe ser su primer paso.
+
+## Promoción coordinada en AWS y Cloudflare
+
+El mismo run de CI autoriza el controlador de producción. ECR y la compilación de Pages consumen el SHA aprobado. Un grupo de concurrencia serializa producción sin cancelar promociones activas. La punta y las líneas base se vuelven a comprobar antes de los pasos irreversibles.
+
+Una tarea Fargate reutiliza la red, roles y secreto de MySQL de la familia de migración. Comprueba por TLS el estado de Alembic y admite únicamente la transición aditiva de checkout autenticada por su contenido. El backend conserva la protección de CloudFormation y las dos sondas RQ. La definición web puede agregar exclusivamente los ajustes del chatbot desactivado y la referencia SSM.
+
+La reversión conserva el esquema aditivo. Con Pages modificado, se verifica su restauración canónica y pública antes de restaurar ECS. El controlador se detiene ante un resultado ambiguo y registra los estados confirmados.
+
+### Ventana temporal de checkout
+
+La incompatibilidad se limita al frontend histórico identificado. La ventana usa una regla temporal y etiquetada en el listener interno que sirve a todas las tareas web, de modo que el bloqueo cubra las revisiones anterior y nueva. El controlador valida la cobertura antes de promover y conserva la barrera hasta comprobar la pareja nueva o restaurar la anterior. El navegador conserva el token por origen y la recarga obtiene el código nuevo.

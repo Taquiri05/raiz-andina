@@ -1,5 +1,6 @@
 """Promueve los artefactos del SHA aprobado a la pila ECS y a Pages."""
 from copy import deepcopy
+from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
@@ -282,7 +283,7 @@ def needs_migration(current_image, uri, sha):
     return comparison.returncode == 1
 
 
-def run_migration(image):
+def run_migration(image, mode, run, *, before_start):
     reference = environment("AWS_ECS_MIGRATION_TASK_DEFINITION")
     require(re.fullmatch(r"(?:arn:aws:ecs:us-east-2:\d{12}:task-definition/)?raiz-andina-migration:\d+", reference),
             "Fijar la revisión ECS de migración.")
@@ -293,10 +294,66 @@ def run_migration(image):
     ):
         network[key] = [value.strip() for value in environment(variable).split(",")]
         require(all(re.fullmatch(pattern, value) for value in network[key]), "Identificador de red inválido.")
+    task = task_template(reference, "migration")
+    container = task["containerDefinitions"][0]
+    require(not container.get("entryPoint") and not container.get("portMappings"),
+            "La tarea de Alembic debe conservar un arranque privado estándar.")
+    log = container.get("logConfiguration", {})
+    require(log.get("logDriver") == "awslogs" and log.get("options", {}).get("awslogs-region") == REGION
+            and log["options"].get("awslogs-group") and log["options"].get("awslogs-stream-prefix"),
+            "La tarea de Alembic carece de un stream verificable.")
+    if mode == "--aplicar-checkout":
+        host = next(item["value"] for item in container["environment"] if item["name"] == "RAIZ_AWS_RDS_HOST")
+        verify_recovery_point(host)
+    phase = "inspect" if mode == "--verificar" else "apply"
+    before_start()
     active = aws("ecs", "list-tasks", "--cluster", CLUSTER, "--family", "raiz-andina-migration")
     require(not active["taskArns"], "Ya hay una tarea de migración en ejecución.")
-    migrate(CLUSTER, register(task_template(reference, "migration"), "migration", image),
-            {"awsvpcConfiguration": network})
+    before_start()
+    arn = migrate(CLUSTER, register(task, "migration", image), {"awsvpcConfiguration": network},
+                  mode, f"raiz-schema-{run}-{phase}", image.partition("@")[2])
+    group = log["options"]["awslogs-group"]
+    stream = f"{log['options']['awslogs-stream-prefix']}/migration/{arn.rsplit('/', 1)[-1]}"
+
+    def confirmed():
+        try:
+            events = aws("logs", "get-log-events", "--log-group-name", group, "--log-stream-name", stream,
+                         "--start-from-head", "--limit", "100", "--no-paginate")["events"]
+        except DeploymentError as error:
+            if "ResourceNotFoundException" in str(error):
+                return None
+            raise
+        markers = [event["message"].removeprefix("RAIZ_SCHEMA ") for event in events
+                   if event["message"].startswith("RAIZ_SCHEMA ")]
+        if not markers:
+            return None
+        require(len(markers) == 1 and re.fullmatch(r"[0-9a-f]{12}", markers[0]),
+                "La revisión Alembic reportada es ambigua.")
+        return markers[0]
+
+    revision = wait(confirmed, 2, "CloudWatch no confirmó la revisión Alembic de la tarea.")
+    print(f"Revisión Alembic verificada: {revision}.", flush=True)
+    return revision
+
+
+def verify_recovery_point(host):
+    identifier = environment("RAIZ_CD_RDS_SNAPSHOT")
+    require(re.fullmatch(r"[a-z][a-z0-9-]{0,254}", identifier), "Identificador de snapshot inválido.")
+    snapshots = aws("rds", "describe-db-snapshots", "--db-snapshot-identifier", identifier)["DBSnapshots"]
+    require(len(snapshots) == 1, "No se encontró un punto de recuperación inequívoco.")
+    snapshot = snapshots[0]
+    require(snapshot["Status"] == "available" and snapshot["SnapshotType"] == "manual"
+            and snapshot["Encrypted"] and snapshot["Engine"] == "mysql"
+            and snapshot["EngineVersion"].startswith("8.4."), "El snapshot no está listo para recuperar MySQL 8.4.")
+    age = datetime.now(timezone.utc) - datetime.fromisoformat(snapshot["SnapshotCreateTime"])
+    require(0 <= age.total_seconds() <= 86400, "El snapshot debe pertenecer a la ventana de las últimas 24 horas.")
+    instances = aws("rds", "describe-db-instances", "--db-instance-identifier",
+                    snapshot["DBInstanceIdentifier"])["DBInstances"]
+    require(len(instances) == 1 and instances[0]["DbiResourceId"] == snapshot["DbiResourceId"]
+            and instances[0]["Endpoint"]["Address"] == host
+            and instances[0]["DBInstanceStatus"] == "available",
+            "El snapshot no corresponde a la instancia RDS activa de la tarea.")
+    print(f"Punto de recuperación RDS disponible: {identifier}.", flush=True)
 
 
 def restore_stack(before, desired, name, *, check_targets=True):
@@ -329,8 +386,7 @@ def main():
     uri = repository_uri()
     templates = {process: task_template(ref, process) for process, ref in current.items()}
     migrate_schema = needs_migration(templates["web"]["containerDefinitions"][0]["image"], uri, sha)
-    require(not migrate_schema or os.environ.get("RAIZ_CD_MIGRATION_SHA") == sha,
-            "El SHA cambia migraciones y requiere autorización explícita.")
+    require(not migrate_schema, "Los cambios de esquema requieren el CD coordinado.")
     retry_smoke()
     verify_head()
     image = push_image(uri, sha, run)
@@ -338,9 +394,6 @@ def main():
     attempted_stack = attempted_pages = False
     name = f"raiz-{run}"
     try:
-        if migrate_schema:
-            verify_head()
-            run_migration(image)
         for process, task in templates.items():
             arn = register(task, process, image)
             desired["Resources"][SERVICES[process]]["Properties"]["TaskDefinition"] = arn

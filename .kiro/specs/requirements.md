@@ -371,3 +371,13 @@ Todo lo demás es incremento. El módulo de **Atención en Mesa (MES)** es ínte
 - En Takeaway, la titularidad del pedido y el contacto del destinatario se conservan por separado. La acreditación por entrega corresponde al titular con rol Cliente. Los comprobantes y avisos de reembolso usan el correo del destinatario cuando está registrado o el de la cuenta de un cliente.
 - Seguimiento permite iniciar, consultar o reintentar pagos según el estado. Los tickets vigentes de PagoEfectivo ya emitidos conservan la consulta de instrucciones. Los pagos presenciales conservan el cierre de cuenta del mozo.
 - La constancia PDF mantiene su autorización original. El navegador del invitado conserva la credencial para descargarla después de la entrega.
+
+### Promoción coordinada del Sprint 3
+
+Un push en `sprint3/despliegue` solo promueve el SHA exacto que aprueba el CI requerido y sigue en la punta protegida. La ruta automática es `ci.yml → cd.yml`. El modo excepcional exige el SHA explícito y conserva los mismos controles.
+
+El backend se publica por digest ARM64 con escaneo aprobado. Solo se admite el cambio de esquema versionado y compatible, con verificación de RDS, respaldo identificable y una tarea ECS acotada. La versión anterior debe seguir funcionando sobre el esquema resultante. Pages se publica después de comprobar el backend y su compatibilidad con el frontend instalado. Ante un fallo, deben confirmarse el despliegue anterior de Pages y sus orígenes antes de revertir ECS.
+
+### Primera transición del contrato de checkout
+
+El cambio del contrato de pagos de invitados debe cerrar temporalmente solo los POST que crean un pedido web, un Takeaway o un intento de pago. Los webhooks, el seguimiento y las operaciones existentes fuera de esas rutas deben conservar su flujo. Mantener la autorización, los métodos admitidos y la idempotencia de pedidos y pagos.

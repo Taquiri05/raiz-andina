@@ -495,3 +495,22 @@ La [línea base vigente](../../AGENTS.md) y sus informes fechados se detallan en
 | Regenerar el lockfile y verificar ambas auditorías | `npm ci`, `npm audit --omit=dev` y `npm run audit:dev` pasan sin cambiar la política. |
 | Actualizar las pruebas de reserva y pago | Los cinco casos afectados pasan con las aserciones funcionales vigentes. El caso con HTTP 409 pasa en repeticiones consecutivas en la base de pruebas, sin ampliar esperas ni omitir escenarios. |
 | Verificar Jest, Vite y CI | Jest con cobertura y la compilación pasan. El SHA publicado obtiene `CI required checks` aprobado con la promoción deshabilitada. |
+
+## 8. Aceptación de la promoción coordinada
+
+| Escenario | Resultado exigido |
+| --- | --- |
+| CI fallido, CI de otro SHA, intento repetido o SHA obsoleto | Bloqueo previo a publicar. La excepción solo admite el SHA vigente aprobado. |
+| Dos pushes durante una promoción | El primero conserva su fase crítica. La siguiente promoción vuelve a verificar la punta y las líneas base. |
+| Esquema admitido y respaldo verificado | Se confirma la revisión real, se ejecuta una sola transición si corresponde y se valida el índice único antes de promover ECS. |
+| Revisión desconocida, esquema parcial, incompatibilidad o fallo de migración | ECS y Pages conservan la publicación anterior. El informe conserva el estado de la tarea. |
+| Backend no saludable | Pages conserva su publicación. ECS solo se revierte con compatibilidad comprobada. |
+| Pages falla o su publicación es incierta | Restaurar y comprobar Pages antes de revertir ECS. Si el resultado es incierto, detener la corrida y registrar el último estado seguro. |
+| Publicación coordinada | Evidencia del SHA, CI, digest, revisiones ECS y Alembic e ID de Pages. Los componentes sin cambios conservan la versión vigente. |
+
+### Aceptación de la ventana de checkout
+
+- Un SHA distinto, una ruta de ingreso ambigua o una regla de otra corrida bloquean la transición.
+- Los POST de creación reciben HTTP 503 con la marca de la ventana. Seguimiento, webhooks y otras operaciones conservan sus rutas.
+- La reapertura requiere ECS saludable, los dos orígenes de Pages en la versión esperada y preflight CORS de `X-Seguimiento-Token`. En una reversión, se comprueba Pages antes de restaurar ECS. Si el estado es ambiguo, la barrera queda cerrada.
+- El contrato de pagos conserva tarjeta y Yape para invitados y clientes autenticados, y rechaza un token inválido sin crear un cobro.

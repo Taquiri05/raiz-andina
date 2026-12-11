@@ -25,3 +25,16 @@ Inventario del cierre académico del Sprint 2 (26/11/2026). Las referencias de c
 | Locust | ESC-01, ESC-02, ESC-04, ESC-07 y ESC-10 | Preparar escenarios y semillas aisladas. Ejecutar S0, E1–E4, R1, L1 y E3-B. `c093099` para pruebas de carga. | [Corridas y veredictos](../../docs/evidencias/carga/RESUMEN.md) | Ejecutado en local. Veredictos y escenarios pendientes en el informe. |
 | Jest | HU-18, HU-19, RNF-08 | Migrar casos de Node, añadir reglas y componentes con dobles de HTTP, instrumentar JS/JSX y generar cobertura. | [Suites](../../frontend/jest.config.cjs), [informe](../../docs/evidencias/cobertura-frontend/RESUMEN.md) | Implementado. |
 | CI/CD | RNF-12, RNF-15, ESC-21 | Automatizar pytest, reglas de arquitectura, Jest, build y E2E. Configurar artefactos de cobertura. `e2f0538`, `c093099` para la base del flujo. | [Workflow de CI](../../.github/workflows/ci.yml) | CI configurada. Despliegue automático pendiente de verificación. |
+
+## CI/CD coordinado del Sprint 3
+
+- [x] Validar el SHA de CI, el primer intento, la rama protegida, la exclusión de promociones independientes y la autorización excepcional.
+- [x] Verificar la imagen por digest, el esquema y recuperación en RDS, la compatibilidad con las versiones anteriores y la estabilidad de ECS antes de Pages.
+- [x] Ensayar localmente el éxito, bloqueos y secuencias de reversión con proveedores simulados.
+- [ ] Confirmar con los responsables de AWS y GitHub las condiciones pendientes y habilitar los interruptores solo en una autorización posterior.
+
+### Primera transición de checkout
+
+- Verificar el contrato histórico y la persistencia del token por origen.
+- Integrar cierre selectivo, comprobación de CORS y reapertura en el CD coordinado.
+- Simular éxito, restauración y resultado ambiguo, y validar tarjeta y Yape con dobles.

@@ -127,26 +127,51 @@ def register(task, process, image):
     return result["taskDefinition"]["taskDefinitionArn"]
 
 
-def migrate(cluster, definition, network):
-    result = aws("ecs", "run-task", "--cluster", cluster, "--task-definition", definition,
-                 "--count", "1", "--launch-type", "FARGATE", "--network-configuration", json.dumps(network))
-    require(not result.get("failures") and len(result["tasks"]) == 1,
-            "ECS no inició exactamente una tarea de migración.")
-    arn = result["tasks"][0]["taskArn"]
-    print(f"Tarea de migración: {arn}", flush=True)
+def migrate(cluster, definition, network, mode, execution, digest):
+    require(mode in {"--verificar", "--aplicar-checkout"}, "Modo de Alembic no admitido.")
+    require(re.fullmatch(r"raiz-schema-[0-9]+-1-(?:inspect|apply)", execution),
+            "Identificador de tarea de migración inválido.")
+    overrides = {"containerOverrides": [{"name": "migration",
+                   "command": ["python", "-m", "scripts.migrar_aws", mode]}]}
+    arn = None
 
-    def completed():
+    def describe():
         response = aws("ecs", "describe-tasks", "--cluster", cluster, "--tasks", arn)
         tasks = response.get("tasks", [])
         if not tasks:
             return None
-        task = tasks[0]
-        require(task["taskArn"] == arn and task["taskDefinitionArn"] == definition,
+        require(len(tasks) == 1 and tasks[0]["taskArn"] == arn
+                and tasks[0]["taskDefinitionArn"] == definition,
                 "ECS devolvió otra tarea o definición de migración.")
-        if task["lastStatus"] != "STOPPED":
-            return None
-        migration = next((container for container in task["containers"] if container["name"] == "migration"), {})
-        require(migration.get("exitCode") == 0, "Alembic no confirmó una salida exitosa.")
-        return True
+        return tasks[0]
 
-    wait(completed, 8, "Tarea de migración sin resultado final. Revisar su ARN antes de reintentar.")
+    try:
+        result = aws("ecs", "run-task", "--cluster", cluster, "--task-definition", definition,
+                     "--count", "1", "--launch-type", "FARGATE", "--disable-execute-command",
+                     "--started-by", execution, "--client-token", execution,
+                     "--network-configuration", json.dumps(network), "--overrides", json.dumps(overrides))
+        tasks = result["tasks"]
+        if len(tasks) == 1:
+            arn = tasks[0]["taskArn"]
+            print(f"Tarea Alembic {mode}: {arn}", flush=True)
+        require(arn and not result.get("failures"), "ECS no inició exactamente una tarea de Alembic.")
+
+        task = wait(lambda: item if (item := describe()) and item["lastStatus"] == "STOPPED" else None,
+                    8, "Tarea de Alembic sin resultado final.")
+        migration = next((item for item in task["containers"] if item["name"] == "migration"), {})
+        require(migration.get("exitCode") == 0 and migration.get("imageDigest") == digest,
+                "Alembic no confirmó una salida exitosa con el digest admitido.")
+        return arn
+    except Exception:
+        if arn is None:
+            pending = aws("ecs", "list-tasks", "--cluster", cluster, "--started-by", execution)["taskArns"]
+            require(len(pending) <= 1, "No se pudo identificar con seguridad la tarea de Alembic.")
+            arn = pending[0] if pending else None
+        if arn:
+            task = describe()
+            if not task or task["lastStatus"] != "STOPPED":
+                aws("ecs", "stop-task", "--cluster", cluster, "--task", arn,
+                    "--reason", "Diagnóstico Alembic interrumpido; verificar esquema antes de reintentar")
+                wait(lambda: item if (item := describe()) and item["lastStatus"] == "STOPPED" else None,
+                     2, f"No se confirmó la detención de {arn}.")
+        raise

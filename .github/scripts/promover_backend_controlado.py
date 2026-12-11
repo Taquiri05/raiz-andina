@@ -236,7 +236,7 @@ def promote():
     switch_backend(stack, before, templates, desired, image, run)
 
 
-def switch_backend(stack, before, templates, desired, image, run):
+def switch_backend(stack, before, templates, desired, image, run, *, before_switch=None):
     current = revisions(before)
     executing = False
     started = 0
@@ -255,6 +255,8 @@ def switch_backend(stack, before, templates, desired, image, run):
         record(f"RQ previo: heartbeat durante {seconds} s y {completed} nuevos trabajos completados. Sonda detenida.")
         verify_head()
         require(stack_state()[1] == before, "La plantilla cambió mientras se ejecutaba la sonda previa.")
+        if before_switch is not None:
+            before_switch()
         started = time.time()
         executing = True
 

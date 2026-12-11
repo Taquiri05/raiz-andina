@@ -1,19 +1,28 @@
+from contextlib import ExitStack
+from datetime import datetime, timezone
+from hashlib import sha256
 import base64
 import json
 import os
+import re
 from pathlib import Path
 import sys
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / ".github" / "scripts"))
+sys.path.insert(0, str(ROOT / "backend" / "scripts"))
 
+import desplegar_aws as ecs
 import diagnosticar_rq_ecs as rq
+import migrar_aws as schema
 import oidc_probe as oidc
 import promover_frontend as frontend
 import promover_raiz as deploy
 import publicar_automatico as auto
 import verificar_ci_cd as ci
+import ventana_checkout as window
 
 
 class OIDCTests(unittest.TestCase):
@@ -45,17 +54,49 @@ class CIApprovalTests(unittest.TestCase):
         sha = "a" * 40
         run = {"id": 42, "path": ".github/workflows/ci.yml", "event": "push", "head_sha": sha,
                "head_branch": "sprint3/despliegue", "head_repository": {"full_name": ci.REPO},
-               "status": "completed", "conclusion": "success"}
-        jobs = [{"name": "CI required checks", "status": "completed", "conclusion": "success"}]
+                "status": "completed", "conclusion": "success", "run_attempt": 1}
+        jobs = [{"name": "CI required checks", "status": "completed", "conclusion": "success", "head_sha": sha}]
         ci.validate_run(run, jobs, "42", False, sha)
         ci.validate_run({**run, "status": "in_progress", "conclusion": None}, jobs, "42", True, sha)
         for bad_run, bad_jobs, bad_sha in (
             (run, jobs, "b" * 40), ({**run, "event": "pull_request"}, jobs, sha),
+            ({**run, "run_attempt": 2}, jobs, sha),
+            (run, [{**jobs[0], "head_sha": "b" * 40}], sha),
             ({**run, "head_repository": {"full_name": "fork/raiz-andina"}}, jobs, sha),
             (run, [{**jobs[0], "conclusion": "failure"}], sha), (run, jobs * 2, sha),
         ):
             with self.assertRaises(ValueError):
                 ci.validate_run(bad_run, bad_jobs, "42", False, bad_sha)
+
+
+    def test_failed_run_cannot_be_treated_as_an_active_success(self):
+        sha = "a" * 40
+        run = {"id": 42, "path": ".github/workflows/ci.yml", "event": "push", "head_sha": sha,
+               "head_branch": "sprint3/despliegue", "head_repository": {"full_name": ci.REPO},
+               "status": "completed", "conclusion": "failure", "run_attempt": 1}
+        jobs = [{"name": "CI required checks", "status": "completed", "conclusion": "success", "head_sha": sha}]
+        with self.assertRaises(ValueError):
+            ci.validate_run(run, jobs, "42", True, sha)
+
+    def test_obsolete_sha_is_rejected_before_a_second_release(self):
+        env = {"GITHUB_SHA": "a" * 40, "GITHUB_REPOSITORY": ci.REPO, "GITHUB_REF": ci.REF,
+               "GITHUB_EVENT_NAME": "push", "GITHUB_RUN_ATTEMPT": "1"}
+        with patch.dict(os.environ, env), patch.object(ci, "gh", side_effect=[
+            {"object": {"sha": "a" * 40}}, {"object": {"sha": "b" * 40}},
+        ]):
+            self.assertEqual(ci.verify_head(), "a" * 40)
+            with self.assertRaisesRegex(ValueError, "punta"):
+                ci.verify_head()
+
+    def test_production_workflow_keeps_active_run_and_only_one_caller(self):
+        release = (ROOT / ".github/workflows/cd.yml").read_text(encoding="utf-8")
+        workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        self.assertIn("group: raiz-andina-produccion\n  cancel-in-progress: false", release)
+        self.assertIn("needs: ci-ok", workflow)
+        self.assertIn("vars.RAIZ_CD_TARGET == github.sha", workflow)
+        self.assertIn("vars.RAIZ_CD_ENABLED == 'true' &&", workflow)
+        self.assertIn("vars.RAIZ_BACKEND_CD_TARGET == '' && vars.RAIZ_FRONTEND_CD_TARGET == ''", workflow)
+        self.assertNotIn("uses: ./.github/workflows/cd-frontend.yml", workflow)
 
 
 def resource(**updates):
@@ -239,23 +280,56 @@ class RqProbeTests(unittest.TestCase):
 
 
 class AutomaticReleaseTests(unittest.TestCase):
-    def test_changes_use_each_deployed_sha_and_block_schema_changes(self):
-        backend, frontend, candidate = ("a" * 40, "b" * 40, "c" * 40)
-        with patch.object(auto, "changed", side_effect=[False, True, False]) as changed:
-            self.assertEqual(auto.changes(backend, frontend, candidate), (True, False))
+    def test_changes_use_each_deployed_sha(self):
+        backend, frontend_sha, candidate = ("a" * 40, "b" * 40, "c" * 40)
+        with patch.object(auto, "changed", side_effect=[True, False]) as changed:
+            self.assertEqual(auto.changes(backend, frontend_sha, candidate), (True, False))
         self.assertEqual([c.args for c in changed.call_args_list], [
-            (backend, candidate, ("backend/migrations",)),
             (backend, candidate, auto.BACKEND_PATHS),
-            (frontend, candidate, auto.FRONTEND_PATHS),
+            (frontend_sha, candidate, auto.FRONTEND_PATHS),
         ])
-        with patch.object(auto, "changed", return_value=True) as changed:
-            with self.assertRaisesRegex(deploy.DeploymentError, "esquema"):
-                auto.changes(backend, frontend, candidate)
-            changed.assert_called_once()
+
+    def test_only_exact_additive_schema_diff_is_admitted(self):
+        version = (ROOT / auto.SCHEMA_REVISION_FILE).read_bytes()
+        self.assertEqual(sha256(version.replace(b"\r\n", b"\n")).hexdigest(), auto.SCHEMA_FINGERPRINT)
+        allowed = f"A\t{auto.SCHEMA_REVISION_FILE}\n".encode()
+        for diff, content, accepted in (
+            (allowed, version, True), (allowed + b"M\tbackend/migrations/env.py\n", version, False),
+            (allowed, version + b"# cambio", False),
+        ):
+            with patch.object(auto, "changed", return_value=True), patch.object(
+                auto, "command", side_effect=[Mock(stdout=diff), Mock(stdout=content)]
+            ):
+                if accepted:
+                    self.assertTrue(auto.migration_change("old", "new"))
+                else:
+                    with self.assertRaisesRegex(ecs.DeploymentError, "esquema"):
+                        auto.migration_change("old", "new")
+
+    def test_rejects_old_checkout_frontend_before_ecs_promotion(self):
+        with patch.object(auto, "git_check", side_effect=lambda *args: args[-1] != "pages-old"):
+            with self.assertRaisesRegex(ecs.DeploymentError, "token"):
+                auto.check_checkout_compatibility("old", "pages-old", "new", True, True)
+
+    def test_historical_cut_requires_combined_release_and_exact_sha(self):
+        sha = "a" * 40
+        legacy = auto.HISTORICAL_PAGES
+        env = {"RAIZ_CD_CHECKOUT_WINDOW_SHA": sha, "FRONTEND_AUTO": "true"}
+        with patch.dict(os.environ, env), patch.object(auto, "git_check", side_effect=lambda *args: args[-1] == sha):
+            self.assertTrue(auto.check_checkout_compatibility("old", legacy, sha, True, True))
+            for arguments in (("old", legacy, sha, True, False), ("old", "unknown", sha, True, True)):
+                with self.assertRaises(ecs.DeploymentError):
+                    auto.check_checkout_compatibility(*arguments)
+            with patch.dict(os.environ, {"RAIZ_CD_CHECKOUT_WINDOW_SHA": "other"}):
+                with self.assertRaises(ecs.DeploymentError):
+                    auto.check_checkout_compatibility("old", legacy, sha, True, True)
+                self.assertTrue(auto.check_checkout_compatibility("old", legacy, sha, True, True, read_only=True))
+        with patch.object(auto, "git_check", return_value=True):
+            self.assertFalse(auto.check_checkout_compatibility(sha, sha, sha, True, True))
 
     def test_source_history_must_be_ancestral(self):
         with patch.object(auto, "git_check", return_value=False) as check:
-            with self.assertRaisesRegex(deploy.DeploymentError, "antecesor"):
+            with self.assertRaisesRegex(ecs.DeploymentError, "antecesor"):
                 auto.changed("a" * 40, "b" * 40, auto.BACKEND_PATHS)
             check.assert_called_once_with("merge-base", "--is-ancestor", "a" * 40, "b" * 40)
 
@@ -267,32 +341,300 @@ class AutomaticReleaseTests(unittest.TestCase):
         ), patch.object(auto, "verify_session"), patch.object(auto, "frontend_state") as pages, patch.object(
             auto, "repository_uri"
         ) as ecr:
-            for run in (auto.publish, auto.publish_candidate):
-                with self.assertRaisesRegex(deploy.DeploymentError, "protección"):
-                    run()
+            for publish in (auto.publish, auto.publish_candidate):
+                with self.assertRaisesRegex(ecs.DeploymentError, "protección"):
+                    publish()
             pages.assert_not_called()
             ecr.assert_not_called()
 
-    def test_frontend_failure_after_backend_switch_triggers_backend_recovery(self):
-        old = {"Resources": {p: {"Properties": {"TaskDefinition": "old"}} for p in auto.SERVICES.values()}}
+    def test_chatbot_only_adds_three_web_entries_and_rejects_plaintext(self):
+        arn = f"arn:aws:ssm:us-east-2:{auto.ACCOUNT}:parameter/raiz-andina/test-groq"
+        original = {"containerDefinitions": [{"environment": [{"name": "OTRA", "value": "actual"}],
+                                              "secrets": [{"name": "DB", "valueFrom": "ref-existente"}]}]}
+        result = auto.chatbot_task(original, arn)["containerDefinitions"][0]
+        self.assertEqual(result["environment"], original["containerDefinitions"][0]["environment"] + [
+            {"name": "GROQ_MODEL", "value": "openai/gpt-oss-20b"},
+            {"name": "CHATBOT_ENABLED", "value": "false"},
+        ])
+        self.assertEqual(result["secrets"], original["containerDefinitions"][0]["secrets"] + [
+            {"name": "GROQ_API_KEY", "valueFrom": arn},
+        ])
+        original["containerDefinitions"][0]["environment"].append({"name": "GROQ_API_KEY", "value": "simulado"})
+        with self.assertRaisesRegex(ecs.DeploymentError, "GROQ_API_KEY"):
+            auto.chatbot_task(original, arn)
+
+    def test_compatible_migration_and_already_migrated_preflight(self):
+        sha = "a" * 40
+        guard = Mock()
+        settings = {"RAIZ_CD_MIGRATION_SHA": sha}
+        with patch.dict(os.environ, settings), patch.object(
+            auto, "run_migration", side_effect=[auto.SCHEMA_BASE, auto.SCHEMA_HEAD, auto.SCHEMA_HEAD]
+        ) as task:
+            self.assertEqual(auto.resolve_schema("image", "123-1", sha, True, before_start=guard), auto.SCHEMA_HEAD)
+            self.assertEqual(auto.resolve_schema("image", "124-1", sha, True, before_start=guard), auto.SCHEMA_HEAD)
+        self.assertEqual([call.args[1] for call in task.call_args_list],
+                         ["--verificar", "--aplicar-checkout", "--verificar"])
+
+    def test_schema_writes_require_live_compatible_origin_and_exact_approval(self):
+        for revision, diff, approval in (
+            ("unknown", True, "ok"), (auto.SCHEMA_BASE, False, "ok"), (auto.SCHEMA_BASE, True, "other"),
+        ):
+            with self.subTest(revision=revision, diff=diff, approval=approval), patch.dict(
+                os.environ, {"RAIZ_CD_MIGRATION_SHA": approval}
+            ), patch.object(auto, "run_migration", return_value=revision) as task:
+                with self.assertRaises(ecs.DeploymentError):
+                    auto.resolve_schema("image", "123-1", "ok", diff, before_start=Mock())
+                task.assert_called_once()
+
+    def test_coordinated_release_simulates_success_and_safe_failure_order(self):
+        old = {"Resources": {service: {"Properties": {"TaskDefinition": "old"}}
+                             for service in auto.SERVICES.values()}}
         template = {"taskDefinitionArn": "arn/raiz-andina-web:5"}
         env = {"PROMOTE_BACKEND": "true", "PROMOTE_FRONTEND": "true", "GITHUB_REF_PROTECTED": "true",
-               "BASELINE_DIGEST": "sha256:old", "PAGES_ID": "pages-old"}
-        with patch.dict(os.environ, env), patch.multiple(
-            auto, verify_ci=lambda: None, verify_head=lambda: "a" * 40, rollout_id=lambda: "123-1",
-            verify_session=lambda *_: None, frontend_state=lambda: ("pages-old", "b" * 40),
-            changed=lambda _, __, paths: paths != ("backend/migrations",),
-            repository_uri=lambda: "ecr", backend_state=lambda _: ({}, old, {"web": template}, "ecr@sha256:old", "c" * 40),
-            revisions=lambda _: {}, stable_services=lambda *args, **kwargs: None,
-            checked_image=lambda *_: "ecr@sha256:new", register=lambda *_: "arn/raiz-andina-web:6",
-            task_template=lambda *_: template, same_task_with_image=lambda *_: True, record=lambda _: None,
-        ), patch.object(auto, "switch_backend") as switch, patch.object(auto, "publish_frontend",
-            side_effect=deploy.DeploymentError("Pages")
-        ), patch.object(auto, "recover") as recover:
-            with self.assertRaisesRegex(deploy.DeploymentError, "Pages"):
-                auto.publish()
-            switch.assert_called_once()
-            recover.assert_called_once_with(old, switch.call_args.args[3], "raiz-backend-123-1")
+               "FRONTEND_AUTO": "true", "BASELINE_DIGEST": "sha256:old",
+               "PAGES_ID": "pages-old", "PAGES_SHA": "b" * 40, "CI_RUN_ID": "123"}
+        cases = ("success", "migration", "backend", "backend-health", "pages-not-published", "pages-restored",
+                 "pages-unknown", "window-success", "window-restored", "window-unknown", "window-migration")
+        for scenario in cases:
+            with self.subTest(scenario=scenario), ExitStack() as mocks:
+                events = []
+                barrier = scenario.startswith("window-")
+                fence = Mock()
+                fence.close.side_effect = lambda: events.append("closed")
+                fence.reopen.side_effect = lambda: events.append("reopened")
+                mocks.enter_context(patch.object(auto, "CheckoutWindow", return_value=fence))
+                mocks.enter_context(patch.object(auto, "check_artifact"))
+                mocks.enter_context(patch.object(auto, "checkout_cors"))
+                mocks.enter_context(patch.dict(os.environ, env))
+                mocks.enter_context(patch.multiple(
+                    auto, verify_ci=lambda: None, verify_head=lambda: "a" * 40, rollout_id=lambda: "123-1",
+                    verify_session=lambda *_: None, changes=lambda *_: (True, True),
+                    check_checkout_compatibility=lambda *_: barrier, migration_change=lambda *_: True,
+                    frontend_state=lambda: (events.append("pages-proven") or ("pages-old", "b" * 40)),
+                    repository_uri=lambda: "ecr",
+                    backend_state=lambda _: ({}, old, {"web": template}, "ecr@sha256:old", "c" * 40),
+                    stack_state=lambda: ({}, old), revisions=lambda _: {},
+                    running_tasks=lambda *_: None,
+                    verify_runtime=lambda: None, smoke_api=lambda: None,
+                    chatbot_task=lambda task, _: task, verify_groq_parameter=lambda _: None,
+                    checked_image=lambda *_: "ecr@sha256:new", register=lambda *_: "arn/raiz-andina-web:6",
+                    task_template=lambda *_: template, same_task_with_image=lambda *_: True,
+                    record=lambda _: None,
+                ))
+                def migrate(*args, before_apply=None, **kwargs):
+                    if before_apply:
+                        before_apply()
+                    events.append("migration")
+                    if scenario in {"migration", "window-migration"}:
+                        raise ecs.DeploymentError("Alembic no terminó")
+                    return auto.SCHEMA_HEAD
+
+                def switch(*args, before_switch=None):
+                    if before_switch:
+                        before_switch()
+                    events.append("ecs")
+                    if scenario == "backend":
+                        raise ecs.DeploymentError("El backend falló")
+
+                def pages(*, expected_previous, verify_previous):
+                    if scenario == "pages-not-published":
+                        raise ecs.DeploymentError("El artefacto no se publicó")
+                    events.append("pages")
+                    if scenario in {"pages-unknown", "window-unknown"}:
+                        raise frontend.PagesRecoveryUnverified("Reversión no comprobada")
+                    if scenario in {"pages-restored", "window-restored"}:
+                        events.append("pages-restored")
+                        self.assertTrue(verify_previous())
+                        raise ecs.DeploymentError("Falló el smoke de Pages")
+                    return "pages-new"
+
+                def stable(*args):
+                    if scenario == "backend-health" and "ecs" in events and "ecs-restored" not in events:
+                        raise ecs.DeploymentError("El target no está saludable")
+
+                mocks.enter_context(patch.object(auto, "stable_services", side_effect=stable))
+                mocks.enter_context(patch.object(auto, "resolve_schema", side_effect=migrate))
+                mocks.enter_context(patch.object(auto, "switch_backend", side_effect=switch))
+                mocks.enter_context(patch.object(auto, "publish_frontend", side_effect=pages))
+                mocks.enter_context(patch.object(auto, "recover", side_effect=lambda *_: events.append("ecs-restored")))
+                if scenario in {"success", "window-success"}:
+                    auto.publish()
+                else:
+                    with self.assertRaises(ecs.DeploymentError):
+                        auto.publish()
+                operations = [e for e in events if e != "pages-proven"]
+                self.assertEqual(operations, {
+                    "success": ["migration", "ecs", "pages"],
+                    "migration": ["migration"],
+                    "backend": ["migration", "ecs"],
+                    "backend-health": ["migration", "ecs", "ecs-restored"],
+                    "pages-not-published": ["migration", "ecs", "ecs-restored"],
+                    "pages-restored": ["migration", "ecs", "pages", "pages-restored", "ecs-restored"],
+                    "pages-unknown": ["migration", "ecs", "pages"],
+                    "window-success": ["closed", "migration", "ecs", "pages", "reopened"],
+                    "window-restored": ["closed", "migration", "ecs", "pages", "pages-restored", "ecs-restored", "reopened"],
+                    "window-unknown": ["closed", "migration", "ecs", "pages"],
+                    "window-migration": ["closed", "migration"],
+                }[scenario])
+                if "ecs-restored" in events:
+                    self.assertEqual(events[events.index("ecs-restored")-1], "pages-proven")
+
+
+class CheckoutWindowTests(unittest.TestCase):
+    def test_only_order_and_payment_creation_paths_match(self):
+        def matches(path):
+            return any(re.fullmatch(pattern, path) for pattern in window.PATHS)
+
+        for path in ("/api/pedidos", "/api/takeaway", "/api/pedidos/123/pagos", "/api/pedidos%2F0%2Fpagos"):
+            self.assertTrue(matches(path), path)
+        for path in ("/api/webhooks/mercadopago", "/api/pedidos/estado/ABC", "/api/pedidos/3/pagos/instrucciones",
+                     "/api/pedidos/3/cancelar-cliente", "/api/pedidos/3/estado"):
+            self.assertFalse(matches(path), path)
+        method = window.CheckoutWindow("42-1").conditions[0]
+        self.assertEqual(method["HttpRequestMethodConfig"]["Values"], ["POST"])
+
+    def test_checkout_preflight_accepts_only_the_expected_cors_headers(self):
+        for allowed in (True, False):
+            response = Mock(status=204)
+            response.getheader.side_effect = lambda key: {
+                "Access-Control-Allow-Origin": frontend.ORIGINS[0],
+                "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+                "Access-Control-Allow-Headers": "Content-Type, X-Seguimiento-Token" if allowed else "Content-Type",
+            }.get(key)
+            conn = Mock()
+            conn.getresponse.return_value = response
+            with patch.object(frontend, "ORIGINS", frontend.ORIGINS[:1]), patch.object(
+                frontend, "HTTPSConnection", return_value=conn
+            ):
+                if allowed:
+                    frontend.checkout_cors()
+                else:
+                    with self.assertRaises(ecs.DeploymentError):
+                        frontend.checkout_cors()
+            self.assertEqual(conn.request.call_args.args, ("OPTIONS", "/api/pedidos/0/pagos"))
+            conn.close.assert_called_once()
+
+    def test_priority_one_conflict_cannot_create_a_second_barrier(self):
+        fence = window.CheckoutWindow("42-1")
+        with patch.object(window, "service", return_value={"loadBalancers": [{"targetGroupArn": "target"}]}), \
+                patch.object(window, "aws", side_effect=[
+                    {"TargetGroups": [{"LoadBalancerArns": ["balancer"]}]},
+                    {"LoadBalancers": [{"Type": "application", "Scheme": "internal"}]},
+                    {"Listeners": [{"Port": 80, "Protocol": "HTTP", "ListenerArn": "listener"}]},
+                    {"Rules": [{"Priority": "1", "Actions": [{"Type": "forward", "TargetGroupArn": "target"}]}]},
+                ]) as api:
+            with self.assertRaisesRegex(ecs.DeploymentError, "prioridad 1"):
+                fence.close()
+            self.assertEqual(api.call_count, 4)
+
+    def test_rule_release_rejects_an_arn_from_a_different_execution(self):
+        fence = window.CheckoutWindow("42-1")
+        fence.arn = "ours"
+        with patch.object(fence, "rules", return_value=[{"Priority": "1", "RuleArn": "other"}]), \
+                patch.object(window, "aws") as aws:
+            with self.assertRaises(ecs.DeploymentError):
+                fence.reopen()
+            aws.assert_not_called()
+
+
+class MigrationSchemaTests(unittest.TestCase):
+    def results(self, *, revision=schema.BASE, columns=None, indexes=None, bad_rows=False, lock=True):
+        def query(sql):
+            if "alembic_version" in sql:
+                return Mock(scalars=lambda: Mock(all=lambda: [revision]))
+            if "information_schema.COLUMNS" in sql:
+                return Mock(all=lambda: columns or [])
+            if "information_schema.STATISTICS" in sql:
+                return Mock(all=lambda: indexes or [])
+            if "information_schema.TABLES" in sql:
+                return Mock(scalar_one=lambda: "InnoDB")
+            if "EXISTS" in sql:
+                return Mock(scalar_one=lambda: bad_rows)
+            value = {"SELECT DATABASE()": "raiz_andina", "SELECT VERSION()": "8.4.0",
+                     "SELECT @@SESSION.foreign_key_checks": 1}.get(sql, lock)
+            return Mock(scalar_one=lambda: value, one=lambda: ("Ssl_cipher", "TLS simulada"))
+        return Mock(side_effect=query)
+
+    def test_readonly_preflight_validates_schema_and_releases_lock(self):
+        query = self.results()
+        upgrade = Mock()
+        self.assertEqual(schema.transition(query, False, upgrade), schema.BASE)
+        upgrade.assert_not_called()
+        query.assert_called_with(f"SELECT RELEASE_LOCK('{schema.LOCK}')")
+
+    def test_known_checkout_schema_requires_unique_full_index_and_consistent_rows(self):
+        columns = [(name, "varchar", 64, "YES") for name in schema.COLUMNS]
+        indexes = [(0, 1, "checkout_clave", None)]
+        self.assertEqual(schema.schema(self.results(revision=schema.CHECKOUT, columns=columns, indexes=indexes)),
+                         schema.CHECKOUT)
+        for args in ({"revision": schema.BASE, "columns": columns}, {"revision": "unlisted"},
+                     {"revision": schema.CHECKOUT, "columns": columns, "indexes": [(1, 1, "checkout_clave", None)]},
+                     {"revision": schema.CHECKOUT, "columns": columns, "indexes": indexes, "bad_rows": True}):
+            with self.subTest(args=args), self.assertRaises(RuntimeError):
+                schema.schema(self.results(**args))
+
+    def test_admitted_upgrade_verifies_both_revisions_on_the_same_lock(self):
+        columns = [(name, "varchar", 64, "YES") for name in schema.COLUMNS]
+        before = self.results()
+        after = self.results(revision=schema.CHECKOUT, columns=columns,
+                             indexes=[(0, 1, "checkout_clave", None)])
+        upgrade = Mock()
+        query = Mock(side_effect=lambda sql: (after if upgrade.called else before)(sql))
+        self.assertEqual(schema.transition(query, True, upgrade), schema.CHECKOUT)
+        upgrade.assert_called_once()
+        query.assert_called_with(f"SELECT RELEASE_LOCK('{schema.LOCK}')")
+
+    def test_recovery_point_must_be_available_encrypted_and_match_instance(self):
+        host = "raiz.example.us-east-2.rds.amazonaws.com"
+        snapshot = {"Status": "available", "SnapshotType": "manual", "Encrypted": True, "Engine": "mysql",
+                    "EngineVersion": "8.4.1", "SnapshotCreateTime": datetime.now(timezone.utc).isoformat(),
+                    "DBInstanceIdentifier": "demo", "DbiResourceId": "db-demo"}
+        instance = {"DbiResourceId": "db-demo", "Endpoint": {"Address": host}, "DBInstanceStatus": "available"}
+        with patch.dict(os.environ, {"RAIZ_CD_RDS_SNAPSHOT": "snapshot-ejemplo"}):
+            for status, actual_host, accepted in (
+                ("available", host, True), ("creating", host, False), ("available", "other", False),
+            ):
+                with patch.object(deploy, "aws", side_effect=[
+                    {"DBSnapshots": [{**snapshot, "Status": status}]},
+                    {"DBInstances": [{**instance, "Endpoint": {"Address": actual_host}}]},
+                ]):
+                    if accepted:
+                        deploy.verify_recovery_point(host)
+                    else:
+                        with self.assertRaises(ecs.DeploymentError):
+                            deploy.verify_recovery_point(host)
+
+    def test_migration_task_failure_is_detected_after_stopped(self):
+        request = {"taskArn": "task", "taskDefinitionArn": "revision", "lastStatus": "STOPPED",
+                   "containers": [{"name": "migration", "exitCode": 1, "imageDigest": "digest"}]}
+        with patch.object(ecs, "aws", side_effect=[
+            {"tasks": [request], "failures": []}, {"tasks": [request]}, {"tasks": [request]},
+        ]) as aws:
+            with self.assertRaisesRegex(ecs.DeploymentError, "salida exitosa"):
+                ecs.migrate("cluster", "revision", {}, "--aplicar-checkout", "raiz-schema-1-1-apply", "digest")
+            self.assertEqual([call.args[1] for call in aws.call_args_list],
+                             ["run-task", "describe-tasks", "describe-tasks"])
+
+    def test_schema_rejects_concurrency_and_releases_lock_after_failure(self):
+        upgrade = Mock(side_effect=RuntimeError("migración fallida"))
+        with self.assertRaisesRegex(RuntimeError, "bloqueo"):
+            schema.transition(self.results(lock=False), True, upgrade)
+        upgrade.assert_not_called()
+        query = self.results()
+        with self.assertRaisesRegex(RuntimeError, "migración fallida"):
+            schema.transition(query, True, upgrade)
+        query.assert_called_with(f"SELECT RELEASE_LOCK('{schema.LOCK}')")
+
+    def test_ambiguous_pages_upload_does_not_confirm_rollback(self):
+        pages = Mock()
+        pages.project.return_value = {"canonical_deployment": {"id": "previous"}}
+        pages.publish.side_effect = TimeoutError()
+        confirm = Mock(return_value=True)
+        with self.assertRaises(frontend.PagesRecoveryUnverified):
+            frontend.publish(pages, {"production_branch": "prod"}, "previous", "sha", "run",
+                             Mock(), verify_previous=confirm)
+        pages.restore.assert_not_called()
+        confirm.assert_not_called()
 
 
 if __name__ == "__main__":
