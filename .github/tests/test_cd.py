@@ -403,7 +403,7 @@ class AutomaticReleaseTests(unittest.TestCase):
         result = auto.chatbot_task(original, arn)["containerDefinitions"][0]
         self.assertEqual(result["environment"], original["containerDefinitions"][0]["environment"] + [
             {"name": "GROQ_MODEL", "value": "openai/gpt-oss-20b"},
-            {"name": "CHATBOT_ENABLED", "value": "false"},
+            {"name": "CHATBOT_ENABLED", "value": "true"},
         ])
         self.assertEqual(result["secrets"], original["containerDefinitions"][0]["secrets"] + [
             {"name": "GROQ_API_KEY", "valueFrom": arn},
@@ -411,6 +411,73 @@ class AutomaticReleaseTests(unittest.TestCase):
         original["containerDefinitions"][0]["environment"].append({"name": "GROQ_API_KEY", "value": "simulado"})
         with self.assertRaisesRegex(ecs.DeploymentError, "GROQ_API_KEY"):
             auto.chatbot_task(original, arn)
+
+    def test_chatbot_reconciles_disabled_web_and_keeps_model_and_secret(self):
+        arn = f"arn:aws:ssm:us-east-2:{auto.ACCOUNT}:parameter/raiz-andina/test-groq"
+        task = {"containerDefinitions": [{
+            "environment": [{"name": "CHATBOT_ENABLED", "value": "false"},
+                            {"name": "GROQ_MODEL", "value": "openai/gpt-oss-20b"}],
+            "secrets": [{"name": "GROQ_API_KEY", "valueFrom": arn}],
+        }]}
+        with patch.dict(os.environ, {"GROQ_SSM_PARAMETER_ARN": arn}):
+            self.assertTrue(auto.chatbot_config_change(task, False, False))
+            self.assertFalse(auto.chatbot_config_change(task, True, False))
+            enabled = auto.chatbot_task(task, arn)
+            self.assertFalse(auto.chatbot_config_change(enabled, False, False))
+        self.assertEqual(enabled["containerDefinitions"][0]["secrets"], task["containerDefinitions"][0]["secrets"])
+        self.assertEqual(task["containerDefinitions"][0]["environment"][0]["value"], "false")
+        self.assertEqual(enabled["containerDefinitions"][0]["environment"][0]["value"], "true")
+
+    def test_chatbot_uses_published_digest_only_for_web_and_rolls_back_on_failed_estado(self):
+        arn = f"arn:aws:ssm:us-east-2:{auto.ACCOUNT}:parameter/raiz-andina/test-groq"
+        image = "ecr@sha256:" + "a" * 64
+        ref_prefix = f"arn:aws:ecs:us-east-2:{auto.ACCOUNT}:task-definition/raiz-andina-"
+        old = {"Resources": {
+            service: {"Type": "AWS::ECS::Service", "Properties": {"TaskDefinition": ref_prefix + process + ":1"}}
+            for process, service in auto.SERVICES.items()
+        }}
+        new_ref = ref_prefix + "web:2"
+        web = {"containerDefinitions": [{"image": image, "environment": []}], "tags": []}
+        for fails in (False, True):
+            with self.subTest(fails=fails), ExitStack() as mocks:
+                mocks.enter_context(patch.dict(os.environ, {"GROQ_SSM_PARAMETER_ARN": arn}))
+                mocks.enter_context(patch.object(auto, "verify_groq_parameter"))
+                register = mocks.enter_context(patch.object(auto, "register", return_value=new_ref))
+                mocks.enter_context(patch.object(auto, "task_template", return_value=auto.chatbot_task(web, arn)))
+                mocks.enter_context(patch.object(auto, "stable_services"))
+                mocks.enter_context(patch.object(auto, "running_tasks"))
+                mocks.enter_context(patch.object(auto, "verify_runtime"))
+                mocks.enter_context(patch.object(auto, "record"))
+                migrations = mocks.enter_context(patch.object(auto, "run_migration"))
+                pages = mocks.enter_context(patch.object(auto, "publish_frontend"))
+                mocks.enter_context(patch.object(auto, "verify_chatbot_state", side_effect=(
+                    ecs.DeploymentError("Estado no habilitado") if fails else None
+                )))
+                mocks.enter_context(patch.object(auto, "wait"))
+                captured = {}
+
+                def apply(stack, proposed, expected, name, before_execute):
+                    self.assertEqual(expected, ["Web"])
+                    refs = auto.revisions(proposed)
+                    self.assertEqual(refs, {**auto.revisions(old), "web": new_ref})
+                    captured["proposed"] = proposed
+                    before_execute()
+
+                mocks.enter_context(patch.object(auto, "apply_stack", side_effect=apply))
+                mocks.enter_context(patch.object(auto, "stack_state", side_effect=lambda: (
+                    {"StackStatus": "UPDATE_COMPLETE"}, captured["proposed"]
+                )))
+                rollback = mocks.enter_context(patch.object(auto, "restore_stack"))
+                if fails:
+                    with self.assertRaisesRegex(ecs.DeploymentError, "Estado no habilitado"):
+                        auto.switch_chatbot({}, old, web, image, "123-1", Mock())
+                    rollback.assert_called_once_with(old, captured["proposed"], "raiz-backend-123-1", expected=("Web",))
+                else:
+                    auto.switch_chatbot({}, old, web, image, "123-1", Mock())
+                    rollback.assert_not_called()
+                register.assert_called_once_with(auto.chatbot_task(web, arn), "web", image)
+                migrations.assert_not_called()
+                pages.assert_not_called()
 
     def test_compatible_migration_and_already_migrated_preflight(self):
         sha = "a" * 40
@@ -466,6 +533,7 @@ class AutomaticReleaseTests(unittest.TestCase):
                     running_tasks=lambda *_: None,
                     verify_runtime=lambda: None, smoke_api=lambda: None,
                     chatbot_task=lambda task, _: task, verify_groq_parameter=lambda _: None,
+                    verify_chatbot_state=lambda: None,
                     checked_image=lambda *_: "ecr@sha256:new", register=lambda *_: "arn/raiz-andina-web:6",
                     task_template=lambda *_: template, same_task_with_image=lambda *_: True,
                     record=lambda _: None,

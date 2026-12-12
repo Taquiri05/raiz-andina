@@ -53,3 +53,9 @@ Se incorporó el límite atómico por minuto tanto para turnos como para llamada
 T15 · Recomendaciones dinámicas. Cubrir presupuesto, categorías, personas, preferencias, exclusiones, continuidad de contexto, cálculo verificable y presentación de alternativas. Usar proveedores simulados.
 
 Validación final de T15: 86 pruebas pytest dirigidas, 4 pruebas Jest del widget y compilación de Vite aprobadas. OpenAPI conserva las otras 128 rutas. La verificación local en 5173 usó solo consultas de estado y catálogo público.
+
+## Activación en producción
+
+- [ ] Aprobar las guardas locales y CI de la rama protegida.
+- [ ] Confirmar la referencia de SSM sin leer su valor, preservar el digest y verificar el cambio exclusivo en Web.TaskDefinition.
+- [ ] Comprobar servicio web estable, GET de estado habilitado y lanzador visible para invitados y clientes sin enviar mensajes.
