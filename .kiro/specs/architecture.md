@@ -594,7 +594,7 @@ El backend elige la alterna con `DB_NAME_OVERRIDE` (lista cerrada `raiz_andina_e
 
 El mismo run de CI autoriza el controlador de producción. ECR y la compilación de Pages consumen el SHA aprobado. Un grupo de concurrencia serializa producción sin cancelar promociones activas. La punta y las líneas base se vuelven a comprobar antes de los pasos irreversibles.
 
-Una tarea Fargate reutiliza la red, roles y secreto de MySQL de la familia de migración. Comprueba por TLS el estado de Alembic y admite únicamente la transición aditiva de checkout autenticada por su contenido. El backend conserva la protección de CloudFormation y las dos sondas RQ. La definición web puede agregar exclusivamente los ajustes del chatbot desactivado y la referencia SSM.
+Una tarea Fargate reutiliza las subredes, los grupos de seguridad, los roles y el secreto de MySQL de la familia de migración. El `RunTask` de Alembic asigna IP pública para la salida requerida por la red vigente e incluye `RaizDiagnostico=alembic` al crear la tarea. Comprueba por TLS el estado de Alembic y admite únicamente la transición aditiva de checkout autenticada por su contenido. El backend conserva la protección de CloudFormation y las dos sondas RQ. La definición web puede agregar exclusivamente los ajustes del chatbot desactivado y la referencia SSM.
 
 La reversión conserva el esquema aditivo. Con Pages modificado, se verifica su restauración canónica y pública antes de restaurar ECS. El controlador se detiene ante un resultado ambiguo y registra los estados confirmados.
 

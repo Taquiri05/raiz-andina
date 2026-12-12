@@ -149,6 +149,7 @@ def migrate(cluster, definition, network, mode, execution, digest):
         result = aws("ecs", "run-task", "--cluster", cluster, "--task-definition", definition,
                      "--count", "1", "--launch-type", "FARGATE", "--disable-execute-command",
                      "--started-by", execution, "--client-token", execution,
+                     "--tags", "key=RaizDiagnostico,value=alembic",
                      "--network-configuration", json.dumps(network), "--overrides", json.dumps(overrides))
         tasks = result["tasks"]
         if len(tasks) == 1:

@@ -604,6 +604,45 @@ class MigrationSchemaTests(unittest.TestCase):
                         with self.assertRaises(ecs.DeploymentError):
                             deploy.verify_recovery_point(host)
 
+    def test_migration_run_task_uses_expected_network_and_tag_in_both_modes(self):
+        env = {
+            "AWS_ECS_MIGRATION_TASK_DEFINITION": "raiz-andina-migration:3",
+            "AWS_ECS_MIGRATION_SUBNETS": "subnet-ab12, subnet-cd34",
+            "AWS_ECS_MIGRATION_SECURITY_GROUPS": "sg-ab12",
+        }
+        definition = "raiz-andina-migration:4"
+        task = {"containerDefinitions": [{
+            "environment": [{"name": "RAIZ_AWS_RDS_HOST", "value": "test.us-east-2.rds.amazonaws.com"}],
+            "logConfiguration": {"logDriver": "awslogs", "options": {
+                "awslogs-region": deploy.REGION, "awslogs-group": "migration", "awslogs-stream-prefix": "ecs",
+            }},
+        }]}
+        stopped = {"taskArn": "task", "taskDefinitionArn": definition, "lastStatus": "STOPPED",
+                   "containers": [{"name": "migration", "exitCode": 0, "imageDigest": "sha256:abc"}]}
+        for mode, phase in (("--verificar", "inspect"), ("--aplicar-checkout", "apply")):
+            with self.subTest(mode=mode), patch.dict(os.environ, env), patch.object(
+                deploy, "task_template", return_value=task
+            ), patch.object(deploy, "register", return_value=definition), patch.object(
+                deploy, "verify_recovery_point"
+            ), patch.object(deploy, "aws", side_effect=[
+                {"taskArns": []}, {"events": [{"message": f"RAIZ_SCHEMA {schema.CHECKOUT}"}]},
+            ]), patch.object(ecs, "aws", side_effect=[
+                {"tasks": [stopped], "failures": []}, {"tasks": [stopped]},
+            ]) as aws:
+                self.assertEqual(
+                    deploy.run_migration("ecr@sha256:abc", mode, "1-1", before_start=Mock()), schema.CHECKOUT
+                )
+                args = aws.call_args_list[0].args
+                self.assertEqual(args[:2], ("ecs", "run-task"))
+                self.assertEqual(args[args.index("--tags") + 1], "key=RaizDiagnostico,value=alembic")
+                self.assertEqual(args[args.index("--started-by") + 1], f"raiz-schema-1-1-{phase}")
+                self.assertEqual(json.loads(args[args.index("--network-configuration") + 1]), {
+                    "awsvpcConfiguration": {"assignPublicIp": "ENABLED", "subnets": ["subnet-ab12", "subnet-cd34"],
+                                            "securityGroups": ["sg-ab12"]},
+                })
+                self.assertEqual(json.loads(args[args.index("--overrides") + 1])["containerOverrides"][0]["command"],
+                                 ["python", "-m", "scripts.migrar_aws", mode])
+
     def test_migration_task_failure_is_detected_after_stopped(self):
         request = {"taskArn": "task", "taskDefinitionArn": "revision", "lastStatus": "STOPPED",
                    "containers": [{"name": "migration", "exitCode": 1, "imageDigest": "digest"}]}

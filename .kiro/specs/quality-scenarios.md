@@ -503,6 +503,7 @@ La [línea base vigente](../../AGENTS.md) y sus informes fechados se detallan en
 | CI fallido, CI de otro SHA, intento repetido o SHA obsoleto | Bloqueo previo a publicar. La excepción solo admite el SHA vigente aprobado. |
 | Dos pushes durante una promoción | El primero conserva su fase crítica. La siguiente promoción vuelve a verificar la punta y las líneas base. |
 | Esquema admitido y respaldo verificado | Se confirma la revisión real, se ejecuta una sola transición si corresponde y se valida el índice único antes de promover ECS. |
+| Inspección y migración de Alembic | Ambas invocaciones puntuales de ECS llevan `assignPublicIp=ENABLED` y `RaizDiagnostico=alembic` con las subredes y los grupos autorizados. |
 | Revisión desconocida, esquema parcial, incompatibilidad o fallo de migración | ECS y Pages conservan la publicación anterior. El informe conserva el estado de la tarea. |
 | Backend no saludable | Pages conserva su publicación. ECS solo se revierte con compatibilidad comprobada. |
 | Pages falla o su publicación es incierta | Restaurar y comprobar Pages antes de revertir ECS. Si el resultado es incierto, detener la corrida y registrar el último estado seguro. |

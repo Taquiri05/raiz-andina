@@ -287,7 +287,7 @@ def run_migration(image, mode, run, *, before_start):
     reference = environment("AWS_ECS_MIGRATION_TASK_DEFINITION")
     require(re.fullmatch(r"(?:arn:aws:ecs:us-east-2:\d{12}:task-definition/)?raiz-andina-migration:\d+", reference),
             "Fijar la revisión ECS de migración.")
-    network = {"assignPublicIp": "DISABLED"}
+    network = {"assignPublicIp": "ENABLED"}
     for key, variable, pattern in (
         ("subnets", "AWS_ECS_MIGRATION_SUBNETS", r"subnet-[a-f0-9]+"),
         ("securityGroups", "AWS_ECS_MIGRATION_SECURITY_GROUPS", r"sg-[a-f0-9]+"),
