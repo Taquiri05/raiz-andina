@@ -150,9 +150,17 @@ def same_task_with_image(old, new, image):
     expected["containerDefinitions"][0]["image"] = image
     # ECS genera estos metadatos al registrar una revisión.
     versions = [{key: val for key, val in task.items() if key not in ECS_METADATA}
-                for task in (expected, new)]
+                for task in (expected, deepcopy(new))]
     for task in versions:
         task["tags"] = sorted(task["tags"], key=lambda tag: tag["key"])
+        for container in task["containerDefinitions"]:
+            if "environment" not in container:
+                continue
+            entries = container["environment"]
+            if len({entry["name"] for entry in entries}) != len(entries):
+                return False
+            # ECS puede devolver registros únicos de entorno en otro orden.
+            container["environment"] = sorted(entries, key=lambda entry: entry["name"])
     return versions[0] == versions[1]
 
 

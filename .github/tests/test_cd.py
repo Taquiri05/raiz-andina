@@ -18,6 +18,7 @@ import desplegar_aws as ecs
 import diagnosticar_rq_ecs as rq
 import migrar_aws as schema
 import oidc_probe as oidc
+import promover_backend_controlado as backend_release
 import promover_frontend as frontend
 import promover_raiz as deploy
 import publicar_automatico as auto
@@ -138,6 +139,27 @@ def resource(**updates):
 
 
 class PromotionTests(unittest.TestCase):
+    def test_ecs_environment_order_does_not_hide_configuration_changes(self):
+        entorno = [{"name": "FLASK_ENV", "value": "production"},
+                   {"name": "CHATBOT_ENABLED", "value": "false"}]
+        secrets = [{"name": "GROQ_API_KEY", "valueFrom": "ssm-reference"}]
+        before = {"tags": [], "containerDefinitions": [{"image": "old", "environment": entorno,
+                                                        "secrets": secrets}]}
+        reordered = {"image": "candidate", "environment": entorno[::-1], "secrets": secrets}
+        after = {"tags": [], "containerDefinitions": [reordered]}
+        self.assertTrue(backend_release.same_task_with_image(before, after, "candidate"))
+        self.assertEqual(reordered["environment"], entorno[::-1])
+        for changes in (
+            {"environment": [entorno[0], {"name": "CHATBOT_ENABLED", "value": "true"}]},
+            {"environment": entorno + [entorno[1]]},
+            {"secrets": [{"name": "GROQ_API_KEY", "valueFrom": "otra-referencia"}]},
+            {"image": "distinta"},
+        ):
+            with self.subTest(changes=changes):
+                self.assertFalse(backend_release.same_task_with_image(
+                    before, {"tags": [], "containerDefinitions": [{**reordered, **changes}]}, "candidate"
+                ))
+
     def test_change_set_rejects_unexpected_properties_and_replacements(self):
         def validate(changes):
             deploy.validate_change_set({"ExecutionStatus": "AVAILABLE", "Changes": changes}, ["Web"])
