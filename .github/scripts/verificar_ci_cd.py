@@ -16,11 +16,17 @@ def gh(path):
 
 def verify_head():
     sha = os.environ["GITHUB_SHA"]
+    event = os.environ["GITHUB_EVENT_NAME"]
+    authorized_dispatch = (
+        event == "workflow_dispatch" and os.environ.get("RAIZ_AUTHORIZED_RELEASE_SHA") == sha
+        and os.environ.get("GITHUB_WORKFLOW_REF") == f"{REPO}/.github/workflows/ci.yml@{REF}"
+        and os.environ.get("GITHUB_REF_PROTECTED") == "true"
+    )
     if not (
         re.fullmatch(r"[0-9a-f]{40}", sha)
         and os.environ["GITHUB_REPOSITORY"] == REPO
         and os.environ["GITHUB_REF"] == REF
-        and os.environ["GITHUB_EVENT_NAME"] == "push" and os.environ["GITHUB_RUN_ATTEMPT"] == "1"
+        and (event == "push" or authorized_dispatch) and os.environ["GITHUB_RUN_ATTEMPT"] == "1"
         and gh(f"repos/{REPO}/git/ref/{REF.removeprefix('refs/')}")["object"]["sha"] == sha
     ):
         raise ValueError("El SHA ya no es la punta de la rama autorizada.")

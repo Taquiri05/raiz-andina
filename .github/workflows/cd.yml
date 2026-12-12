@@ -3,6 +3,14 @@ name: CD Raíz Andina
 on:
   workflow_call:
     inputs:
+      release_sha:
+        description: SHA integrado para la promoción puntual
+        type: string
+        default: ''
+      ci_run_id:
+        description: CI del push ya aprobado para la promoción puntual
+        type: string
+        default: ''
       solo_verificacion:
         description: Verificar CI, configuración y planes sin publicar
         type: boolean
@@ -15,6 +23,9 @@ permissions:
   contents: read
   actions: read
 
+env:
+  RAIZ_AUTHORIZED_RELEASE_SHA: ${{ inputs.release_sha }}
+
 concurrency:
   group: raiz-andina-produccion
   cancel-in-progress: false
@@ -23,14 +34,22 @@ jobs:
   plan:
     if: >-
       github.repository == 'Taquiri05/raiz-andina' &&
-      github.event_name == 'push' && github.run_attempt == 1 &&
-      github.ref == 'refs/heads/sprint3/despliegue' &&
-      (inputs.solo_verificacion ||
-      (vars.RAIZ_CD_ENABLED == 'true' &&
-      (vars.RAIZ_CD_AUTO == 'true' || vars.RAIZ_CD_TARGET == github.sha) &&
-      (vars.RAIZ_CD_TARGET == '' || vars.RAIZ_CD_TARGET == github.sha) &&
-      vars.RAIZ_BACKEND_CD_TARGET == '' && vars.RAIZ_FRONTEND_CD_TARGET == '' &&
-      vars.RAIZ_ECR_CANDIDATE_SHA == ''))
+      github.run_attempt == 1 && github.ref == 'refs/heads/sprint3/despliegue' &&
+      ((github.event_name == 'push' &&
+        (inputs.solo_verificacion ||
+        (vars.RAIZ_CD_ENABLED == 'true' &&
+        (vars.RAIZ_CD_AUTO == 'true' || vars.RAIZ_CD_TARGET == github.sha) &&
+        (vars.RAIZ_CD_TARGET == '' || vars.RAIZ_CD_TARGET == github.sha) &&
+        vars.RAIZ_BACKEND_CD_TARGET == '' && vars.RAIZ_FRONTEND_CD_TARGET == '' &&
+        vars.RAIZ_ECR_CANDIDATE_SHA == ''))) ||
+      (github.event_name == 'workflow_dispatch' && !inputs.solo_verificacion &&
+        inputs.release_sha == github.sha && inputs.ci_run_id != '' &&
+        vars.RAIZ_CD_ENABLED == 'true' && vars.RAIZ_CD_AUTO == 'false' &&
+        vars.RAIZ_FRONTEND_CD_AUTO == 'true' &&
+        vars.RAIZ_CD_TARGET == github.sha && vars.RAIZ_CD_MIGRATION_SHA == github.sha &&
+        vars.RAIZ_CD_CHECKOUT_WINDOW_SHA == github.sha &&
+        vars.RAIZ_BACKEND_CD_TARGET == '' && vars.RAIZ_FRONTEND_CD_TARGET == '' &&
+        vars.RAIZ_ECR_CANDIDATE_SHA == ''))
     runs-on: ubuntu-latest
     timeout-minutes: 12
     permissions:
@@ -51,7 +70,7 @@ jobs:
       - name: Confirmar CI y protección de la rama
         env:
           GH_TOKEN: ${{ github.token }}
-          CI_RUN_ID: ${{ github.run_id }}
+          CI_RUN_ID: ${{ inputs.ci_run_id || github.run_id }}
           READ_ONLY: ${{ inputs.solo_verificacion }}
         run: |
           set -euo pipefail
@@ -89,7 +108,7 @@ jobs:
         id: plan
         env:
           GH_TOKEN: ${{ github.token }}
-          CI_RUN_ID: ${{ github.run_id }}
+          CI_RUN_ID: ${{ inputs.ci_run_id || github.run_id }}
           AWS_RDS_CA_SHA256: ${{ vars.AWS_RDS_CA_SHA256 }}
           MP_PUBLIC_KEY: ${{ vars.RAIZ_MP_PUBLIC_KEY_TEST }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -202,7 +221,7 @@ jobs:
       - name: Publicar candidata y comprobar escaneo
         env:
           GH_TOKEN: ${{ github.token }}
-          CI_RUN_ID: ${{ github.run_id }}
+          CI_RUN_ID: ${{ inputs.ci_run_id || github.run_id }}
         run: python .github/scripts/publicar_automatico.py candidata
 
   promover:
@@ -254,7 +273,7 @@ jobs:
       - name: Promover y verificar los componentes seleccionados
         env:
           GH_TOKEN: ${{ github.token }}
-          CI_RUN_ID: ${{ github.run_id }}
+          CI_RUN_ID: ${{ inputs.ci_run_id || github.run_id }}
           PROMOTE_BACKEND: ${{ needs.plan.outputs.backend }}
           PROMOTE_FRONTEND: ${{ needs.plan.outputs.frontend }}
           BASELINE_DIGEST: ${{ needs.plan.outputs.baseline_digest }}

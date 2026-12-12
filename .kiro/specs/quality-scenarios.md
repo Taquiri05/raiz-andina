@@ -501,6 +501,7 @@ La [línea base vigente](../../AGENTS.md) y sus informes fechados se detallan en
 | Escenario | Resultado exigido |
 | --- | --- |
 | CI fallido, CI de otro SHA, intento repetido o SHA obsoleto | Bloqueo previo a publicar. La excepción solo admite el SHA vigente aprobado. |
+| Autorización puntual tras fusionar un PR | La ejecución por `workflow_dispatch` usa la punta protegida. Los tres selectores coinciden con el SHA integrado y el primer CI del push ya aprobó. La ejecución reutiliza ese resultado. |
 | Dos pushes durante una promoción | El primero conserva su fase crítica. La siguiente promoción vuelve a verificar la punta y las líneas base. |
 | Esquema admitido y respaldo verificado | Se confirma la revisión real, se ejecuta una sola transición si corresponde y se valida el índice único antes de promover ECS. |
 | Inspección y migración de Alembic | Ambas invocaciones puntuales de ECS llevan `assignPublicIp=ENABLED` y `RaizDiagnostico=alembic` con las subredes y los grupos autorizados. |

@@ -88,6 +88,33 @@ class CIApprovalTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "punta"):
                 ci.verify_head()
 
+    def test_dispatch_requires_exact_sha_protected_branch_and_approved_push_ci(self):
+        sha = "a" * 40
+        env = {"GITHUB_SHA": sha, "GITHUB_REPOSITORY": ci.REPO, "GITHUB_REF": ci.REF,
+               "GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_RUN_ATTEMPT": "1",
+               "GITHUB_RUN_ID": "77", "CI_RUN_ID": "42", "RAIZ_AUTHORIZED_RELEASE_SHA": sha,
+               "GITHUB_REF_PROTECTED": "true",
+               "GITHUB_WORKFLOW_REF": f"{ci.REPO}/.github/workflows/ci.yml@{ci.REF}"}
+        with patch.dict(os.environ, env), patch.object(ci, "gh", return_value={"object": {"sha": sha}}):
+            self.assertEqual(ci.verify_head(), sha)
+            for change in ({"RAIZ_AUTHORIZED_RELEASE_SHA": "b" * 40}, {"GITHUB_REF_PROTECTED": "false"},
+                           {"GITHUB_RUN_ATTEMPT": "2"}, {"GITHUB_WORKFLOW_REF": "otra-ruta"}):
+                with self.subTest(change=change), patch.dict(os.environ, change), self.assertRaises(ValueError):
+                    ci.verify_head()
+        run = {"id": 42, "run_attempt": 1, "path": ".github/workflows/ci.yml", "event": "push", "head_sha": sha,
+               "head_branch": "sprint3/despliegue", "head_repository": {"full_name": ci.REPO},
+               "status": "completed", "conclusion": "success"}
+        jobs = {"total_count": 1, "jobs": [{"name": "CI required checks", "status": "completed",
+                                           "conclusion": "success", "head_sha": sha}]}
+        for status in ("completed", "in_progress"):
+            with self.subTest(status=status), patch.dict(os.environ, env), patch.object(sys, "argv", ["ci"]), \
+                    patch.object(ci, "gh", side_effect=[{"object": {"sha": sha}}, {**run, "status": status}, jobs]):
+                if status == "completed":
+                    ci.main()
+                else:
+                    with self.assertRaises(ValueError):
+                        ci.main()
+
     def test_production_workflow_keeps_active_run_and_only_one_caller(self):
         release = (ROOT / ".github/workflows/cd.yml").read_text(encoding="utf-8")
         workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
@@ -392,7 +419,7 @@ class AutomaticReleaseTests(unittest.TestCase):
         template = {"taskDefinitionArn": "arn/raiz-andina-web:5"}
         env = {"PROMOTE_BACKEND": "true", "PROMOTE_FRONTEND": "true", "GITHUB_REF_PROTECTED": "true",
                "FRONTEND_AUTO": "true", "BASELINE_DIGEST": "sha256:old",
-               "PAGES_ID": "pages-old", "PAGES_SHA": "b" * 40, "CI_RUN_ID": "123"}
+               "PAGES_ID": "pages-old", "PAGES_SHA": "b" * 40, "CI_RUN_ID": "123", "GITHUB_RUN_ID": "456"}
         cases = ("success", "migration", "backend", "backend-health", "pages-not-published", "pages-restored",
                  "pages-unknown", "window-success", "window-restored", "window-unknown", "window-migration")
         for scenario in cases:
@@ -403,7 +430,7 @@ class AutomaticReleaseTests(unittest.TestCase):
                 fence.close.side_effect = lambda: events.append("closed")
                 fence.reopen.side_effect = lambda: events.append("reopened")
                 mocks.enter_context(patch.object(auto, "CheckoutWindow", return_value=fence))
-                mocks.enter_context(patch.object(auto, "check_artifact"))
+                artifact = mocks.enter_context(patch.object(auto, "check_artifact"))
                 mocks.enter_context(patch.object(auto, "checkout_cors"))
                 mocks.enter_context(patch.dict(os.environ, env))
                 mocks.enter_context(patch.multiple(
@@ -462,6 +489,8 @@ class AutomaticReleaseTests(unittest.TestCase):
                 else:
                     with self.assertRaises(ecs.DeploymentError):
                         auto.publish()
+                if barrier:
+                    artifact.assert_called_once_with({"sha": "a" * 40, "run_id": "456"})
                 operations = [e for e in events if e != "pages-proven"]
                 self.assertEqual(operations, {
                     "success": ["migration", "ecs", "pages"],
