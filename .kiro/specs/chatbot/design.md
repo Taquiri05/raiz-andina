@@ -180,3 +180,7 @@ En `SesionesChat` cada operación incrementa atómicamente en Redis los contador
 ## Recomendaciones por presupuesto y preferencias
 
 Groq interpreta criterios y puede priorizar opciones verificadas. El dominio construye y valora combinaciones a partir de productos vigentes. Aplicación valida categorías y conserva contexto relevante. El widget reutiliza las tarjetas y muestra cada opción por separado. Las protecciones vigentes conservan sus límites.
+
+## Activación de ECS mediante CI/CD
+
+El plan compara la configuración web vigente con la deseada tras aprobar el CI. Un cambio exclusivo de activación reutiliza el digest y limita el change set de CloudFormation a Web.TaskDefinition. El parámetro Groq se referencia como secreto de ECS. El modelo y los límites conservan su configuración. El pipeline comprueba réplicas, destinos y el GET público de estado antes de aceptar la actualización. Las futuras publicaciones del backend mantienen la activación.

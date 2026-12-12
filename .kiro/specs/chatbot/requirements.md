@@ -64,3 +64,9 @@ La admisión debe proteger, de forma independiente, turnos del chatbot y llamada
 ## Recomendaciones por presupuesto y preferencias
 
 La recomendación usa el catálogo público de la sede y respeta el presupuesto máximo, el número de personas, los criterios explícitos y los productos disponibles. Presenta hasta tres alternativas independientes con cantidades, subtotales, total y saldo. Las categorías se resuelven por los nombres publicados.
+
+## Activación en producción
+
+CHAT-OPS-01. Habilitar el asistente para visitantes y clientes en el dominio oficial con el modelo vigente y la referencia SecureString de Groq. La verificación pública consulta solo el estado, sin enviar conversaciones.
+
+CHAT-OPS-02. Un cambio exclusivo de configuración actualiza la tarea web mediante CI/CD y conserva el digest, la infraestructura, el esquema y Cloudflare Pages. Una verificación fallida restaura la revisión web previa.

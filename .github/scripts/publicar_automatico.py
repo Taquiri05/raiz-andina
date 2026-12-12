@@ -17,8 +17,8 @@ from promover_frontend import (
     main as publish_frontend, smoke_api,
 )
 from promover_raiz import (
-    DIGEST, Pages, REPOSITORY, SERVICES, SHA, command, http, pages_sha, push_image, repository_uri,
-    revisions, run_migration, stable_services, stack_state, wait,
+    API, DIGEST, FRONT, STACK, Pages, REPOSITORY, SERVICES, SHA, apply_stack, command, http, pages_sha,
+    push_image, repository_uri, restore_stack, revisions, run_migration, stable_services, stack_state, wait,
 )
 from verificar_ci_cd import main as verify_ci, verify_head
 from ventana_checkout import CheckoutWindow
@@ -97,14 +97,17 @@ def chatbot_task(task, parameter):
     secrets = container.setdefault("secrets", [])
     for name, value, field, items, other_items in (
         ("GROQ_MODEL", "openai/gpt-oss-20b", "value", env, secrets),
-        ("CHATBOT_ENABLED", "false", "value", env, secrets),
+        ("CHATBOT_ENABLED", "true", "value", env, secrets),
         ("GROQ_API_KEY", parameter, "valueFrom", secrets, env),
     ):
         matches = [item for item in items if item["name"] == name]
+        allowed = ("false", value) if name == "CHATBOT_ENABLED" else (value,)
         require(not any(item["name"] == name for item in other_items)
-                and len(matches) <= 1 and (not matches or matches[0][field] == value),
+                and len(matches) <= 1 and (not matches or matches[0].get(field) in allowed),
                 f"La definición web ya tiene una configuración distinta para {name}.")
-        if not matches:
+        if matches:
+            matches[0][field] = value
+        else:
             items.append({"name": name, field: value})
     return expected
 
@@ -116,6 +119,72 @@ def verify_groq_parameter(parameter):
     parameters = response["Parameters"]
     require(len(parameters) == 1 and parameters[0]["Name"] == name
             and parameters[0]["Type"] == "SecureString", "Groq debe referenciar un SecureString existente.")
+
+
+def chatbot_config_change(web, backend, frontend):
+    if backend or frontend:
+        return False
+    target = chatbot_task(web, os.environ.get("GROQ_SSM_PARAMETER_ARN", ""))
+    return target != web
+
+
+def verify_chatbot_state():
+    def ready():
+        try:
+            body, headers = http(f"{API}/api/chatbot/estado", origin=FRONT)
+            return json.loads(body).get("habilitado") is True and headers.get("Access-Control-Allow-Origin") == FRONT
+        except (OSError, ValueError):
+            return False
+
+    wait(ready, 2, "El estado público del chatbot no confirmó la activación y CORS.")
+    record("Chatbot habilitado en el dominio oficial. Verificación GET, sin conversaciones.")
+
+
+def switch_chatbot(stack, before, web, image, run, check_baseline):
+    parameter = os.environ.get("GROQ_SSM_PARAMETER_ARN", "")
+    verify_groq_parameter(parameter)
+    target = chatbot_task(web, parameter)
+    check_baseline()
+    arn = register(deepcopy(target), "web", image)
+    require(same_task_with_image(target, task_template(arn, "web"), image),
+            "La revisión web no coincide con la configuración de activación.")
+    desired = deepcopy(before)
+    desired["Resources"][SERVICES["web"]]["Properties"]["TaskDefinition"] = arn
+    name = f"raiz-backend-{run}"
+    record(f"Activaci?n del chatbot: revisi?n web previa {revisions(before)['web'].rsplit('/', 1)[1]}.")
+    executing = False
+
+    def before_execute():
+        nonlocal executing
+        check_baseline()
+        record("Change set validado: solo Web.TaskDefinition, sin reemplazos.")
+        executing = True
+
+    try:
+        apply_stack(stack, desired, [SERVICES["web"]], name, before_execute)
+        stable_services(revisions(desired))
+        running_tasks(revisions(desired), image)
+        verify_runtime()
+        verify_chatbot_state()
+        deployed, template = stack_state()
+        require(template == desired and deployed["StackStatus"] == "UPDATE_COMPLETE",
+                "CloudFormation no confirmó la revisión web activada.")
+    except Exception:
+        if executing:
+            require(stack_state()[1] in (before, desired), "La pila cambió fuera de la activación.")
+            restore_stack(before, desired, name, expected=(SERVICES["web"],))
+            running_tasks(revisions(before), image)
+            verify_runtime()
+            record("Reversión de la activación confirmada.")
+        else:
+            try:
+                aws("cloudformation", "delete-change-set", "--stack-name", STACK, "--change-set-name", name)
+            except DeploymentError as cleanup:
+                if "ChangeSetNotFound" not in str(cleanup):
+                    raise
+        raise
+    record(f"Chatbot activado: ECS web {arn.rsplit('/', 1)[1]}, digest {image.split('@')[1]}. "
+           "CloudFormation UPDATE_COMPLETE.")
 
 
 def resolve_schema(image, run, sha, schema_diff, *, before_start, before_apply=None):
@@ -188,6 +257,13 @@ def plan():
     _, stack, tasks, current_image, backend_sha = backend_state(repository_uri())
     pages_id, frontend_sha = frontend_state()
     backend, frontend = changes(backend_sha, frontend_sha, sha)
+    chatbot = chatbot_config_change(tasks["web"], backend, frontend)
+    current = [item.get("value") for item in tasks["web"]["containerDefinitions"][0].get("environment", [])
+               if item["name"] == "CHATBOT_ENABLED"]
+    if current in (["false"], ["true"], []):
+        record(f"ECS web CHATBOT_ENABLED actual: {current[0] if current else 'ausente'}.")
+    if chatbot:
+        record("Activación del chatbot planificada con el digest web vigente.")
     readonly = os.environ["READ_ONLY"] == "true"
     record(f"Plan de CI {os.environ['CI_RUN_ID']} para Git {sha}.")
     if backend:
@@ -211,6 +287,7 @@ def plan():
     with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as fh:
         fh.write(f"backend={str(backend and not readonly).lower()}\n")
         fh.write(f"frontend={str(frontend and not readonly).lower()}\n")
+        fh.write(f"chatbot={str(chatbot and not readonly).lower()}\n")
         fh.write(f"baseline_digest={current_image.split('@')[1]}\n")
         fh.write(f"pages_id={pages_id}\n")
         fh.write(f"pages_sha={frontend_sha}\n")
@@ -242,7 +319,8 @@ def publish():
     run, sha = rollout_id(), verify_head()
     require(os.environ.get("GITHUB_REF_PROTECTED") == "true", "La rama debe tener reglas de protección activas.")
     backend, frontend = (os.environ[f"PROMOTE_{name}"] == "true" for name in ("BACKEND", "FRONTEND"))
-    require(backend or frontend, "El plan no seleccionó ningún componente.")
+    chatbot = os.environ.get("PROMOTE_CHATBOT") == "true"
+    require(backend or frontend or chatbot, "El plan no seleccionó ningún componente.")
     require(not frontend or os.environ.get("FRONTEND_AUTO") == "true", "Pages no está habilitado en el CD.")
     verify_session("raiz-backend", run)
     expected_pages = os.environ["PAGES_ID"], os.environ["PAGES_SHA"]
@@ -251,7 +329,8 @@ def publish():
     uri = repository_uri()
     stack, before, templates, old_image, deployed = backend_state(uri)
     require(old_image.split("@")[1] == os.environ["BASELINE_DIGEST"]
-            and (backend, frontend) == changes(deployed, expected_pages[1], sha),
+            and (backend, frontend) == changes(deployed, expected_pages[1], sha)
+            and chatbot == chatbot_config_change(templates["web"], backend, frontend),
             "El plan ya no coincide con las líneas base de producción.")
     maintenance = check_checkout_compatibility(deployed, expected_pages[1], sha, backend, frontend)
     window = CheckoutWindow(run) if maintenance else None
@@ -265,6 +344,10 @@ def publish():
         verify_head()
         require(stack_state()[1] == before, "La plantilla de ECS cambió desde el plan.")
         require(frontend_state() == expected_pages, "Pages cambió desde el plan.")
+
+    if chatbot:
+        switch_chatbot(stack, before, templates["web"], old_image, run, check_baseline)
+        return
 
     def previous_pages():
         try:
@@ -338,6 +421,8 @@ def publish():
             running_tasks(revisions(active_template), image)
             verify_runtime()
             smoke_api()
+            if backend:
+                verify_chatbot_state()
             if frontend:
                 if window:
                     window.check_rule()

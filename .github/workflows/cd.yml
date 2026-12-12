@@ -58,6 +58,7 @@ jobs:
       id-token: write
     outputs:
       backend: ${{ steps.plan.outputs.backend }}
+      chatbot: ${{ steps.plan.outputs.chatbot }}
       frontend: ${{ steps.plan.outputs.frontend }}
       baseline_digest: ${{ steps.plan.outputs.baseline_digest }}
       pages_id: ${{ steps.plan.outputs.pages_id }}
@@ -228,7 +229,7 @@ jobs:
     needs: [plan, construir-frontend, construir-backend]
     if: >-
       !cancelled() && needs.plan.result == 'success' &&
-      (needs.plan.outputs.backend == 'true' || needs.plan.outputs.frontend == 'true') &&
+      (needs.plan.outputs.backend == 'true' || needs.plan.outputs.frontend == 'true' || needs.plan.outputs.chatbot == 'true') &&
       (needs.plan.outputs.backend != 'true' || needs.construir-backend.result == 'success') &&
       (needs.plan.outputs.frontend != 'true' || needs.construir-frontend.result == 'success')
     runs-on: ubuntu-latest
@@ -275,6 +276,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CI_RUN_ID: ${{ inputs.ci_run_id || github.run_id }}
           PROMOTE_BACKEND: ${{ needs.plan.outputs.backend }}
+          PROMOTE_CHATBOT: ${{ needs.plan.outputs.chatbot }}
           PROMOTE_FRONTEND: ${{ needs.plan.outputs.frontend }}
           BASELINE_DIGEST: ${{ needs.plan.outputs.baseline_digest }}
           PAGES_ID: ${{ needs.plan.outputs.pages_id }}

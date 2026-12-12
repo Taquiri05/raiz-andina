@@ -356,13 +356,13 @@ def verify_recovery_point(host):
     print(f"Punto de recuperación RDS disponible: {identifier}.", flush=True)
 
 
-def restore_stack(before, desired, name, *, check_targets=True):
+def restore_stack(before, desired, name, *, check_targets=True, expected=SERVICES.values()):
     stack, current = stack_state()
     if current != before:
         require(current == desired, "La plantilla cambió fuera de esta corrida.")
         def before_execute():
             require(stack_state()[1] == desired, "La plantilla cambió antes de revertir.")
-        apply_stack(stack, before, SERVICES.values(), f"{name}-rollback", before_execute)
+        apply_stack(stack, before, expected, f"{name}-rollback", before_execute)
     stable_services(revisions(before), check_targets=check_targets)
 
 
