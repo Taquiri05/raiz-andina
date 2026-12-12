@@ -256,7 +256,7 @@ def publish():
     maintenance = check_checkout_compatibility(deployed, expected_pages[1], sha, backend, frontend)
     window = CheckoutWindow(run) if maintenance else None
     if window:
-        check_artifact({"sha": sha, "run_id": os.environ["CI_RUN_ID"]})
+        check_artifact({"sha": sha, "run_id": os.environ["GITHUB_RUN_ID"]})
     stable_services(revisions(before))
     running_tasks(revisions(before), old_image)
     smoke_api()

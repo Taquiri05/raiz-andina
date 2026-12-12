@@ -3,6 +3,16 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
+    inputs:
+      release_sha:
+        description: SHA integrado y autorizado en sprint3/despliegue
+        type: string
+        required: true
+      ci_run_id:
+        description: ID del CI aprobado del push de ese SHA
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -13,6 +23,7 @@ concurrency:
 
 jobs:
   security-audit:
+    if: github.event_name != 'workflow_dispatch'
     name: Production dependency audits
     runs-on: ubuntu-latest
     steps:
@@ -42,6 +53,7 @@ jobs:
         working-directory: frontend
 
   backend-tests:
+    if: github.event_name != 'workflow_dispatch'
     name: Backend tests
     runs-on: ubuntu-latest
     env:
@@ -82,6 +94,7 @@ jobs:
           retention-days: 14
 
   frontend-build:
+    if: github.event_name != 'workflow_dispatch'
     name: Frontend build
     runs-on: ubuntu-latest
     env:
@@ -113,6 +126,7 @@ jobs:
         working-directory: frontend
 
   e2e:
+    if: github.event_name != 'workflow_dispatch'
     name: E2E (without Mercado Pago sandbox)
     runs-on: ubuntu-latest
     services:
@@ -202,6 +216,7 @@ jobs:
           retention-days: 7
 
   e2e-mercadopago:
+    if: github.event_name != 'workflow_dispatch'
     name: E2E Mercado Pago sandbox (non-blocking)
     # The external sandbox is intermittent. This job is not a dependency of ci-ok or future CD.
     continue-on-error: true
@@ -313,6 +328,7 @@ jobs:
           retention-days: 7
 
   cd-tests:
+    if: github.event_name != 'workflow_dispatch'
     name: Guardas locales de CD
     runs-on: ubuntu-latest
     steps:
@@ -322,6 +338,7 @@ jobs:
       - run: python -m unittest discover -s .github/tests -v
 
   ci-ok:
+    if: github.event_name != 'workflow_dispatch'
     name: CI required checks
     needs: [security-audit, backend-tests, frontend-build, e2e, cd-tests]
     runs-on: ubuntu-latest
@@ -345,6 +362,29 @@ jobs:
       contents: read
       id-token: write
     uses: ./.github/workflows/cd.yml
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+  cd-autorizado:
+    if: >-
+      github.repository == 'Taquiri05/raiz-andina' &&
+      github.event_name == 'workflow_dispatch' && github.run_attempt == 1 &&
+      github.ref == 'refs/heads/sprint3/despliegue' &&
+      inputs.release_sha == github.sha &&
+      vars.RAIZ_CD_ENABLED == 'true' && vars.RAIZ_CD_AUTO == 'false' &&
+      vars.RAIZ_FRONTEND_CD_AUTO == 'true' &&
+      vars.RAIZ_CD_TARGET == github.sha && vars.RAIZ_CD_MIGRATION_SHA == github.sha &&
+      vars.RAIZ_CD_CHECKOUT_WINDOW_SHA == github.sha &&
+      vars.RAIZ_BACKEND_CD_TARGET == '' && vars.RAIZ_FRONTEND_CD_TARGET == '' &&
+      vars.RAIZ_ECR_CANDIDATE_SHA == ''
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/cd.yml
+    with:
+      release_sha: ${{ inputs.release_sha }}
+      ci_run_id: ${{ inputs.ci_run_id }}
     secrets:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
 
