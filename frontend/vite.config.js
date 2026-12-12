@@ -60,6 +60,8 @@ function cabecerasPages(origenApi) {
           "  Referrer-Policy: strict-origin-when-cross-origin",
           "  Content-Security-Policy-Report-Only: " + politica,
           "",
+          ...["/", "/index.html", "/checkout/*", "/pedido/*", "/takeaway/*", "/raiz-release.json"]
+            .flatMap((ruta) => [ruta, "  Cache-Control: no-cache", ""]),
         ].join("\n"),
       });
     },

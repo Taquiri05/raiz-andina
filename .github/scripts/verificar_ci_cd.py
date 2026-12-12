@@ -20,6 +20,7 @@ def verify_head():
         re.fullmatch(r"[0-9a-f]{40}", sha)
         and os.environ["GITHUB_REPOSITORY"] == REPO
         and os.environ["GITHUB_REF"] == REF
+        and os.environ["GITHUB_EVENT_NAME"] == "push" and os.environ["GITHUB_RUN_ATTEMPT"] == "1"
         and gh(f"repos/{REPO}/git/ref/{REF.removeprefix('refs/')}")["object"]["sha"] == sha
     ):
         raise ValueError("El SHA ya no es la punta de la rama autorizada.")
@@ -29,12 +30,13 @@ def verify_head():
 def validate_run(run, jobs, ci_id, active, sha):
     if not (
         run["id"] == int(ci_id) and run["path"] == ".github/workflows/ci.yml"
-        and run["event"] == "push" and run["head_sha"] == sha
+        and run["run_attempt"] == 1 and run["event"] == "push" and run["head_sha"] == sha
         and run["head_branch"] == REF.removeprefix("refs/heads/")
         and run["head_repository"]["full_name"] == REPO
-        and (active or (run["status"], run["conclusion"]) == ("completed", "success"))
-        and len([job for job in jobs if job["name"] == "CI required checks"
-                 and job["status"] == "completed" and job["conclusion"] == "success"]) == 1
+        and (active and run["status"] == "in_progress"
+             or (run["status"], run["conclusion"]) == ("completed", "success"))
+        and [(job["status"], job["conclusion"], job["head_sha"]) for job in jobs
+             if job["name"] == "CI required checks"] == [("completed", "success", sha)]
     ):
         raise ValueError("El CI requerido no aprobó esta revisión.")
 

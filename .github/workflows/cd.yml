@@ -25,7 +25,12 @@ jobs:
       github.repository == 'Taquiri05/raiz-andina' &&
       github.event_name == 'push' && github.run_attempt == 1 &&
       github.ref == 'refs/heads/sprint3/despliegue' &&
-      (inputs.solo_verificacion || (vars.RAIZ_CD_ENABLED == 'true' && vars.RAIZ_CD_AUTO == 'true'))
+      (inputs.solo_verificacion ||
+      (vars.RAIZ_CD_ENABLED == 'true' &&
+      (vars.RAIZ_CD_AUTO == 'true' || vars.RAIZ_CD_TARGET == github.sha) &&
+      (vars.RAIZ_CD_TARGET == '' || vars.RAIZ_CD_TARGET == github.sha) &&
+      vars.RAIZ_BACKEND_CD_TARGET == '' && vars.RAIZ_FRONTEND_CD_TARGET == '' &&
+      vars.RAIZ_ECR_CANDIDATE_SHA == ''))
     runs-on: ubuntu-latest
     timeout-minutes: 12
     permissions:
@@ -37,6 +42,7 @@ jobs:
       frontend: ${{ steps.plan.outputs.frontend }}
       baseline_digest: ${{ steps.plan.outputs.baseline_digest }}
       pages_id: ${{ steps.plan.outputs.pages_id }}
+      pages_sha: ${{ steps.plan.outputs.pages_sha }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -90,6 +96,9 @@ jobs:
           CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           READ_ONLY: ${{ inputs.solo_verificacion }}
+          FRONTEND_AUTO: ${{ vars.RAIZ_FRONTEND_CD_AUTO }}
+          GROQ_SSM_PARAMETER_ARN: ${{ vars.RAIZ_GROQ_SSM_PARAMETER_ARN }}
+          RAIZ_CD_CHECKOUT_WINDOW_SHA: ${{ vars.RAIZ_CD_CHECKOUT_WINDOW_SHA }}
         run: python .github/scripts/publicar_automatico.py planificar
 
   construir-frontend:
@@ -134,11 +143,8 @@ jobs:
           compression-level: 0
 
   construir-backend:
-    needs: [plan, construir-frontend]
-    if: >-
-      !cancelled() && needs.plan.result == 'success' &&
-      needs.plan.outputs.backend == 'true' &&
-      (needs.construir-frontend.result == 'success' || needs.construir-frontend.result == 'skipped')
+    needs: plan
+    if: needs.plan.outputs.backend == 'true'
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 35
     permissions:
@@ -235,8 +241,7 @@ jobs:
           mkdir -p frontend/dist
           tar -xzf release/frontend.tar.gz -C frontend/dist
           npm exec --yes --package=wrangler@4.169.1 -- wrangler --version
-      - name: Obtener sesión de promoción AWS
-        if: needs.plan.outputs.backend == 'true'
+      - name: Obtener sesión de promoción y verificación AWS
         uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
         with:
           aws-region: us-east-2
@@ -254,7 +259,16 @@ jobs:
           PROMOTE_FRONTEND: ${{ needs.plan.outputs.frontend }}
           BASELINE_DIGEST: ${{ needs.plan.outputs.baseline_digest }}
           PAGES_ID: ${{ needs.plan.outputs.pages_id }}
+          PAGES_SHA: ${{ needs.plan.outputs.pages_sha }}
+          FRONTEND_AUTO: ${{ vars.RAIZ_FRONTEND_CD_AUTO }}
+          GROQ_SSM_PARAMETER_ARN: ${{ vars.RAIZ_GROQ_SSM_PARAMETER_ARN }}
+          AWS_ECS_MIGRATION_TASK_DEFINITION: ${{ vars.AWS_ECS_MIGRATION_TASK_DEFINITION }}
+          AWS_ECS_MIGRATION_SUBNETS: ${{ vars.AWS_ECS_MIGRATION_SUBNETS }}
+          AWS_ECS_MIGRATION_SECURITY_GROUPS: ${{ vars.AWS_ECS_MIGRATION_SECURITY_GROUPS }}
+          RAIZ_CD_CHECKOUT_WINDOW_SHA: ${{ vars.RAIZ_CD_CHECKOUT_WINDOW_SHA }}
+          RAIZ_CD_MIGRATION_SHA: ${{ vars.RAIZ_CD_MIGRATION_SHA }}
+          RAIZ_CD_RDS_SNAPSHOT: ${{ vars.RAIZ_CD_RDS_SNAPSHOT }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
-          CLOUDFLARE_API_TOKEN: ${{ needs.plan.outputs.frontend == 'true' && secrets.CLOUDFLARE_API_TOKEN || '' }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: python .github/scripts/publicar_automatico.py publicar

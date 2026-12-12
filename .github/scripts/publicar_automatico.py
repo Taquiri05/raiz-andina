@@ -1,5 +1,6 @@
 """Planifica y publica únicamente los componentes que difieren de producción."""
 from copy import deepcopy
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -11,12 +12,16 @@ from desplegar_aws import DeploymentError, aws, check_scan, register, require, t
 from promover_backend_controlado import (
     record, recover, running_source, running_tasks, same_task_with_image, switch_backend, verify_runtime,
 )
-from promover_frontend import DEPLOYMENT_ID, ORIGINS, main as publish_frontend, smoke_api
+from promover_frontend import (
+    DEPLOYMENT_ID, ORIGINS, PagesRecoveryUnverified, check_artifact, checkout_cors,
+    main as publish_frontend, smoke_api,
+)
 from promover_raiz import (
-    DIGEST, Pages, REPOSITORY, SERVICES, SHA, http, pages_sha, push_image, repository_uri,
-    revisions, stable_services, stack_state,
+    DIGEST, Pages, REPOSITORY, SERVICES, SHA, command, http, pages_sha, push_image, repository_uri,
+    revisions, run_migration, stable_services, stack_state, wait,
 )
 from verificar_ci_cd import main as verify_ci, verify_head
+from ventana_checkout import CheckoutWindow
 
 
 BACKEND_PATHS = (
@@ -28,6 +33,12 @@ BACKEND_PATHS = (
 FRONTEND_PATHS = ("frontend", ":(exclude)frontend/tests", ":(exclude)frontend/e2e",
                   ":(exclude)frontend/jest.config.cjs", ":(exclude)frontend/playwright.config.js")
 ACCOUNT = "150226692307"
+HISTORICAL_PAGES = "0ec9c9248c6070ec3c2ed655b12c2997759e1b6e"
+CHECKOUT_CHANGE = "49166e4b55cd2c3252c1671c37b844e16412f3f8"
+SCHEMA_BASE = "d4a9c1e7b3f2"
+SCHEMA_HEAD = "f1e6c4a9047b"
+SCHEMA_REVISION_FILE = f"backend/migrations/versions/{SCHEMA_HEAD}_checkout_idempotente.py"
+SCHEMA_FINGERPRINT = "e90bfc88d5db3bdcf41ec96e6a4d44ab7497fb08573ebc158100c27a246fb7c9"
 
 
 def git_check(*args):
@@ -43,9 +54,80 @@ def changed(base, sha, paths):
 
 
 def changes(backend_sha, frontend_sha, sha):
-    require(not changed(backend_sha, sha, ("backend/migrations",)),
-            "Hay cambios de esquema. La publicación automática requiere resolver la migración por separado.")
     return changed(backend_sha, sha, BACKEND_PATHS), changed(frontend_sha, sha, FRONTEND_PATHS)
+
+
+def migration_change(deployed, sha):
+    if not changed(deployed, sha, ("backend/migrations",)):
+        return False
+    diff = command("git", "diff", "--name-status", "--no-renames", deployed, sha, "--", "backend/migrations",
+                   stdout=subprocess.PIPE).stdout.decode().splitlines()
+    content = command("git", "show", f"{sha}:{SCHEMA_REVISION_FILE}", stdout=subprocess.PIPE).stdout
+    require(diff == [f"A\t{SCHEMA_REVISION_FILE}"]
+            and sha256(content.replace(b"\r\n", b"\n")).hexdigest() == SCHEMA_FINGERPRINT,
+            "El cambio de esquema no corresponde a la única migración aditiva admitida.")
+    return True
+
+
+def check_checkout_compatibility(backend_sha, frontend_sha, sha, backend, frontend, *, read_only=False):
+    backend_after = sha if backend else backend_sha
+    pages_after = sha if frontend else frontend_sha
+
+    def checkout_contract(revision):
+        return git_check("merge-base", "--is-ancestor", CHECKOUT_CHANGE, revision)
+
+    requires_window = checkout_contract(backend_after) and not checkout_contract(frontend_sha)
+    if requires_window:
+        require(backend and frontend and frontend_sha == HISTORICAL_PAGES
+                and not checkout_contract(backend_sha) and checkout_contract(pages_after)
+                and (read_only or (os.environ.get("FRONTEND_AUTO") == "true"
+                     and os.environ.get("RAIZ_CD_CHECKOUT_WINDOW_SHA") == sha)),
+                "El frontend vigente no envía el token. La ventana requiere ambas versiones y el SHA autorizado.")
+    require(not checkout_contract(pages_after) or checkout_contract(backend_after),
+            "El frontend seleccionado requiere el contrato de checkout del backend nuevo.")
+    return requires_window
+
+
+def chatbot_task(task, parameter):
+    require(re.fullmatch(rf"arn:aws:ssm:us-east-2:{ACCOUNT}:parameter/[A-Za-z0-9_./-]+", parameter),
+            "Falta la referencia ARN de SSM para Groq en la cuenta y región autorizadas.")
+    expected = deepcopy(task)
+    container = expected["containerDefinitions"][0]
+    env = container.setdefault("environment", [])
+    secrets = container.setdefault("secrets", [])
+    for name, value, field, items, other_items in (
+        ("GROQ_MODEL", "openai/gpt-oss-20b", "value", env, secrets),
+        ("CHATBOT_ENABLED", "false", "value", env, secrets),
+        ("GROQ_API_KEY", parameter, "valueFrom", secrets, env),
+    ):
+        matches = [item for item in items if item["name"] == name]
+        require(not any(item["name"] == name for item in other_items)
+                and len(matches) <= 1 and (not matches or matches[0][field] == value),
+                f"La definición web ya tiene una configuración distinta para {name}.")
+        if not matches:
+            items.append({"name": name, field: value})
+    return expected
+
+
+def verify_groq_parameter(parameter):
+    name = "/" + parameter.split(":parameter/", 1)[1]
+    response = aws("ssm", "describe-parameters", "--parameter-filters",
+                   f"Key=Name,Option=Equals,Values={name}", "--no-paginate")
+    parameters = response["Parameters"]
+    require(len(parameters) == 1 and parameters[0]["Name"] == name
+            and parameters[0]["Type"] == "SecureString", "Groq debe referenciar un SecureString existente.")
+
+
+def resolve_schema(image, run, sha, schema_diff, *, before_start, before_apply=None):
+    revision = run_migration(image, "--verificar", run, before_start=before_start)
+    require(revision == SCHEMA_HEAD or revision == SCHEMA_BASE and schema_diff,
+            "La revisión real de RDS no es compatible con el código vigente.")
+    if revision == SCHEMA_BASE:
+        require(os.environ.get("RAIZ_CD_MIGRATION_SHA") == sha,
+                "La escritura de checkout requiere autorización para este SHA exacto.")
+        revision = run_migration(image, "--aplicar-checkout", run, before_start=before_apply or before_start)
+    require(revision == SCHEMA_HEAD, "La tarea no confirmó el esquema compatible para promover o revertir ECS.")
+    return revision
 
 
 def backend_state(uri):
@@ -103,9 +185,21 @@ def plan():
             and re.fullmatch(r"TEST-[A-Za-z0-9-]+", os.environ.get("MP_PUBLIC_KEY", "")),
             "Falta el checksum de RDS o la clave pública Sandbox.")
     sha = verify_head()
-    _, stack, _, current_image, backend_sha = backend_state(repository_uri())
+    _, stack, tasks, current_image, backend_sha = backend_state(repository_uri())
     pages_id, frontend_sha = frontend_state()
     backend, frontend = changes(backend_sha, frontend_sha, sha)
+    readonly = os.environ["READ_ONLY"] == "true"
+    record(f"Plan de CI {os.environ['CI_RUN_ID']} para Git {sha}.")
+    if backend:
+        schema_diff = migration_change(backend_sha, sha)
+        record("Alembic: transición admitida por Git." if schema_diff else "Alembic: sin cambios en migraciones.")
+        chatbot_task(tasks["web"], os.environ.get("GROQ_SSM_PARAMETER_ARN", ""))
+    if check_checkout_compatibility(backend_sha, frontend_sha, sha, backend, frontend, read_only=readonly):
+        record("El plan requiere una ventana de checkout para la transición histórica.")
+    if frontend and os.environ.get("FRONTEND_AUTO") != "true" and not readonly:
+        require(not backend, "Publicación coordinada pendiente: RAIZ_FRONTEND_CD_AUTO no está habilitada.")
+        record("Pages tiene cambios; su publicación automática está desactivada.")
+        frontend = False
     stable_services(revisions(stack), check_targets=False)
     running_tasks(revisions(stack), current_image)
     verify_runtime()
@@ -114,12 +208,12 @@ def plan():
     record(f"Línea base Pages: Git {frontend_sha}, despliegue {pages_id}.")
     for component, selected in (("backend", backend), ("frontend", frontend)):
         record(f"{component}: {'cambios detectados' if selected else 'sin cambios, se conserva la publicación'}.")
-    readonly = os.environ["READ_ONLY"] == "true"
     with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as fh:
         fh.write(f"backend={str(backend and not readonly).lower()}\n")
         fh.write(f"frontend={str(frontend and not readonly).lower()}\n")
         fh.write(f"baseline_digest={current_image.split('@')[1]}\n")
         fh.write(f"pages_id={pages_id}\n")
+        fh.write(f"pages_sha={frontend_sha}\n")
 
 
 def checked_image(uri, sha, run):
@@ -149,38 +243,143 @@ def publish():
     require(os.environ.get("GITHUB_REF_PROTECTED") == "true", "La rama debe tener reglas de protección activas.")
     backend, frontend = (os.environ[f"PROMOTE_{name}"] == "true" for name in ("BACKEND", "FRONTEND"))
     require(backend or frontend, "El plan no seleccionó ningún componente.")
-    backend_release = None
-    if frontend:
-        pages_id, published_sha = frontend_state()
-        require(pages_id == os.environ["PAGES_ID"] and changed(published_sha, sha, FRONTEND_PATHS),
-                "El frontal publicado cambió desde el plan.")
-    if backend:
-        verify_session("raiz-backend", run)
-        uri = repository_uri()
-        stack, before, templates, old_image, deployed = backend_state(uri)
-        require(old_image.split("@")[1] == os.environ["BASELINE_DIGEST"]
-                and changed(deployed, sha, BACKEND_PATHS)
-                and not changed(deployed, sha, ("backend/migrations",)),
-                "El backend publicado cambió desde el plan o hay cambios de esquema.")
-        stable_services(revisions(before), check_targets=False)
-        image = checked_image(uri, sha, run)
-        desired = deepcopy(before)
-        for process, task in templates.items():
-            verify_head()
-            arn = register(deepcopy(task), process, image)
-            require(same_task_with_image(task, task_template(arn, process), image),
-                    f"La configuración de {process} cambió al registrar la revisión.")
-            record(f"{process}: reversión {task['taskDefinitionArn'].split('/')[-1]}, nueva {arn.split('/')[-1]}.")
-            desired["Resources"][SERVICES[process]]["Properties"]["TaskDefinition"] = arn
-        switch_backend(stack, before, templates, desired, image, run)
-        backend_release = before, desired, f"raiz-backend-{run}"
+    require(not frontend or os.environ.get("FRONTEND_AUTO") == "true", "Pages no está habilitado en el CD.")
+    verify_session("raiz-backend", run)
+    expected_pages = os.environ["PAGES_ID"], os.environ["PAGES_SHA"]
+    require(frontend_state() == expected_pages, "Pages cambió desde el plan.")
 
-    if frontend:
+    uri = repository_uri()
+    stack, before, templates, old_image, deployed = backend_state(uri)
+    require(old_image.split("@")[1] == os.environ["BASELINE_DIGEST"]
+            and (backend, frontend) == changes(deployed, expected_pages[1], sha),
+            "El plan ya no coincide con las líneas base de producción.")
+    maintenance = check_checkout_compatibility(deployed, expected_pages[1], sha, backend, frontend)
+    window = CheckoutWindow(run) if maintenance else None
+    if window:
+        check_artifact({"sha": sha, "run_id": os.environ["CI_RUN_ID"]})
+    stable_services(revisions(before))
+    running_tasks(revisions(before), old_image)
+    smoke_api()
+
+    def check_baseline():
+        verify_head()
+        require(stack_state()[1] == before, "La plantilla de ECS cambió desde el plan.")
+        require(frontend_state() == expected_pages, "Pages cambió desde el plan.")
+
+    def previous_pages():
         try:
-            publish_frontend(expected_previous=pages_id)
+            return frontend_state() == expected_pages
+        except (ValueError, KeyError, OSError, DeploymentError):
+            return False
+
+    def verify_restored():
+        require(stack_state()[1] == before and previous_pages(),
+                "No se confirmaron ambas versiones previas. El checkout debe seguir cerrado.")
+        stable_services(revisions(before))
+        running_tasks(revisions(before), old_image)
+        verify_runtime()
+        smoke_api()
+
+    image = old_image
+    if backend:
+        schema_diff = migration_change(deployed, sha)
+        parameter = os.environ.get("GROQ_SSM_PARAMETER_ARN", "")
+        proposed = {**templates, "web": chatbot_task(templates["web"], parameter)}
+        verify_groq_parameter(parameter)
+        image = checked_image(uri, sha, run)
+
+    def guard_window():
+        nonlocal window_closed
+        check_baseline()
+        if window and not window_closed:
+            try:
+                window.close()
+            except Exception:
+                record("Cierre de checkout no confirmado. Revisar si quedó una regla de esta corrida.")
+                raise
+            window_closed = True
+        if window:
+            window.check_rule()
+
+    def promote_pair():
+        nonlocal schema_confirmed
+        active_template = before
+        release = None
+        if not backend:
+            # La ausencia de cambios de backend incluye el script Alembic verificado en esta revisión.
+            revision = resolve_schema(old_image, run, sha, False, before_start=check_baseline)
+        else:
+            check_baseline()
+            revision = resolve_schema(image, run, sha, schema_diff, before_start=check_baseline,
+                                      before_apply=guard_window if window else None)
+            schema_confirmed = True
+            if window:
+                guard_window()
+            desired = deepcopy(before)
+            for process, task in proposed.items():
+                check_baseline()
+                arn = register(deepcopy(task), process, image)
+                require(same_task_with_image(task, task_template(arn, process), image),
+                        f"La configuración de {process} difiere de los cambios permitidos.")
+                record(f"{process}: anterior {templates[process]['taskDefinitionArn'].split('/')[-1]}, "
+                       f"nueva {arn.split('/')[-1]}.")
+                desired["Resources"][SERVICES[process]]["Properties"]["TaskDefinition"] = arn
+            check_baseline()
+            if window:
+                switch_backend(stack, before, templates, desired, image, run, before_switch=window.check_rule)
+            else:
+                switch_backend(stack, before, templates, desired, image, run)
+            active_template = desired
+            release = before, desired, f"raiz-backend-{run}"
+
+        pages_id = expected_pages[0]
+        try:
+            stable_services(revisions(active_template))
+            running_tasks(revisions(active_template), image)
+            verify_runtime()
+            smoke_api()
+            if frontend:
+                if window:
+                    window.check_rule()
+                    checkout_cors()
+                pages_id = publish_frontend(expected_previous=pages_id, verify_previous=previous_pages)
+        except PagesRecoveryUnverified:
+            record("Pages no se pudo confirmar; ECS conserva la revisión promovida. Suspender nuevas promociones.")
+            raise
         except Exception:
-            if backend_release:
-                recover(*backend_release)
+            if release:
+                wait(previous_pages, 4, "Pages no confirma la versión previa. ECS conserva su revisión.")
+                recover(*release)
+                stable_services(revisions(before))
+            raise
+
+        record(f"Publicación verificada. SHA {sha}, CI {os.environ['CI_RUN_ID']}, ECR {image.split('@')[1]}, "
+               f"Alembic {revision}, Pages {pages_id}.")
+        for process, ref in revisions(active_template).items():
+            record(f"ECS {process}: {ref.split('/')[-1]}.")
+
+    window_closed = False
+    schema_confirmed = False
+    try:
+        promote_pair()
+    except PagesRecoveryUnverified:
+        if window_closed:
+            record("Pages no confirmado. La ventana continúa cerrada.")
+        raise
+    except Exception:
+        if window_closed:
+            if schema_confirmed:
+                # Solo reabrir si ambas líneas base están realmente restauradas y saludables.
+                verify_restored()
+                window.reopen()
+            else:
+                record("Esquema sin confirmar. La ventana continúa cerrada.")
+        raise
+    if window_closed:
+        try:
+            window.reopen()
+        except Exception:
+            record("ECS y Pages verificados. Revisar el estado de la regla antes de reintentar la reapertura.")
             raise
 
 

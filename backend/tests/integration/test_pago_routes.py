@@ -64,6 +64,36 @@ class TestCrearPagoEndpoint:
         )
         assert respuesta.status_code == 201
 
+    @pytest.mark.parametrize("metodo, proveedor", [("TARJETA", "visa"), ("YAPE", "yape")])
+    @pytest.mark.parametrize("invitado", [True, False])
+    def test_checkout_reanudado_respeta_autorizacion_e_idempotencia(
+        self, client, session, pedido_pedidos, pedido_pedidos_cliente, token_cliente,
+        monkeypatch, metodo, proveedor, invitado,
+    ):
+        pedido = pedido_pedidos if invitado else pedido_pedidos_cliente
+        url = f"/api/pedidos/{pedido.id}/pagos"
+        llamadas = []
+
+        def crear(**datos):
+            llamadas.append(datos)
+            return {"id": "transicion-simulada", "exitoso": None, "codigo_error": None}
+
+        monkeypatch.setattr(client.application.extensions["pasarela_pago"], "crear_pago", crear)
+        datos = {"metodo": metodo, "monto": 38.50,
+                 "token_pago": {"token": "simulado", "payment_method_id": proveedor}}
+        assert client.post(url, json=datos, headers={"X-Seguimiento-Token": "invalido"}).status_code == (
+            404 if invitado else 403
+        )
+        assert not llamadas
+        assert session.query(Pago).filter_by(pedido_id=pedido.id).count() == 0
+        headers = {"X-Seguimiento-Token": pedido.token_seguimiento} if invitado else token_cliente
+        primero = client.post(url, json=datos, headers=headers)
+        repetido = client.post(url, json=datos, headers=headers)
+        assert primero.status_code == repetido.status_code == 201
+        assert primero.get_json()["id"] == repetido.get_json()["id"]
+        assert len(llamadas) == 1 and llamadas[0]["metodo"] == metodo
+        assert session.query(Pago).filter_by(pedido_id=pedido.id).count() == 1
+
     def test_cliente_no_puede_pagar_pedido_ajeno(
         self, client, token_admin, usuario_admin, pedido_pedidos_cliente, monkeypatch
     ):
