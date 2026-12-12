@@ -87,3 +87,9 @@ La versión histórica ya guarda en `localStorage` el token que recibe por pedid
 El ensayo del 11/12/2026 aprobó 36 pruebas del CD sin red ni subprocesos externos y 54 pruebas dirigidas de pagos, seguimiento y checkout en SQLite con pasarela simulada. La compilación pública aislada generó la regla de revalidación. Los casos de tarjeta y Yape cubren invitado y cliente registrado, un token inválido o sin JWT y la reutilización del intento pendiente sin repetir el llamado a la pasarela.
 
 El 11/12/2026 la API de GitHub confirmó que la protección de `sprint3/despliegue` está activa y exige `CI required checks`. Las promociones y los selectores históricos siguen deshabilitados.
+
+## Evidencia del criterio 12
+
+La primera publicación coordinada promovió `b433c8ca6e78ff9c512f7ce92e14774d2ff19eeb`. CloudFormation estabilizó web `:7`, worker `:6` y scheduler `:5`. La ejecución verificó Alembic `f1e6c4a9047b` y el despliegue de Pages `fbef650a-e5ad-45db-a6c3-a9ce9b02e4cc` en ambos dominios antes de reabrir checkout. [CI aprobado](https://github.com/Taquiri05/raiz-andina/actions/runs/48943025028) · [Promoción y comprobaciones](https://github.com/Taquiri05/raiz-andina/actions/runs/48944239882)
+
+Un push a `sprint3/despliegue` en modo automático ejecuta el CI del mismo SHA y llama a CD tras `CI required checks`. Este cambio exclusivo de documentación permite verificar el disparo automático. El resultado esperado del plan es conservar los dos componentes publicados, con las etapas de construcción y promoción omitidas. [Historial de pushes de la rama protegida](https://github.com/Taquiri05/raiz-andina/actions/workflows/ci.yml?query=branch%3Asprint3%2Fdespliegue+event%3Apush)
