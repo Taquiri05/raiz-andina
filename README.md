@@ -60,7 +60,7 @@ IS-488 Arquitectura de Software | 2026
 | Universidad | Universidad Nacional de San Cristóbal de Huamanga |
 | Escuela profesional | Ingeniería de Sistemas |
 | Curso | IS-488 Arquitectura de Software |
-| Docente | Ing. Lizbeth Jaico Quispe |
+| Docente | Ing. RICHARD ZAPATA CASAVERDE |
 | Autor | Jhonatan Conde Taquiri |
 | Metodología | Scrum + Spec-Driven Development |
 | Entrega | Sprint 2 |
