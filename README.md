@@ -35,75 +35,105 @@ IS-488 Arquitectura de Software · Ayacucho, Perú · 2026
 |:---|:---|
 | **Web desplegada** | [**https://raiz-andina.com**](https://raiz-andina.com) |
 | **Repositorio** | https://github.com/Taquiri05/raiz-andina |
-| Especificación de la API | [docs/openapi/openapi.json](docs/openapi/openapi.json) |
-| Documentación | [Índice de documentos](#documentación) |
-
-## Índice
-
-- [Información académica](#información-académica)
-- [Descripción](#descripción)
-- [Funcionalidades por rol](#funcionalidades-por-rol)
-- [Arquitectura](#arquitectura)
-- [Despliegue e infraestructura](#despliegue-e-infraestructura)
-- [Stack tecnológico](#stack-tecnológico)
-- [Integración y despliegue continuo](#integración-y-despliegue-continuo)
-- [Pruebas](#pruebas)
-- [Pruebas de carga](#pruebas-de-carga)
-- [Escalabilidad](#escalabilidad)
-- [API: OpenAPI y Swagger](#api-openapi-y-swagger)
-- [Ejecución local](#ejecución-local)
-- [Entregables finales](#entregables-finales)
-- [Documentación](#documentación)
-- [Limitaciones y trabajo futuro](#limitaciones-y-trabajo-futuro)
-- [Seguridad de la configuración](#seguridad-de-la-configuración)
-
-## Información académica
+| **Código final desplegado** | [Rama `sprint3/despliegue`](https://github.com/Taquiri05/raiz-andina/tree/sprint3/despliegue) |
+| **Contrato de la API** | [OpenAPI](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/docs/openapi/openapi.json) |
 
 | Concepto | Información |
 |:---|:---|
-| Universidad | Universidad Nacional de San Cristóbal de Huamanga |
-| Escuela profesional | Escuela Profesional de Ingeniería de Sistemas |
-| Curso | IS-488 Arquitectura de Software |
 | Docente | Ing. Richard Zapata Casaverde |
 | Autor | Jhonatan Conde Taquiri |
+| Curso | IS-488 Arquitectura de Software |
 | Metodología | Scrum adaptado y Spec-Driven Development (SDD) |
 | Entrega | Proyecto Final |
-| Lugar y año | Ayacucho, Perú · 2026 |
 
-## Descripción
+## Criterios de evaluación
 
-**Raíz Andina** es una plataforma web para la gestión integral de un restaurante con varias sedes. Reúne en un solo sistema la carta, los pedidos, las reservas, la atención en mesa, la cocina, los pagos, el inventario con kardex, la fidelización y la administración por sede y global.
+| N.º | Criterio | Cómo se desarrolla en el proyecto | Detalle |
+|:---:|:---|:---|:---:|
+| 1 | Identificación del problema y requerimientos | Problema, actores, alcance y requisitos funcionales y no funcionales | [Ver](#1-problema-y-requerimientos) |
+| 2 | Análisis y diseño | Historias de usuario, reglas de negocio, modelo de datos y escenarios de calidad | [Ver](#2-análisis-y-diseño) |
+| 3 | Arquitectura de alto y bajo nivel | Modelo C4, vista de despliegue, Clean Architecture y patrones | [Ver](#3-arquitectura-de-alto-y-bajo-nivel) |
+| 4 | Desarrollo basado en SDD | Trazabilidad desde el requisito hasta la prueba | [Ver](#4-desarrollo-basado-en-sdd) |
+| 5 | Pruebas unitarias y de integración | 2634 pruebas Pytest y 194 pruebas Jest aprobadas | [Ver](#5-y-6-pruebas-automatizadas) |
+| 6 | Pruebas End to End | 171 pruebas Playwright aprobadas | [Ver](#5-y-6-pruebas-automatizadas) |
+| 7 | Interfaz y experiencia de usuario | Interfaz propia para cada rol y diseño responsive | [Ver](#7-interfaz-y-experiencia-de-usuario) |
+| 8 | Escalabilidad del frontend y backend | CDN, balanceador y ECS Fargate con Auto Scaling de 2 a 10 réplicas | [Ver](#8-escalabilidad-del-frontend-y-backend) |
+| 9 | Escalabilidad de la base de datos | Amazon RDS MySQL, desacoplado y de capacidad ampliable | [Ver](#9-escalabilidad-de-la-base-de-datos) |
+| 10 | Dominio, DNS y CDN | raiz-andina.com con Cloudflare y CloudFront | [Ver](#10-dominio-dns-y-cdn) |
+| 11 | Caché | ElastiCache Valkey y 99,95 % de aciertos en la medición local | [Ver](#11-caché) |
+| 12 | CI/CD | GitHub Actions, ECR, ECS y Cloudflare Pages | [Ver](#12-integración-y-despliegue-continuo) |
+| 13 | Pruebas de carga con k6 | 250 usuarios virtuales y 244,62 solicitudes/s | [Ver](#13-pruebas-de-carga) |
+| 14 | Código fuente y base de datos en GitHub | Código, migraciones Alembic y contrato OpenAPI versionados | [Ver](#14-código-fuente-y-base-de-datos-en-github) |
+| 15 | Informe final | Documento entregado aparte | [Ver](#15-y-16-informe-presentación-y-video) |
+| 16 | Presentación y dominio del tema | Presentación y video entregados aparte | [Ver](#15-y-16-informe-presentación-y-video) |
 
-Los cambios de pedidos, cocina y salón se comunican en tiempo real. El acceso se controla por rol, y cada sede opera solo sobre sus propios datos.
+---
 
-[![Página principal de Raíz Andina](docs/evidencias/sprint3/galeria/portada.webp)](docs/evidencias/sprint3/galeria/portada.webp)
+## 1. Problema y requerimientos
 
-<div align="center">
+**Problema.** Raíz Andina es una cadena de restaurantes con tres sedes en Ayacucho. Necesita vender, cobrar y atender a sus clientes con un sistema único, sin que las horas de mayor demanda desborden la operación de sala, cocina y administración.
 
-[Ver la galería completa por rol](docs/evidencias/sprint3/galeria/README.md)
+**Solución.** Una plataforma web que integra carta, pedidos, reservas, atención en mesa, cocina, pagos, inventario con kardex, fidelización y administración por sede y global, con comunicación en tiempo real y acceso por rol.
 
-</div>
-
-## Funcionalidades por rol
-
-| Rol | Operaciones principales |
+| Tipo de requerimiento | Ejemplos |
 |:---|:---|
-| **Cliente** | Carta por sede, carrito, pedidos para recojo (takeaway) o delivery, pago en línea, seguimiento en tiempo real, reservas, lista de espera, favoritos, calificaciones y puntos de fidelización. Los visitantes también pueden consultar la carta, pedir y reservar. |
-| **Cocina** | Tablero digital (KDS) con los pedidos de la sede, avance de estados y alertas de demora. |
-| **Mozo** | Salón y mesas, apertura y cierre de cuentas, envío de pedidos a cocina por rondas y cobro presencial. |
-| **Administrador de sede** | Productos, categorías, portada, mesas, pedidos, inventario y kardex, alertas y reportes de su sede. |
-| **Superadministrador** | Sedes, cuentas, parámetros, fidelización, auditoría y reportes consolidados. |
+| **Funcionales** | Pedidos para recojo o delivery, pago en línea, tablero de cocina, reservas con lista de espera, cuentas de mesa, control de stock y reportes |
+| **No funcionales** | Rendimiento, escalabilidad, disponibilidad, seguridad, integridad, usabilidad y mantenibilidad |
+| **Reglas de negocio** | Un pedido en línea llega a cocina solo con el pago confirmado. Cada administrador accede únicamente a los datos de su sede |
 
-**Métodos de pago admitidos**
+[Requisitos completos](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/.kiro/specs/requirements.md) · [Especificación general](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/.kiro/specs/especificaciones-raiz-andina.md)
 
-- **En línea:** tarjeta y Yape, mediante Mercado Pago en modo **Sandbox**.
-- **Presencial, registrado por el mozo:** efectivo y tarjeta.
+## 2. Análisis y diseño
 
-**Asistente virtual.** Un chatbot con Groq responde consultas sobre la carta y las sedes, y recomienda platos con datos públicos del sistema. [Alcance del asistente](docs/chatbot.md)
+| Artefacto | Contenido |
+|:---|:---|
+| [Historias de usuario](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/.kiro/specs/user-stories.md) | 58 historias con criterios de aceptación, organizadas por módulo |
+| [Modelo de datos](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/.kiro/specs/database.md) | Entidades, relaciones, restricciones e índices |
+| [Escenarios de calidad](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/.kiro/specs/quality-scenarios.md) | 25 escenarios con estímulo, respuesta, medida y táctica |
+| [Sistema de diseño](docs/diseno/sistema-de-diseno.md) | Lineamientos visuales de la interfaz |
+| [Prototipo](docs/prototipo/README.md) | Prototipo interactivo previo a la implementación |
 
-## Arquitectura
+## 3. Arquitectura de alto y bajo nivel
 
-El backend es un **monolito modular**: una sola aplicación desplegable, dividida en módulos de negocio con límites explícitos. No es una arquitectura de microservicios. Cada módulo aplica **Clean Architecture** y **Ports and Adapters**.
+### Alto nivel
+
+El backend es un **monolito modular**: una sola aplicación desplegable, dividida en módulos de negocio con límites explícitos. Se comunica con la SPA de React mediante una **API REST** y **Socket.IO**.
+
+| C4 · Contexto | C4 · Contenedores |
+|:---:|:---:|
+| [![Diagrama de contexto](https://raw.githubusercontent.com/Taquiri05/raiz-andina/sprint3/despliegue/docs/arquitectura/diagramas/c4-contexto.png)](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/docs/arquitectura/diagramas/c4-contexto.png) | [![Diagrama de contenedores](https://raw.githubusercontent.com/Taquiri05/raiz-andina/sprint3/despliegue/docs/arquitectura/diagramas/c4-contenedores.png)](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/docs/arquitectura/diagramas/c4-contenedores.png) |
+
+**Despliegue**
+
+```text
+FRONTEND
+  Usuario ──► Cloudflare (DNS y CDN) ──► Cloudflare Pages ──► raiz-andina.com
+
+BACKEND
+  SPA ──► CloudFront ──► ALB interno ──► ECS Fargate (API Flask + Socket.IO)
+                                              │
+                     ┌────────────────────────┼────────────────────────┐
+                     ▼                        ▼                        ▼
+              Amazon RDS MySQL       ElastiCache Valkey       Cloudinary, Mercado
+                                              ▲               Pago y otros servicios
+                                              │
+                                 Worker RQ y Scheduler (ECS)
+```
+
+[![Despliegue físico en AWS y Cloudflare](https://raw.githubusercontent.com/Taquiri05/raiz-andina/sprint3/despliegue/docs/arquitectura/diagramas/despliegue-aws.png)](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/docs/arquitectura/diagramas/despliegue-aws.png)
+
+| Servicio | Uso |
+|:---|:---|
+| **ECS Fargate** | API, worker y scheduler como servicios independientes |
+| **ECR** | Almacenamiento y escaneo de las imágenes Docker |
+| **Parameter Store** | Parámetros y secretos de las tareas de ECS |
+| **CloudWatch** | Registros y métricas |
+| **Cloudinary** | Imágenes de productos y portadas |
+| **Mercado Pago** | Pagos en línea en modo Sandbox, sin dinero real |
+
+### Bajo nivel
+
+Cada módulo aplica **Clean Architecture** y **Ports and Adapters**. Las dependencias apuntan hacia el dominio, y las pruebas de arquitectura lo comprueban en cada ejecución de CI.
 
 ```text
 backend/app/modules/<módulo>/
@@ -116,171 +146,210 @@ backend/app/modules/<módulo>/
 
 | Capa | Responsabilidad |
 |:---|:---|
-| **Domain** | Entidades y reglas de negocio, sin dependencias de frameworks. |
-| **Application** | Casos de uso y contratos (puertos) que necesitan. |
-| **Infrastructure** | Adaptadores: persistencia con SQLAlchemy, Mercado Pago y otros servicios. |
-| **Presentation** | Endpoints REST, eventos Socket.IO y validación de entrada. |
+| **Domain** | Entidades y reglas de negocio, sin dependencias de frameworks |
+| **Application** | Casos de uso y puertos que necesitan |
+| **Infrastructure** | Adaptadores de persistencia y de servicios externos |
+| **Presentation** | Endpoints REST, eventos Socket.IO y validación de entrada |
 
-Las pruebas de arquitectura verifican en cada ejecución de CI que se respeten estas dependencias.
-
-| Elemento | Función |
+| Decisión | Aplicación |
 |:---|:---|
-| **API REST** | Contrato entre la SPA de React y el backend. |
-| **Backend stateless** | Autenticación con JWT. El estado compartido se guarda en MySQL y Valkey, lo que permite usar varias réplicas. |
-| **Socket.IO** | Notifica los cambios después de confirmar la transacción. |
-| **Worker (RQ)** | Procesa tareas en segundo plano, fuera de la petición HTTP. |
-| **Scheduler** | Programa las tareas periódicas en un proceso independiente. |
+| **Backend stateless** | Autenticación con JWT y estado compartido en MySQL y Valkey, lo que permite varias réplicas |
+| **Repository y Unit of Work** | Persistencia separada del dominio y escrituras transaccionales coordinadas |
+| **Eventos tras el commit** | Socket.IO notifica los cambios solo cuando la transacción está confirmada |
+| **Worker y Scheduler** | Tareas en segundo plano y periódicas, fuera de la petición HTTP |
+| **Circuit Breaker** | Contiene los fallos de Redis y del proveedor del asistente virtual |
 
-| C4 · Contexto | C4 · Contenedores |
-|:---:|:---:|
-| [![Diagrama de contexto](docs/arquitectura/diagramas/c4-contexto.png)](docs/arquitectura/diagramas/c4-contexto.png) | [![Diagrama de contenedores](docs/arquitectura/diagramas/c4-contenedores.png)](docs/arquitectura/diagramas/c4-contenedores.png) |
+[![Componentes del módulo Pagos](https://raw.githubusercontent.com/Taquiri05/raiz-andina/sprint3/despliegue/docs/arquitectura/diagramas/c4-componentes-pagos.png)](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/docs/arquitectura/diagramas/c4-componentes-pagos.png)
 
-[Arquitectura completa](.kiro/specs/architecture.md) · [SOLID y patrones](docs/arquitectura/solid-y-patrones.md) · [Todos los diagramas C4](docs/arquitectura/c4-despliegue.md)
+[Arquitectura completa](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/.kiro/specs/architecture.md) · [SOLID y patrones](docs/arquitectura/solid-y-patrones.md) · [Diagramas editables](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/docs/arquitectura/c4-despliegue.md)
 
-## Despliegue e infraestructura
+## 4. Desarrollo basado en SDD
+
+Toda modificación funcional se registra primero en las especificaciones y después se implementa y se prueba.
 
 ```text
-FRONTEND
-  GitHub Actions ──► Cloudflare Pages ──► raiz-andina.com
-
-BACKEND
-  Cliente ──► CloudFront ──► ALB interno ──► ECS Fargate (API Flask + Socket.IO)
-                                                  │
-                         ┌────────────────────────┼────────────────────────┐
-                         ▼                        ▼                        ▼
-                  Amazon RDS MySQL       ElastiCache Valkey       Servicios externos
-                                                  ▲
-                                                  │
-                                     Worker RQ y Scheduler (ECS)
+Requisito ──► Historia de usuario ──► Arquitectura / Tarea ──► Código ──► Prueba
 ```
 
-[![Despliegue físico en AWS y Cloudflare](docs/arquitectura/diagramas/despliegue-aws.png)](docs/arquitectura/diagramas/despliegue-aws.png)
+| Requisito | Historia | Arquitectura / Tarea | Código | Prueba |
+|:---|:---|:---|:---|:---|
+| [RF-RES](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/.kiro/specs/requirements.md) · Reservar una mesa | [HU-36](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/.kiro/specs/user-stories.md) | [Reservas](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/.kiro/specs/tareas-tecnicas.md) | [modules/reservas](backend/app/modules/reservas) | [Integración](backend/tests/integration/test_reservas_routes.py) · [E2E](frontend/e2e/paso18-reservas-sede.spec.js) |
+| [RF-PAG](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/.kiro/specs/requirements.md) · Pagar en línea | [HU-26](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/.kiro/specs/user-stories.md) | [Pagos y comprobantes](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/.kiro/specs/tareas-tecnicas.md) | [modules/pagos](https://github.com/Taquiri05/raiz-andina/tree/sprint3/despliegue/backend/app/modules/pagos) | [Integración](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/backend/tests/integration/test_pago_routes.py) · [E2E](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/frontend/e2e/continuar-pago.spec.js) |
+| [RF-KDS](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/.kiro/specs/requirements.md) · Tablero de cocina | [HU-31 y HU-32](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/.kiro/specs/user-stories.md) | [Cocina / KDS](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/.kiro/specs/tareas-tecnicas.md) | [modules/cocina](backend/app/modules/cocina) | [Integración](backend/tests/integration/test_cocina_routes.py) · [E2E](frontend/e2e/paso12-kds-cocina.spec.js) |
+| [RF-MES](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/.kiro/specs/requirements.md) · Atención en mesa | [HU-53 a HU-57](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/.kiro/specs/user-stories.md) | [Atención en mesa](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/.kiro/specs/tareas-tecnicas.md) | [modules/atencion_mesa](backend/app/modules/atencion_mesa) | [Integración](backend/tests/integration/test_atencion_mesa.py) · [E2E](frontend/e2e/paso20-atencion-mesa.spec.js) |
+| [RF-INV](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/.kiro/specs/requirements.md) · Descuento de stock | [HU-45](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/.kiro/specs/user-stories.md) | [Inventario](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/.kiro/specs/tareas-tecnicas.md) | [modules/inventario](backend/app/modules/inventario) | [Integración](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/backend/tests/integration/test_inventario_pagos.py) |
 
-| Servicio | Uso en Raíz Andina |
+[Matriz completa de tareas, historias y pruebas](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/.kiro/specs/tareas-tecnicas.md)
+
+## 5 y 6. Pruebas automatizadas
+
+| Nivel | Herramienta | Resultado final | Fecha | Evidencia |
+|:---|:---|:---|:---:|:---:|
+| Unitarias, integración y arquitectura del backend | **Pytest** | **2634 aprobadas**, 0 fallidas | 09/12/2026 | [Informe](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/docs/evidencias/chatbot-cierre-2026-12-09/RESUMEN.md) |
+| Unitarias y de componentes del frontend | **Jest** | **194 aprobadas** en **21 suites**, 0 fallidas | 09/12/2026 | [Informe](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/docs/evidencias/chatbot-cierre-2026-12-09/RESUMEN.md) |
+| End to End en navegador | **Playwright** | **171 aprobadas** y 1 omitida, de 172 seleccionadas | 29/11/2026 | [Informe](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/docs/evidencias/sprint3/actividad-2/08-validacion-final.md) |
+
+- **Alcance E2E.** Recorre los cinco roles, la comunicación en tiempo real, la accesibilidad y la vista móvil. La prueba omitida sube una imagen a Cloudinary y requiere una cuenta externa. Los tres casos contra el Sandbox real de Mercado Pago quedan fuera de esta selección y tienen un flujo propio.
+- **Cobertura del backend.** 94,96 % de líneas en la medición del 24/11/2026. [Informe de cobertura](docs/evidencias/cobertura-backend/RESUMEN.md)
+- **Ejecución en CI.** Las tres suites se ejecutan también en GitHub Actions. [Ejecución aprobada del 12/12/2026](https://github.com/Taquiri05/raiz-andina/actions/runs/48951311206)
+
+## 7. Interfaz y experiencia de usuario
+
+[![Página principal de Raíz Andina](https://raw.githubusercontent.com/Taquiri05/raiz-andina/sprint3/despliegue/docs/evidencias/sprint3/galeria/portada.webp)](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/docs/evidencias/sprint3/galeria/portada.webp)
+
+| Rol | Interfaz |
 |:---|:---|
-| **Cloudflare Pages** | Publica la SPA en el dominio propio, con HTTPS y CDN. |
-| **Amazon CloudFront** | Entrada pública HTTPS y WSS de la API. Se conecta al ALB mediante un origen VPC. |
-| **Application Load Balancer** | Interno a la VPC. Reparte el tráfico entre las réplicas web y comprueba su salud. |
-| **Amazon ECS Fargate** | Ejecuta la API, el worker y el scheduler como servicios separados. |
-| **Amazon RDS** | MySQL 8.4 en red privada. Es la fuente de verdad del negocio. |
-| **Amazon ElastiCache** | Valkey 9.0 en red privada: caché de la carta, colas RQ, revocación de JWT, límites de peticiones y mensajería de Socket.IO entre réplicas. |
-| **Amazon ECR** | Almacena y escanea las imágenes Docker del backend. |
-| **AWS Parameter Store** | Entrega parámetros y secretos a las tareas de ECS. |
-| **Amazon CloudWatch** | Registros y métricas de los servicios. |
-| **Cloudinary** | Imágenes de productos y portadas. |
-| **Mercado Pago** | Pagos en línea en modo Sandbox. |
+| **Cliente** | Carta por sede, carrito, pedido para recojo o delivery, pago, seguimiento en tiempo real, reservas, lista de espera y puntos. Admite compra y reserva como invitado |
+| **Cocina** | Tablero digital (KDS) con pedidos por estado y alertas de demora |
+| **Mozo** | Salón, cuentas de mesa, envío a cocina por rondas y cobro presencial |
+| **Administrador de sede** | Catálogo, portada, mesas, pedidos, inventario, kardex y reportes de su sede |
+| **Superadministrador** | Sedes, cuentas, parámetros, fidelización, auditoría y reportes globales |
 
-> **Producción y Sandbox.** La aplicación y su infraestructura están publicadas, pero los pagos en línea operan con credenciales de prueba: **no se procesa dinero real**. El pago aprobado que consta en las evidencias se hizo en un entorno local contra el Sandbox de Mercado Pago. [Evidencia del pago](docs/evidencias/sprint3/actividad-3/pago-sandbox-mercadopago.md)
+| Cocina | Mozo |
+|:---:|:---:|
+| [![Tablero de cocina](https://raw.githubusercontent.com/Taquiri05/raiz-andina/sprint3/despliegue/docs/evidencias/sprint3/galeria/cocina.webp)](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/docs/evidencias/sprint3/galeria/cocina.webp) | [![Salón y mesas](https://raw.githubusercontent.com/Taquiri05/raiz-andina/sprint3/despliegue/docs/evidencias/sprint3/galeria/mozo.webp)](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/docs/evidencias/sprint3/galeria/mozo.webp) |
+| **Administrador de sede** | **Superadministrador** |
+| [![Panel de sede](https://raw.githubusercontent.com/Taquiri05/raiz-andina/sprint3/despliegue/docs/evidencias/sprint3/galeria/admin-sede.webp)](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/docs/evidencias/sprint3/galeria/admin-sede.webp) | [![Panel global](https://raw.githubusercontent.com/Taquiri05/raiz-andina/sprint3/despliegue/docs/evidencias/sprint3/galeria/superadmin.webp)](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/docs/evidencias/sprint3/galeria/superadmin.webp) |
 
-[Guía de despliegue](docs/despliegue.md) · [Dominio y CloudFront](docs/despliegue-cloudfront.md) · [Evidencia en AWS](docs/evidencias/sprint3/actividad-3/RESUMEN.md)
+- **Responsive.** Revisado en Chromium en **15 anchos de pantalla**, de 320 a 3840 px, con 255 combinaciones de ruta y ancho.
+- **Métodos de pago.** En línea, tarjeta y Yape. En el local, efectivo y tarjeta.
+- **Asistente virtual.** Responde consultas sobre la carta y las sedes, y recomienda platos. [Alcance](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/docs/chatbot.md)
+
+[Galería completa y validación responsive](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/docs/evidencias/sprint3/galeria/README.md)
+
+## 8. Escalabilidad del frontend y backend
+
+| Capa | Implementación |
+|:---|:---|
+| **Frontend** | SPA estática en **Cloudflare Pages**, distribuida por su **CDN** e independiente del backend |
+| **Balanceo** | **Application Load Balancer** interno, con comprobación de salud de cada réplica |
+| **Backend** | API stateless en **ECS Fargate**, con **2 réplicas saludables verificadas** en AWS |
+| **Auto Scaling** | Configurado de **2 a 10 réplicas**, con un objetivo de CPU del **60 %** |
+| **Procesos de fondo** | Worker y scheduler en servicios separados de la API |
+| **Tiempo real** | Valkey comunica los eventos de Socket.IO entre réplicas |
+
+> **Alcance de la medición.** La configuración y la operación con dos réplicas están verificadas en AWS. Las pruebas de carga se realizaron en laboratorio local, y la medición del escalado automático bajo carga en AWS queda como trabajo futuro.
+
+[Configuración de capacidad](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/docs/despliegue.md#5-sondas-observabilidad-y-capacidad) · [Verificación en AWS](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/docs/evidencias/sprint3/actividad-3/RESUMEN.md#verificación-de-la-entrega)
+
+## 9. Escalabilidad de la base de datos
+
+- **Amazon RDS MySQL 8.4**, administrado y en red privada.
+- **Desacoplado del backend.** Las réplicas de la API pueden aumentar o reducirse sin mover los datos, y la base puede cambiar de capacidad sin modificar el código.
+- **Capacidad ampliable.** RDS permite aumentar la clase de instancia y el almacenamiento.
+- **Menor carga de lectura.** Índices compuestos para las consultas frecuentes y caché de la carta en Valkey.
+
+[Índices, análisis de consultas y caché](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/docs/arquitectura/base-de-datos-y-cache.md)
+
+## 10. Dominio, DNS y CDN
+
+| Elemento | Implementación |
+|:---|:---|
+| **Dominio** | [raiz-andina.com](https://raiz-andina.com) |
+| **DNS** | Cloudflare resuelve el dominio principal y el subdominio de la API |
+| **CDN del frontend** | Cloudflare Pages, con HTTPS |
+| **Entrada de la API** | Amazon CloudFront, con HTTPS y WSS, conectado al ALB interno mediante un origen VPC |
+
+[Configuración del dominio y CloudFront](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/docs/despliegue-cloudfront.md)
+
+## 11. Caché
+
+En producción se usa **Amazon ElastiCache Valkey**, en red privada. En desarrollo y en CI se usa Redis 7, con el mismo protocolo y cliente.
+
+| Uso | Propósito |
+|:---|:---|
+| **Carta por sede** | Evitar consultas repetidas a MySQL, con expiración e invalidación al editar |
+| **Colas RQ** | Coordinar el worker y el scheduler |
+| **Socket.IO** | Distribuir eventos entre réplicas |
+| **Seguridad** | Revocación de JWT y límites de peticiones |
+
+**Resultado medido: 99,95 % de aciertos** con 500 usuarios virtuales, con **71 180 aciertos y 37 fallos**. Medición de Locust en laboratorio local con Redis. [Informe](docs/evidencias/carga/RESUMEN.md)
+
+Si la caché no está disponible, la carta se lee directamente de MySQL.
+
+## 12. Integración y despliegue continuo
+
+```text
+push ──► GitHub Actions (CI): auditoría · Pytest · Jest y build · Playwright
+                                   │  rama protegida sprint3/despliegue
+                                   ▼
+         CD: plan ──► Amazon ECR ──► Amazon ECS Fargate ──► Cloudflare Pages
+```
+
+- **CI** en cada `push` y `pull_request`.
+- **CD** desde la rama protegida `sprint3/despliegue`, tras aprobar el CI del mismo commit y con autorización de publicación activa. Un plan previo determina qué componentes cambiaron.
+- **Controles:** OIDC con AWS, escaneo de la imagen, verificación de salud y reversión ante fallos.
+
+| Evidencia | Resultado |
+|:---|:---|
+| [Promoción coordinada](https://github.com/Taquiri05/raiz-andina/actions/runs/48944239882) | Backend publicado en ECS y frontend en Cloudflare Pages, con inicio manual |
+| [Disparo automático tras un push](https://github.com/Taquiri05/raiz-andina/actions/runs/48951311206) | CI aprobado y plan de despliegue ejecutado para un cambio documental |
+
+[Workflow de CI](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/.github/workflows/ci.yml) · [Workflow de CD](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/.github/workflows/cd.yml) · [Evidencia de CI/CD](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/docs/cicd-controlado.md#evidencia-del-criterio-12)
+
+## 13. Pruebas de carga
+
+> Mediciones en **laboratorio local**. Caracterizan el comportamiento del sistema en ese entorno y no equivalen al rendimiento de AWS.
+
+### k6 · Asistente virtual y continuidad del negocio (09/12/2026)
+
+| Ensayo | Resultado |
+|:---|:---|
+| **Carga con 250 usuarios virtuales** | 6328 solicitudes, **244,62 solicitudes/s**, **p95 de 299,82 ms** y 0 errores inesperados |
+| **Continuidad** | **75 de 75 operaciones exitosas** de carta, disponibilidad, reserva, pedido y pago simulado, con 10 usuarios virtuales en el asistente |
+| **Protección** | Límite de peticiones activo: 15 turnos de chat atendidos y 6235 respuestas HTTP 429 controladas, según lo previsto |
+
+El p95 corresponde a los turnos atendidos. El ensayo usó dos instancias Flask, SQLite, Redis efímero y un proveedor de chat simulado.
+
+**Estrés complementario.** Con 500 usuarios virtuales se alcanzó el límite de conexiones del equipo local, con 2948 conexiones fallidas. Ese ensayo fijó en 250 usuarios el máximo nivel estable del laboratorio. [Informe de k6](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/docs/evidencias/chatbot-k6-2026-12-09/RESUMEN.md)
+
+### Locust · API (25 y 26/11/2026)
+
+| Usuarios | Workers | Peticiones | Errores | p95 agregado |
+|---:|:---:|---:|---:|---:|
+| 100 | 1 | 27 206 | 0 | 16 ms |
+| 500 | 1 | 154 415 | 0 | 44 ms |
+| 1000 | 1 | 394 075 | 0 | 1700 ms |
+| 1000 | 4 | 489 108 | 0 | 27 ms |
+| 2000 | 1 | 568 339 | 0 | 7400 ms |
+
+Con 2000 usuarios y un solo worker no hubo errores, aunque la latencia aumentó de forma importante. La corrida con cuatro workers fue experimental y no totalmente comparable con la de uno. [Informe de Locust](docs/evidencias/carga/RESUMEN.md)
+
+## 14. Código fuente y base de datos en GitHub
+
+| Elemento | Ubicación |
+|:---|:---|
+| **Backend** | [backend](https://github.com/Taquiri05/raiz-andina/tree/sprint3/despliegue/backend) |
+| **Frontend** | [frontend](https://github.com/Taquiri05/raiz-andina/tree/sprint3/despliegue/frontend) |
+| **Base de datos** | [27 migraciones Alembic](https://github.com/Taquiri05/raiz-andina/tree/sprint3/despliegue/backend/migrations/versions), que reconstruyen el esquema, y [datos de demostración](backend/seed.py) |
+| **API** | [OpenAPI 3.0](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/docs/openapi/openapi.json), con **149 operaciones REST** en 129 rutas |
+| **Pruebas** | [Backend](https://github.com/Taquiri05/raiz-andina/tree/sprint3/despliegue/backend/tests) · [Frontend](https://github.com/Taquiri05/raiz-andina/tree/sprint3/despliegue/frontend/tests) · [E2E](https://github.com/Taquiri05/raiz-andina/tree/sprint3/despliegue/frontend/e2e) · [Carga](loadtests) |
+| **Especificaciones** | [.kiro/specs](https://github.com/Taquiri05/raiz-andina/tree/sprint3/despliegue/.kiro/specs) |
+
+## 15 y 16. Informe, presentación y video
+
+| Entregable | Modalidad |
+|:---|:---|
+| **Informe final** | Se entrega aparte |
+| **Presentación** | Se entrega aparte |
+| **Video explicativo** | Se entrega aparte |
+
+---
 
 ## Stack tecnológico
 
 | Área | Tecnologías |
 |:---|:---|
 | **Frontend** | React, Vite, Tailwind CSS, Zustand |
-| **Backend** | Python, Flask, SQLAlchemy, Alembic, RQ |
-| **Datos** | MySQL en Amazon RDS, Valkey en Amazon ElastiCache |
-| **Tiempo real** | Socket.IO |
-| **Infraestructura** | Docker, ECS Fargate, CloudFront, ALB, ECR, CloudWatch, Parameter Store, Cloudflare Pages |
+| **Backend** | Python, Flask, SQLAlchemy, Alembic, RQ, Socket.IO |
+| **Datos** | Amazon RDS MySQL, Amazon ElastiCache Valkey |
+| **Infraestructura** | Docker, ECS Fargate, ALB, CloudFront, ECR, CloudWatch, Parameter Store, Cloudflare Pages |
 | **Servicios externos** | Cloudinary, Mercado Pago, Groq |
 | **Calidad** | Pytest, Jest, Playwright, k6, Locust, GitHub Actions, OpenAPI y Swagger |
 
-**Redis y Valkey.** En desarrollo local y en CI se usa Redis 7. En producción el servicio es ElastiCache **Valkey**, compatible con el protocolo y el cliente de Redis.
-
-## Integración y despliegue continuo
-
-```text
-push ──► CI: auditoría · Pytest · Jest y build · Playwright · guardas de CD
-                              │  solo en la rama protegida sprint3/despliegue
-                              ▼
-         CD: plan ──► ECR ──► ECS Fargate ──► Cloudflare Pages
-```
-
-- **CI.** Se ejecuta en cada `push` y `pull_request`. Audita dependencias, ejecuta las pruebas y compila el frontend.
-- **CD.** Solo opera desde la rama protegida `sprint3/despliegue`, después de aprobar el CI del mismo commit y con las variables de autorización activas. Los `push` a otras ramas no despliegan.
-- **Plan previo.** Determina qué componentes cambiaron. Si no hay cambios de aplicación, conserva la versión publicada.
-- **Controles.** Autenticación OIDC con AWS, escaneo de la imagen en ECR, verificación de salud y reversión a la versión anterior si falla la promoción.
-
-| Evidencia | Resultado |
-|:---|:---|
-| [Primera promoción coordinada](https://github.com/Taquiri05/raiz-andina/actions/runs/48944239882) | Iniciada manualmente. Publicó el backend en ECS y el frontend en Pages. |
-| [Disparo automático tras un push](https://github.com/Taquiri05/raiz-andina/actions/runs/48951311206) | CI aprobado y plan ejecutado. No promovió versiones porque el cambio era solo documental. |
-
-[Workflow de CI](.github/workflows/ci.yml) · [Workflow de CD](.github/workflows/cd.yml) · [Operación y reversión](docs/cicd-controlado.md)
-
-## Pruebas
-
-Cada fila es una ejecución distinta, con su propia fecha. Los conteos proceden de corridas locales documentadas.
-
-| Suite | Resultado final verificado | Fecha | Evidencia |
-|:---|:---|:---:|:---:|
-| **Backend · Pytest** | **2634 aprobadas**, 0 fallidas, 0 omitidas | 09/12/2026 | [Informe](docs/evidencias/chatbot-cierre-2026-12-09/RESUMEN.md) |
-| **Frontend · Jest** | **194 aprobadas** en **21 suites**, 0 fallidas | 09/12/2026 | [Informe](docs/evidencias/chatbot-cierre-2026-12-09/RESUMEN.md) |
-| **E2E · Playwright** | 172 seleccionadas: **171 aprobadas**, 0 fallidas, **1 omitida** | 29/11/2026 | [Informe](docs/evidencias/sprint3/actividad-2/08-validacion-final.md) |
-
-- **Playwright.** La prueba omitida sube una imagen a Cloudinary y necesita una cuenta externa. La selección excluye los tres casos `@mp`, que dependen del Sandbox de Mercado Pago.
-- **GitHub Actions.** Pytest, Jest y Playwright también se ejecutan en CI, con MySQL y Redis efímeros para los E2E. [Ejecución aprobada del 12/12/2026](https://github.com/Taquiri05/raiz-andina/actions/runs/48951311206)
-
-**Cobertura: mediciones históricas, anteriores a los resultados finales**
-
-| Suite | Líneas | Ramas | Medición |
-|:---|---:|---:|:---|
-| [Backend](docs/evidencias/cobertura-backend/RESUMEN.md) | 94,96 % | 87,81 % | 24/11/2026, 1857 pruebas aprobadas |
-| [Frontend](docs/evidencias/sprint3/actividad-2/08-validacion-final.md) | 24,00 % | 23,11 % | 29/11/2026, 190 pruebas aprobadas |
-
-**Escenarios de calidad.** El proyecto define 25 escenarios con su estado de cumplimiento, incluidos los parciales y pendientes. Entre los verificados en local están la entrega en tiempo real (1000 de 1000 eventos, p95 de 73,27 ms) y las reservas simultáneas (una reserva creada y nueve conflictos controlados). [Escenarios](.kiro/specs/quality-scenarios.md) · [Resultados](docs/evidencias/escenarios/RESUMEN.md)
-
-## Pruebas de carga
-
-> Todas las mediciones se hicieron en un **laboratorio local**, en una laptop. No representan el rendimiento de AWS en producción.
-
-### k6 · Asistente virtual (09/12/2026)
-
-Dos instancias Flask, SQLite, Redis efímero, **Groq simulado** y pagos simulados.
-
-| Ensayo | Resultado |
-|:---|:---|
-| **250 usuarios virtuales** | 6328 solicitudes, **244,62 solicitudes/s**, p95 de **299,82 ms** en los turnos admitidos y 0 errores inesperados |
-| **Continuidad del negocio** | **75 de 75** operaciones exitosas de carta, disponibilidad, reserva, pedido y pago simulado, con 10 usuarios virtuales en el chatbot |
-| **500 usuarios virtuales** | No superado: 2948 fallos de conexión en el equipo local |
-
-El ensayo de 250 usuarios comprueba sobre todo la **protección por límite de peticiones**: se admitieron 15 turnos de chat y 6235 recibieron el rechazo controlado HTTP 429 previsto. El p95 corresponde solo a esos 15 turnos. [Informe de k6](docs/evidencias/chatbot-k6-2026-12-09/RESUMEN.md)
-
-### Locust · API (25 y 26/11/2026)
-
-| Usuarios | Configuración | Peticiones | Errores | p95 agregado |
-|---:|:---:|---:|---:|---:|
-| 100 | A | 27 206 | 0 | 16 ms |
-| 500 | A | 154 415 | 0 | 44 ms |
-| 1000 | A | 394 075 | 0 | 1700 ms |
-| 1000 | B | 489 108 | 0 | 27 ms |
-| 2000 | A | 568 339 | 0 | **7400 ms** |
-
-**A:** un worker de Gunicorn con ocho hilos. **B:** cuatro workers con ocho hilos, solo experimental. La comparación entre A y B no fue completamente controlada.
-
-> **Degradación con 2000 usuarios.** No se registraron errores, pero el p95 llegó a 7,4 s y el caudal se estancó cerca de 340 peticiones por segundo. [Informe de Locust](docs/evidencias/carga/RESUMEN.md)
-
-## Escalabilidad
-
-| Componente | Configuración | Resultado experimental |
-|:---|:---|:---|
-| **API en ECS** | Escalamiento horizontal **configurado**: mínimo 2 y máximo 10 réplicas, con objetivo de CPU del 60 % | Operación verificada con 2 réplicas saludables. **No se ha observado un escalamiento automático real.** |
-| **Amazon RDS** | Permite cambiar la clase de instancia y ampliar el almacenamiento | No se ha ejecutado ni medido un cambio de capacidad. |
-| **Frontend** | Archivos estáticos servidos desde la CDN de Cloudflare | No se ha medido su capacidad concurrente. |
-
-[Configuración de capacidad](docs/despliegue.md#5-sondas-observabilidad-y-capacidad) · [Operación verificada en AWS](docs/evidencias/sprint3/actividad-3/RESUMEN.md#verificación-de-la-entrega)
-
-## API: OpenAPI y Swagger
-
-La especificación OpenAPI 3.0 documenta **149 operaciones REST** en 129 rutas.
-
-- **Contrato versionado:** [docs/openapi/openapi.json](docs/openapi/openapi.json)
-- **Swagger UI:** `http://localhost:5000/apidocs/` en desarrollo. En producción está deshabilitado por defecto.
-
 ## Ejecución local
 
-**Requisitos:** Git y Docker con Docker Compose. Compose levanta MySQL, Redis, las migraciones, la API, el worker, el scheduler y el frontend.
+**Requisitos:** Git y Docker con Docker Compose.
 
 **1. Obtener el código y crear la configuración**
 
@@ -290,7 +359,7 @@ Set-Location raiz-andina
 Copy-Item .env.example .env
 ```
 
-**2. Editar `.env`** y reemplazar todos los marcadores `<...>` por valores propios de desarrollo.
+**2. Editar `.env`** y reemplazar los marcadores `<...>` por valores propios de desarrollo.
 
 **3. Iniciar el sistema y cargar los datos de demostración**
 
@@ -305,64 +374,18 @@ docker compose -p raiz-andina-compose --profile seed run --rm seed
 | API | http://localhost:5000 |
 | Swagger UI | http://localhost:5000/apidocs/ |
 
-**Ejecución de las pruebas**, con Python 3.13, Node.js 24 y las dependencias instaladas:
+[Guía de Docker y CI](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/docs/ci-docker.md) · [Guía de despliegue](https://github.com/Taquiri05/raiz-andina/blob/sprint3/despliegue/docs/despliegue.md)
 
-| Suite | Carpeta | Comando |
-|:---|:---|:---|
-| Pytest | `backend` | `python -m pytest` |
-| Jest | `frontend` | `npm test` |
-| Build | `frontend` | `npm run build` |
+## Trabajo futuro
 
-Playwright reinicia su base de datos de pruebas, por lo que requiere una configuración aislada. [Guía de E2E](docs/pruebas-e2e-vigiladas.md) · [Guía de Docker y CI](docs/ci-docker.md)
-
-## Entregables finales
-
-| Entregable | Ubicación |
-|:---|:---|
-| Código fuente | [backend](backend) · [frontend](frontend) |
-| Documentación arquitectónica | [docs/arquitectura](docs/arquitectura) |
-| Especificaciones SDD | [.kiro/specs](.kiro/specs) |
-| OpenAPI y Swagger | [docs/openapi](docs/openapi) |
-| Pruebas automatizadas | [backend/tests](backend/tests) · [frontend/tests](frontend/tests) · [frontend/e2e](frontend/e2e) · [loadtests](loadtests) |
-| Evidencias de atributos de calidad | [docs/evidencias](docs/evidencias) |
-| Despliegue | [raiz-andina.com](https://raiz-andina.com) · [.github/workflows](.github/workflows) |
-| Informe final, presentación y video explicativo | Se entregan por separado |
-
-## Documentación
-
-| Documento | Contenido |
-|:---|:---|
-| [Especificación general](.kiro/specs/especificaciones-raiz-andina.md) | Visión completa del sistema |
-| [Requisitos](.kiro/specs/requirements.md) · [Historias de usuario](.kiro/specs/user-stories.md) | Alcance funcional y criterios de aceptación |
-| [Arquitectura](.kiro/specs/architecture.md) | Decisiones y diseño arquitectónico |
-| [Base de datos](.kiro/specs/database.md) · [Persistencia y caché](docs/arquitectura/base-de-datos-y-cache.md) | Modelo de datos, índices y caché |
-| [Escenarios de calidad](.kiro/specs/quality-scenarios.md) | Atributos, medidas y estado |
-| [Diagramas C4](docs/arquitectura/c4-despliegue.md) | Contexto, contenedores, componentes y despliegue |
-| [Despliegue](docs/despliegue.md) · [CI/CD](docs/cicd-controlado.md) | Infraestructura, publicación y reversión |
-| [Matriz de criterios de evaluación](docs/evidencias/chatbot-cierre-2026-12-09/CRITERIOS-ZAPATA.md) | Evidencia y estado de cada criterio |
-
-## Limitaciones y trabajo futuro
-
-- Validar el escalamiento automático de ECS y la capacidad de RDS bajo carga en AWS.
-- Realizar pruebas de carga controladas en un entorno equivalente a producción.
-- Reducir la latencia con alta concurrencia, donde Locust mostró degradación.
-- Verificar en AWS la entrega de un mismo evento entre réplicas y la recuperación ante la caída de una de ellas.
-- Completar en AWS la validación de pagos Sandbox, incluido el webhook de Mercado Pago.
-- Ampliar las pruebas de usabilidad con usuarios reales.
-- Aumentar la cobertura de las pruebas unitarias del frontend.
-- Ampliar la observabilidad con alertas y seguimiento de errores.
+- Medir en AWS el escalado automático y la ampliación de capacidad de RDS bajo carga.
+- Validar en AWS el ciclo completo de pagos Sandbox, incluido el webhook.
+- Optimizar la latencia con alta concurrencia.
+- Ampliar las pruebas de usabilidad con usuarios reales y la cobertura unitaria del frontend.
 
 ## Seguridad de la configuración
 
-Las credenciales se administran mediante variables de entorno y, en AWS, con Parameter Store. El repositorio solo incluye plantillas con marcadores: [raíz](.env.example), [backend](backend/.env.example) y [frontend](frontend/.env.example).
-
-**Nunca se deben publicar:**
-
-- archivos `.env`;
-- tokens y claves de AWS o Cloudflare;
-- credenciales de MySQL;
-- credenciales de Mercado Pago, Cloudinary o Groq;
-- secretos de JWT.
+Las credenciales se administran mediante variables de entorno y, en AWS, con Parameter Store. El repositorio solo incluye [plantillas con marcadores](.env.example). Los archivos `.env`, los tokens, las claves de AWS y las credenciales de MySQL, Mercado Pago, Cloudinary y JWT no se publican.
 
 ---
 
